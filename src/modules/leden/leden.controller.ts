@@ -191,10 +191,8 @@ export class LedenController extends HeliosController
       if (!ikBenHetZelf && !isBeheerder && !isBeheerderDDWV) {
          // verwijder de geheime info uit de response
          obj.INLOGNAAM = null;
-         obj.AUTH = false;
       }
 
-      obj.SECRET = null;
       obj.WACHTWOORD = null;
 
       // startverbod mag alleen door beheerder, beheerder DDWV, instructeur, CIMT of starttoren worden
@@ -509,16 +507,6 @@ export class LedenController extends HeliosController
          // zorg dat de datums omgezet worden in ISO 8601 formaat
          result.MEDICAL = parseDateOnly(result.MEDICAL as Date | string | null);
          result.GEBOORTE_DATUM = parseDateOnly(result.GEBOORTE_DATUM as Date | string | null);
-
-         // AUTH (2FA) kan niet uitgezet worden voor bijzondere rollen - zie specialeRol()/RequestToRecord()
-         // in class.Leden.inc.php. Onbekend (noch in deze aanvraag, noch in de database) betekent hier
-         // "aannemen dat het speciaal is" (PHP: "we nemen geen risico")
-         const isSpeciaal = [Rol.CIMT, Rol.Instructeur, Rol.Beheerder, Rol.DDWVBeheerder, Rol.DDWVCrew, Rol.Starttoren, Rol.Rooster, Rol.Rapporteur]
-            .some(rol => this.heeftRol(result, dbLid, rol));
-         if (isSpeciaal)
-            result.AUTH = true;
-         else
-            zet('AUTH');
 
          // daginfo e-mail enkel voor CIMT, instructeur of beheerder
          const magEmailDaginfo = [Rol.CIMT, Rol.Instructeur, Rol.Beheerder]

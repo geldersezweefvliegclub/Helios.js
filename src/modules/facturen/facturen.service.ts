@@ -190,7 +190,6 @@ export class FacturenService extends IHeliosService
             return {
                ...lid,
                // dezelfde maskering als in LedenController - secrets horen nooit in een response
-               SECRET: null,
                WACHTWOORD: null,
                LEEFTIJD: this.berekenLeeftijd(lid.GEBOORTE_DATUM, peildatum),
                LIDMAATSCHAP: lidmaatschap?.OMSCHRIJVING ?? null,

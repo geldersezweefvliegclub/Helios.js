@@ -1,14 +1,18 @@
-import {Controller, Get, Logger, Post, UseGuards} from '@nestjs/common';
+import {Controller, Get, HttpCode, Logger, Post, Req, Res, UseGuards} from '@nestjs/common';
 import {LoginService} from "./login.service";
 import {LocalAuthGuard} from "./guards/local-auth.guard";
 import {CurrentUser} from "./current-user.decorator";
 import {RefLid} from "@prisma/client";
-import {ApiBasicAuth, ApiBody, ApiOkResponse, ApiProperty, ApiTags} from "@nestjs/swagger";
+import {ApiBasicAuth, ApiBody, ApiExcludeEndpoint, ApiOkResponse, ApiProperty, ApiTags} from "@nestjs/swagger";
 import {JwtRefreshAuthGuard} from "./guards/jwt-refresh-auth.guard";
-import {LoginResponse, UserInfo} from "./loginDTO";
+import {LoginMethoden, LoginResponse, UserInfo} from "./loginDTO";
 import {JwtAuthGuard} from "./guards/jwt-auth.guard";
 import {AuthGuard} from "@nestjs/passport";
 import {safeStringify} from "../../core/helpers/LogHelper";
+import {GoogleAuthGuard} from "./guards/google-auth.guard";
+import {REFRESH_COOKIE} from "./strategies/jwt-refresh.strategy";
+import {ConfigService} from "@nestjs/config";
+import {CookieOptions, Request, Response} from "express";
 
 export class LoginDTO {
    @ApiProperty({
@@ -28,40 +32,93 @@ export class LoginDTO {
    Wachtwoord: string;
 }
 
+// Lokaal inloggen (DDWV, systeem accounts) gaat via Login/Login, clubleden loggen in via Login/Google.
+// Beide zetten een httpOnly Refresh cookie, waarmee de browser via Login/refresh ingelogd blijft.
 @Controller('Login')
 @ApiTags('Login')
 export class LoginController
 {
    private readonly logger = new Logger(LoginController.name);
 
-   constructor(private readonly loginService: LoginService) {}
+   constructor(private readonly loginService: LoginService,
+               private readonly configService: ConfigService) {}
 
    @Post('Login')
    @ApiBody({type: LoginDTO})
    @UseGuards(LocalAuthGuard)    // LocalAuthGuard is een guard die gebruikt wordt voor http requests om een gebruiker te authenticeren.
-   async login(@CurrentUser() currentUser: RefLid): Promise<LoginResponse>
+   async login(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginResponse>
    {
       this.logger.verbose(`LoginController.login(${safeStringify({currentUser})})`);
-      return await this.loginService.login(currentUser);
+      return this.loginEnZetCookie(currentUser, res);
    }
 
-   // TODO: verwijderen. Enkel toegevoegd zodat Login/Login ook via een browser-GET (bijv. adresbalk) te testen is.
+   // Pegasus logt lokaal in met Basic authentication
    @Get('Login')
    @ApiBasicAuth()
    @UseGuards(AuthGuard('basic-auth'))
-   async loginGet(@CurrentUser() currentUser: RefLid): Promise<LoginResponse>
+   async loginGet(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginResponse>
    {
       this.logger.verbose(`LoginController.loginGet(${safeStringify({currentUser})})`);
-      return await this.loginService.login(currentUser);
+      return this.loginEnZetCookie(currentUser, res);
    }
 
+   // Welke manieren van inloggen zijn er, zodat Pegasus de juiste knoppen toont
+   @Get('Methoden')
+   @ApiOkResponse({type: LoginMethoden})
+   methoden(): LoginMethoden
+   {
+      return {Google: this.loginService.isGoogleIngeschakeld(), Lokaal: true};
+   }
 
+   // Start inloggen met Google: GoogleAuthGuard stuurt de browser door naar Google
+   @Get('Google')
+   @UseGuards(GoogleAuthGuard)
+   google(): void
+   {
+      // wordt niet bereikt, de guard heeft al doorgestuurd
+   }
+
+   // Google stuurt de browser hier terug. Het token gaat in de Refresh cookie, nooit in de url.
+   // Pegasus haalt op /login/callback met Login/refresh het access token op.
+   @Get('Google/callback')
+   @ApiExcludeEndpoint()
+   @UseGuards(GoogleAuthGuard)
+   async googleCallback(@CurrentUser() currentUser: RefLid | {googleFout: string}, @Res() res: Response): Promise<void>
+   {
+      const pegasus = this.configService.getOrThrow<string>('PEGASUS_URL').replace(/\/+$/, '');
+
+      if ('googleFout' in currentUser) {
+         this.logger.warn(`LoginController.googleCallback() => ${currentUser.googleFout}`);
+         res.redirect(`${pegasus}/login?fout=${encodeURIComponent(currentUser.googleFout)}`);
+         return;
+      }
+
+      this.logger.verbose(`LoginController.googleCallback(${safeStringify({currentUser})})`);
+      await this.loginEnZetCookie(currentUser, res);
+      res.redirect(`${pegasus}/login/callback`);
+   }
+
+   // Nieuw access token op basis van de Refresh cookie. Het refresh token wordt meteen vervangen (sliding expiry).
    @Post('refresh')
+   @HttpCode(200)
    @UseGuards(JwtRefreshAuthGuard)
-   async refreshToken(@CurrentUser() currentUser: RefLid): Promise<LoginResponse>
+   async refreshToken(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginResponse>
    {
       this.logger.verbose(`LoginController.refreshToken(${safeStringify({currentUser})})`);
-      return await this.loginService.login(currentUser);
+      return this.loginEnZetCookie(currentUser, res);
+   }
+
+   // Uitloggen op dit apparaat, werkt ook als het token al verlopen is
+   @Post('Logout')
+   @HttpCode(204)
+   async logout(@Req() req: Request, @Res({passthrough: true}) res: Response): Promise<void>
+   {
+      this.logger.verbose(`LoginController.logout()`);
+      await this.loginService.logout(req.cookies?.[REFRESH_COOKIE]);
+      // clearCookie met dezelfde opties als bij het zetten, maar zonder maxAge (dat negeert express)
+      const opties = this.cookieOpties(0);
+      delete opties.maxAge;
+      res.clearCookie(REFRESH_COOKIE, opties);
    }
 
    @Get("GetUserInfo")
@@ -71,5 +128,27 @@ export class LoginController
    {
       this.logger.verbose(`LoginController.getUserInfo(${safeStringify({currentUser})})`);
       return await this.loginService.GetUserInfo(currentUser);
+   }
+
+   // De response body blijft gelijk (helios-sync, Flarm.js e.d. gebruiken het access token), de browser krijgt
+   // daarnaast het refresh token als httpOnly cookie
+   private async loginEnZetCookie(lid: RefLid, res: Response): Promise<LoginResponse>
+   {
+      const result = await this.loginService.login(lid);
+      res.cookie(REFRESH_COOKIE, result.Refresh.AccessToken, this.cookieOpties(result.Refresh.ExpiresInMs));
+      return result;
+   }
+
+   private cookieOpties(maxAge: number): CookieOptions
+   {
+      const sameSite = this.configService.get<'lax' | 'strict' | 'none'>('COOKIE_SAMESITE') ?? 'lax';
+      const https = this.configService.getOrThrow<string>('PEGASUS_URL').startsWith('https://');
+      return {
+         httpOnly: true,                       // javascript kan niet bij het refresh token
+         secure: https || sameSite === 'none', // SameSite=None mag alleen met Secure
+         sameSite,
+         path: '/',                            // niet /Login: de api kan achter een prefix (/api) staan
+         maxAge,
+      };
    }
 }

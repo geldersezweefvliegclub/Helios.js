@@ -1,4 +1,5 @@
 import './config/timezone';                // moet als eerste, zet de tijdzone voor alle tijd functies
+import {ConfigService} from '@nestjs/config';
 import {NestFactory} from '@nestjs/core';
 import {AppModule} from './app.module';
 import {BadRequestException, INestApplication, ValidationPipe} from "@nestjs/common";
@@ -172,7 +173,7 @@ async function bootstrap()
    app.use(urlencoded({extended: true}));
     app.enableCors({
         credentials: true,
-        origin: "http://localhost:4200",
+        origin: app.get(ConfigService).getOrThrow<string>('PEGASUS_URL').replace(/\/+$/, ''),
         // zonder deze regel kan de browser (Pegasus) de foutmelding in de X-Error-Message header niet lezen
         exposedHeaders: ['X-Error-Message']
     });

@@ -144,12 +144,6 @@ model RefLid {
   /// @minLength 8
   /// @maxLength 50
   WACHTWOORD           String?   @db.VarChar(255)
-  /// @description Secret key voor twee traps authenticatie
-  SECRET               String?   @db.VarChar(255)
-  /// @description Is twee traps authenticatie ingeschakeld
-  /// @DtoCreateOptional
-  /// @DtoUpdateOptional
-  AUTH                 Boolean   @default(false)
   /// @description URL naar de avatar van het lid
   AVATAR               String?   @db.VarChar(255)
   /// @description Lid mag niet meer starten, maar is nog wel lid
@@ -255,7 +249,7 @@ model RefLid {
   /// @DtoRelationCanConnectOnCreate
   /// @DtoReadOnly
   Winterwerk           OperWinterwerk[]  @relation("RefLid")
-  Login                AuthUser?
+  Login                AuthUser[]
 
   @@index([INSTRUCTEUR], map: "INSTRUCTEUR")
   @@index([LIDTYPE_ID], map: "LIDTYPE_ID")

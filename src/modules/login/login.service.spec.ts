@@ -1,0 +1,186 @@
+import {ForbiddenException, UnauthorizedException} from '@nestjs/common';
+import {ConfigService} from '@nestjs/config';
+import {JwtService} from '@nestjs/jwt';
+import {RefLid} from '@prisma/client';
+import {hash} from 'bcryptjs';
+import {createHash} from 'crypto';
+import {LoginService, MELDING_GEBRUIK_GOOGLE} from './login.service';
+import {LedenService} from '../leden/leden.service';
+import {DbService} from '../../database/db-service/db.service';
+import {PermissieService} from '../authorisatie/permissie.service';
+import {AanwezigLedenService} from '../aanwezig-leden/aanwezig-leden.service';
+import {LidType} from '../../core/enums/LidType';
+
+const DOMEIN = 'club.nl';
+
+const maakConfig = (googleAan = true) => new ConfigService({
+   JWT: {
+      JWT_ACCESS_TOKEN_SECRET: 'access-geheim',
+      JWT_ACCESS_TOKEN_EXPIRATION_MS: '3600000',
+      JWT_REFRESH_TOKEN_SECRET: 'refresh-geheim',
+      JWT_REFRESH_TOKEN_EXPIRATION_MS: '2592000000',
+   },
+   GOOGLE: googleAan ? {CLIENT_ID: 'id', CLIENT_SECRET: 'geheim', CALLBACK_URL: 'https://api/Login/Google/callback', DOMAIN: DOMEIN} : {},
+});
+
+const sha1 = (s: string) => createHash('sha1').update(s).digest('hex');
+
+describe('LoginService', () =>
+{
+   const leden: RefLid[] = [];
+   const ledenService = {
+      GetObjectByInlognaam: jest.fn(async (naam: string) => leden.find(l => l.INLOGNAAM === naam)),
+      GetObjectByGmail: jest.fn(async (naam: string) => leden.find(l => l.GMAIL === naam) ?? null),
+      GetObject: jest.fn(async (id: number) => leden.find(l => l.ID === id)),
+   };
+
+   let tokens: {ID: number, LID_ID: number, TOKEN_ID: string, REFRESH_TOKEN: string, VERLOOPT: Date}[] = [];
+   const dbService = {
+      authUser: {
+         create: jest.fn(async ({data}) => { tokens.push({ID: tokens.length + 1, ...data}); }),
+         findUnique: jest.fn(async ({where}) => tokens.find(t => t.TOKEN_ID === where.TOKEN_ID) ?? null),
+         update: jest.fn(async ({where, data}) => Object.assign(tokens.find(t => t.ID === where.ID)!, data)),
+         deleteMany: jest.fn(async ({where}) =>
+         {
+            tokens = tokens.filter(t => !(
+               (where.TOKEN_ID === undefined || t.TOKEN_ID === where.TOKEN_ID) &&
+               (where.LID_ID === undefined || t.LID_ID === where.LID_ID) &&
+               (where.VERLOOPT === undefined || t.VERLOOPT < where.VERLOOPT.lt)));
+         }),
+      },
+   };
+
+   const maakService = (googleAan = true) => new LoginService(
+      dbService as unknown as DbService,
+      ledenService as unknown as LedenService,
+      {} as AanwezigLedenService,
+      {} as PermissieService,
+      maakConfig(googleAan),
+      new JwtService());
+
+   beforeAll(async () =>
+   {
+      leden.push(
+         {ID: 1, INLOGNAAM: 'piet', GMAIL: 'piet.puk', LIDTYPE_ID: LidType.Lid, WACHTWOORD: await hash('geheim', 4), VERWIJDERD: false} as RefLid,
+         {ID: 2, INLOGNAAM: 'DDWVer', GMAIL: null, LIDTYPE_ID: LidType.DDWV, WACHTWOORD: sha1('ddwver' + 'welkom'), VERWIJDERD: false} as RefLid,
+         {ID: 3, INLOGNAAM: 'sync', GMAIL: null, LIDTYPE_ID: LidType.SysteemAccount, WACHTWOORD: await hash('robot', 4), VERWIJDERD: false} as RefLid,
+         {ID: 4, INLOGNAAM: 'nieuw', GMAIL: null, LIDTYPE_ID: LidType.Lid, WACHTWOORD: await hash('x', 4), VERWIJDERD: false} as RefLid,
+         {ID: 5, INLOGNAAM: 'ddwv2', GMAIL: 'ddwv.met.gmail', LIDTYPE_ID: LidType.DDWV, WACHTWOORD: await hash('x', 4), VERWIJDERD: false} as RefLid,
+         {ID: 6, INLOGNAAM: 'donateur', GMAIL: 'oud.donateur', LIDTYPE_ID: LidType.Donateur, WACHTWOORD: await hash('gift', 4), VERWIJDERD: false} as RefLid,
+      );
+   });
+   beforeEach(() => { tokens = []; jest.clearAllMocks(); });
+
+   describe('lokaal inloggen', () =>
+   {
+      it('DDWV met PHP (sha1) wachtwoord mag lokaal inloggen', async () =>
+      {
+         expect((await maakService().verifyUser('DDWVer', 'welkom')).ID).toBe(2);
+      });
+
+      it('systeem account met bcrypt wachtwoord mag lokaal inloggen', async () =>
+      {
+         expect((await maakService().verifyUser('sync', 'robot')).ID).toBe(3);
+      });
+
+      it('verkeerd wachtwoord of onbekende inlognaam geeft 401', async () =>
+      {
+         await expect(maakService().verifyUser('sync', 'fout')).rejects.toBeInstanceOf(UnauthorizedException);
+         await expect(maakService().verifyUser('DDWVer', 'fout')).rejects.toBeInstanceOf(UnauthorizedException);
+         await expect(maakService().verifyUser('onbekend', 'robot')).rejects.toBeInstanceOf(UnauthorizedException);
+         await expect(maakService().verifyUser('sync', '')).rejects.toBeInstanceOf(UnauthorizedException);
+      });
+
+      it('clublid met Google account krijgt 403, maar pas na een geldig wachtwoord', async () =>
+      {
+         await expect(maakService().verifyUser('piet', 'geheim')).rejects.toThrow(new ForbiddenException(MELDING_GEBRUIK_GOOGLE));
+         await expect(maakService().verifyUser('piet', 'fout')).rejects.toBeInstanceOf(UnauthorizedException);
+      });
+
+      it('donateur krijgt geen Google account en logt lokaal in, ook met een (oude) GMAIL', async () =>
+      {
+         expect((await maakService().verifyUser('donateur', 'gift')).ID).toBe(6);
+         await expect(maakService().verifyGoogleUser({email: 'oud.donateur@club.nl', hd: DOMEIN, emailVerified: true}))
+            .rejects.toBeInstanceOf(UnauthorizedException);
+      });
+
+      it('clublid zonder GMAIL, of Google uitgeschakeld, mag lokaal inloggen', async () =>
+      {
+         expect((await maakService().verifyUser('nieuw', 'x')).ID).toBe(4);
+         expect((await maakService(false).verifyUser('piet', 'geheim')).ID).toBe(1);
+      });
+   });
+
+   describe('inloggen met Google', () =>
+   {
+      const google = (email: string, hd = DOMEIN, emailVerified = true) => ({email, hd, emailVerified});
+
+      it('clublid met account van het club domein wordt gevonden op GMAIL', async () =>
+      {
+         expect((await maakService().verifyGoogleUser(google('Piet.Puk@club.nl'))).ID).toBe(1);
+      });
+
+      it('ander domein, ontbrekende hd of niet geverifieerd e-mailadres wordt geweigerd', async () =>
+      {
+         await expect(maakService().verifyGoogleUser(google('piet.puk@gmail.com', undefined))).rejects.toBeInstanceOf(UnauthorizedException);
+         await expect(maakService().verifyGoogleUser(google('piet.puk@club.nl', 'ander.nl'))).rejects.toBeInstanceOf(UnauthorizedException);
+         await expect(maakService().verifyGoogleUser(google('piet.puk@club.nl', DOMEIN, false))).rejects.toBeInstanceOf(UnauthorizedException);
+      });
+
+      it('onbekend account of geen clublid (DDWV) wordt geweigerd', async () =>
+      {
+         await expect(maakService().verifyGoogleUser(google('onbekend@club.nl'))).rejects.toBeInstanceOf(UnauthorizedException);
+         await expect(maakService().verifyGoogleUser(google('ddwv.met.gmail@club.nl'))).rejects.toBeInstanceOf(UnauthorizedException);
+      });
+
+      it('Google uitgeschakeld weigert altijd', async () =>
+      {
+         await expect(maakService(false).verifyGoogleUser(google('piet.puk@club.nl'))).rejects.toBeInstanceOf(UnauthorizedException);
+      });
+   });
+
+   describe('refresh token', () =>
+   {
+      const payloadVan = (token: string) => new JwtService().decode(token);
+
+      it('iedere login krijgt een eigen record, meerdere apparaten blijven geldig', async () =>
+      {
+         const service = maakService();
+         const a = (await service.login(leden[1])).Refresh.AccessToken;
+         const b = (await service.login(leden[1])).Refresh.AccessToken;
+         expect(tokens).toHaveLength(2);
+         expect((await service.veryifyUserRefreshToken(a, payloadVan(a))).ID).toBe(2);
+         expect((await service.veryifyUserRefreshToken(b, payloadVan(b))).ID).toBe(2);
+      });
+
+      it('na refresh verloopt het oude token na de grace periode', async () =>
+      {
+         const service = maakService();
+         const a = (await service.login(leden[1])).Refresh.AccessToken;
+         await service.veryifyUserRefreshToken(a, payloadVan(a));
+         expect(tokens[0].VERLOOPT.getTime()).toBeLessThanOrEqual(Date.now() + 30_000);
+
+         tokens[0].VERLOOPT = new Date(Date.now() - 1);
+         await expect(service.veryifyUserRefreshToken(a, payloadVan(a))).rejects.toBeInstanceOf(UnauthorizedException);
+      });
+
+      it('token van een ander lid of zonder record wordt geweigerd', async () =>
+      {
+         const service = maakService();
+         const a = (await service.login(leden[1])).Refresh.AccessToken;
+         await expect(service.veryifyUserRefreshToken(a, {...payloadVan(a), LidID: '3'})).rejects.toBeInstanceOf(UnauthorizedException);
+         await expect(service.veryifyUserRefreshToken(a, {LidID: '2'})).rejects.toBeInstanceOf(UnauthorizedException);
+      });
+
+      it('uitloggen verwijdert alleen het token van dit apparaat', async () =>
+      {
+         const service = maakService();
+         const a = (await service.login(leden[1])).Refresh.AccessToken;
+         const b = (await service.login(leden[1])).Refresh.AccessToken;
+         await service.logout(a);
+         await expect(service.veryifyUserRefreshToken(a, payloadVan(a))).rejects.toBeInstanceOf(UnauthorizedException);
+         expect((await service.veryifyUserRefreshToken(b, payloadVan(b))).ID).toBe(2);
+         await expect(service.logout('geen-jwt')).resolves.toBeUndefined();
+      });
+   });
+});

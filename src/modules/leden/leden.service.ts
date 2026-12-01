@@ -101,6 +101,21 @@ export class LedenService extends IHeliosService
       return result[0];
    }
 
+   // haal een actief lid op op basis van de Google gebruikersnaam (deel vóór de @), zie helios-sync google.worker.ts
+   // GMAIL is uniek (checkUniek), null als er geen actief lid met deze gebruikersnaam is
+   async GetObjectByGmail(gebruikersnaam: string): Promise<RefLid | null>
+   {
+      this.logger.verbose(`LedenService.GetObjectByGmail(${safeStringify({gebruikersnaam})})`);
+      const result = await this.dbService.refLid.findFirst({
+         where: {
+            GMAIL: gebruikersnaam,
+            VERWIJDERD: false,
+         }
+      });
+      this.logger.verbose(`LedenService.GetObjectByGmail() => ${safeStringify(result)}`);
+      return result;
+   }
+
    // haal objects op uit de database op basis van de query parameters
    async GetObjects(params?: GetObjectsRefLedenRequest | undefined): Promise<IHeliosGetObjectsResponse<GetObjectsRefLedenResponse>> {
       this.logger.verbose(`LedenService.GetObjects(${safeStringify({params})})`);

@@ -170,7 +170,6 @@ describe('API Response Comparison (e2e)', () => {
                                     delete nestjsCompare.dataset[i].GEBOORTE_DATUM
                                     delete nestjsCompare.dataset[i].MEDICAL
                                     delete nestjsCompare.dataset[i].WACHTWOORD
-                                    delete nestjsCompare.dataset[i].SECRET
                                 }
 
                                 for (let i = 0; i < phpCompare.dataset.length; i++)
@@ -179,6 +178,7 @@ describe('API Response Comparison (e2e)', () => {
                                     delete phpCompare.dataset[i].MEDICAL
                                     delete phpCompare.dataset[i].WACHTWOORD
                                     delete phpCompare.dataset[i].SECRET
+                                    delete phpCompare.dataset[i].AUTH      // 2FA bestaat niet in Helios.js
                                 }
                             }
                             else
@@ -188,13 +188,13 @@ describe('API Response Comparison (e2e)', () => {
                                 delete nestjsCompare.GEBOORTE_DATUM
                                 delete nestjsCompare.MEDICAL
                                 delete nestjsCompare.WACHTWOORD
-                                delete nestjsCompare.SECRET
 
                                 delete phpCompare.BRANDSTOF_PAS;
                                 delete phpCompare.GEBOORTE_DATUM
                                 delete phpCompare.MEDICAL
                                 delete phpCompare.WACHTWOORD
                                 delete phpCompare.SECRET
+                                delete phpCompare.AUTH                  // 2FA bestaat niet in Helios.js
                             }
                             break;
                         }

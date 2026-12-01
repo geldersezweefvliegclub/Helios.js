@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsInt, IsOptional, IsString } from "class-validator";
+import { IsDateString, IsInt, IsOptional, IsString } from "class-validator";
 
 export class UpdateAuthUserDto {
   @ApiProperty({
@@ -23,11 +23,29 @@ export class UpdateAuthUserDto {
   @IsInt()
   LID_ID?: number;
   @ApiProperty({
-    description: "Het referesh token om ingelogd te blijven",
+    description:
+      "Unieke ID (jti) van het refresh token, één record per ingelogd apparaat",
+    type: "string",
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  TOKEN_ID?: string;
+  @ApiProperty({
+    description: "Hash van het refresh token om ingelogd te blijven",
     type: "string",
     required: false,
   })
   @IsOptional()
   @IsString()
   REFRESH_TOKEN?: string;
+  @ApiProperty({
+    description: "Tijdstip waarop het refresh token verloopt",
+    type: "string",
+    format: "date-time",
+    required: false,
+  })
+  @IsOptional()
+  @IsDateString()
+  VERLOOPT?: Date;
 }

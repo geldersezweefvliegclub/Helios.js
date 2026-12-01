@@ -237,17 +237,6 @@ export class RefLidDto {
   })
   WACHTWOORD: string | null;
   @ApiProperty({
-    description: "Secret key voor twee traps authenticatie",
-    type: "string",
-    nullable: true,
-  })
-  SECRET: string | null;
-  @ApiProperty({
-    description: "Is twee traps authenticatie ingeschakeld",
-    type: "boolean",
-  })
-  AUTH: boolean;
-  @ApiProperty({
     description: "URL naar de avatar van het lid",
     type: "string",
     nullable: true,

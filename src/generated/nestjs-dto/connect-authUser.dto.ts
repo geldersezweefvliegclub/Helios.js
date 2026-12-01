@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsInt, IsOptional } from "class-validator";
+import { IsInt, IsOptional, IsString } from "class-validator";
 
 export class ConnectAuthUserDto {
   @ApiProperty({
@@ -13,12 +13,12 @@ export class ConnectAuthUserDto {
   @IsInt()
   ID?: number;
   @ApiProperty({
-    description: "Verwijzing naar het lid",
-    type: "integer",
-    format: "int32",
+    description:
+      "Unieke ID (jti) van het refresh token, één record per ingelogd apparaat",
+    type: "string",
     required: false,
   })
   @IsOptional()
-  @IsInt()
-  LID_ID?: number;
+  @IsString()
+  TOKEN_ID?: string;
 }

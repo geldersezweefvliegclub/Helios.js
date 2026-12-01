@@ -376,24 +376,6 @@ export class UpdateRefLidDto {
   @IsString()
   WACHTWOORD?: string | null;
   @ApiProperty({
-    description: "Secret key voor twee traps authenticatie",
-    type: "string",
-    required: false,
-    nullable: true,
-  })
-  @IsOptional()
-  @IsString()
-  SECRET?: string | null;
-  @ApiProperty({
-    description: "Is twee traps authenticatie ingeschakeld",
-    type: "boolean",
-    default: false,
-    required: false,
-  })
-  @IsOptional()
-  @IsBoolean()
-  AUTH?: boolean;
-  @ApiProperty({
     description: "URL naar de avatar van het lid",
     type: "string",
     required: false,

@@ -8,9 +8,13 @@ model AuthUser {
   RefLid             RefLid   @relation(fields: [LID_ID], references: [ID], onUpdate: Cascade, onDelete: NoAction)
   /// @description Verwijzing naar het lid
   /// @DtoRelationIncludeId
-  LID_ID             Int      @unique @db.UnsignedMediumInt
-  /// @description Het referesh token om ingelogd te blijven
+  LID_ID             Int      @db.UnsignedMediumInt
+  /// @description Unieke ID (jti) van het refresh token, één record per ingelogd apparaat
+  TOKEN_ID           String   @unique @db.VarChar(36)
+  /// @description Hash van het refresh token om ingelogd te blijven
   REFRESH_TOKEN      String
+  /// @description Tijdstip waarop het refresh token verloopt
+  VERLOOPT           DateTime @db.DateTime(3)
   /// @description Tijdstempel met de laatste wijziging van het record
   /// @DtoReadOnly
   LAATSTE_AANPASSING DateTime @default(now()) @updatedAt

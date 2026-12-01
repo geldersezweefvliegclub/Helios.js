@@ -65,14 +65,14 @@ describe('MqttEventsListener', () =>
 
    it('zet wachtwoord, secret en tokens nooit op de bus', () =>
    {
-      const lid = {ID: 1, NAAM: 'Jan', WACHTWOORD: '$2y$hash', SECRET: 'ABC123', VERWIJDERD: false};
+      const lid = {ID: 1, NAAM: 'Jan', WACHTWOORD: '$2y$hash', VERWIJDERD: false};
       listener.UpdatedRecord('LedenService', 1, lid, {WACHTWOORD: 'nieuw', NAAM: 'Jan'}, lid, 1);
 
       const tekst = JSON.stringify(gepubliceerd[0].data);
       expect(tekst).not.toContain('$2y$hash');
       expect(tekst).not.toContain('ABC123');
       expect(tekst).not.toContain('nieuw');
-      expect(gepubliceerd[0].data.voor).toEqual([{ID: 1, NAAM: 'Jan', WACHTWOORD: null, SECRET: null, VERWIJDERD: false}]);
+      expect(gepubliceerd[0].data.voor).toEqual([{ID: 1, NAAM: 'Jan', WACHTWOORD: null, VERWIJDERD: false}]);
    });
 
    it('laat Date en andere objecten heel', () =>

@@ -47,7 +47,6 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
       expect(opgeslagen.ROLLEN_ID).toBe(`${Rol.Instructeur},${Rol.Startleider}`);
       expect(opgeslagen.INSTRUCTEUR).toBe(true);
       expect(opgeslagen.STARTLEIDER).toBe(true);
-      expect(opgeslagen.AUTH).toBe(true); // instructeur vereist 2FA
    });
 
    it('niet-beheerder met een onbekend rol-ID geeft 401 (alleen beheerder mag niet-vaste rollen wijzigen)', async () =>

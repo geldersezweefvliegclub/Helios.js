@@ -34,8 +34,8 @@ const TABEL_PER_SERVICE: Record<string, string> = {
    WinterwerkService: 'oper_winterwerk',
 };
 
-// velden die nooit op de bus mogen: wachtwoord hashes, 2FA secrets en tokens. Iedere subscriber kan meelezen
-const GEHEIME_VELDEN = ['WACHTWOORD', 'SECRET', 'REFRESH_TOKEN', 'INGEVOERD_WACHTWOORD'];
+// velden die nooit op de bus mogen: wachtwoord hashes en tokens. Iedere subscriber kan meelezen
+const GEHEIME_VELDEN = ['WACHTWOORD', 'REFRESH_TOKEN', 'INGEVOERD_WACHTWOORD'];
 
 // het bericht in data, gelijk aan postMqttMessage() in include/helios.php
 interface MqttEventData

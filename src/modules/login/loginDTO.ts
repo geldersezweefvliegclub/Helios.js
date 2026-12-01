@@ -41,3 +41,7 @@ export class UserInfo {
    @ApiProperty({type: UserInfoRollen, description: 'Rollen en status van het ingelogde lid'})
    Userinfo: UserInfoRollen;
 }
+export class LoginMethoden {
+   @ApiProperty({type: Boolean, description: 'Inloggen met Google (clubleden) is ingeschakeld'}) Google: boolean;
+   @ApiProperty({type: Boolean, description: 'Lokaal inloggen met inlognaam en wachtwoord (DDWV, systeem accounts)'}) Lokaal: boolean;
+}

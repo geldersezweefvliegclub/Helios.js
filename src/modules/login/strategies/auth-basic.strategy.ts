@@ -2,12 +2,11 @@ import { BasicStrategy as Strategy } from 'passport-http';
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import {LoginService} from "../login.service";
-import {LoginController} from "../login.controller";
 
+// Inloggen via Basic authentication (GET Login/Login), zo logt Pegasus lokaal in
 @Injectable()
 export class BasicStrategy extends PassportStrategy(Strategy, 'basic-auth') {
-   constructor(private readonly loginService: LoginService,
-               private readonly loginController : LoginController)
+   constructor(private readonly loginService: LoginService)
    {
       super({
          passReqToCallback: true
@@ -15,8 +14,6 @@ export class BasicStrategy extends PassportStrategy(Strategy, 'basic-auth') {
    }
 
    public validate = async (_req, inlognaam, wachtwoord)=> {
-      const lid = await this.loginService.verifyUser(inlognaam, wachtwoord);  // verify user credentials
-      await this.loginController.login(lid);
-      return lid;
+      return this.loginService.verifyUser(inlognaam, wachtwoord);  // verify user credentials
    }
 }

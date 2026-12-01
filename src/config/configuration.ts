@@ -21,6 +21,14 @@ interface HeliosConfig {
         START: string,                 // begin DDWV seizoen, "MM-DD"
         EIND: string,                  // einde DDWV seizoen, "MM-DD"
     },
+    GOOGLE: {
+        CLIENT_ID: string | undefined,     // OAuth client, leeg = inloggen met Google uitgeschakeld
+        CLIENT_SECRET: string | undefined,
+        CALLBACK_URL: string | undefined,  // https://<api>/Login/Google/callback
+        DOMAIN: string | undefined,        // Google Workspace domein, gelijk aan GOOGLE_DOMAIN van helios-sync
+    },
+    PEGASUS_URL: string,               // url van Pegasus: CORS origin en redirect na inloggen met Google
+    COOKIE_SAMESITE: 'lax' | 'strict' | 'none',   // SameSite van de Refresh cookie, 'none' als Pegasus en api op een ander domein staan
 }
 
 export default (): HeliosConfig => {
@@ -35,7 +43,7 @@ export default (): HeliosConfig => {
             JWT_ACCESS_TOKEN_SECRET: verplicht('JWT_ACCESS_TOKEN_SECRET'),
             JWT_ACCESS_TOKEN_EXPIRATION_MS: tekst(env.JWT_ACCESS_TOKEN_EXPIRATION_MS) ?? '3600000',          // 1 uur
             JWT_REFRESH_TOKEN_SECRET: verplicht('JWT_REFRESH_TOKEN_SECRET'),
-            JWT_REFRESH_TOKEN_EXPIRATION_MS: tekst(env.JWT_REFRESH_TOKEN_EXPIRATION_MS) ?? '604800000',      // 7 dagen
+            JWT_REFRESH_TOKEN_EXPIRATION_MS: tekst(env.JWT_REFRESH_TOKEN_EXPIRATION_MS) ?? '2592000000',     // 30 dagen, wordt bij iedere refresh verlengd
         },
         app_settings: {
             DocDir: tekst(env.DOC_DIR) ?? '/var/www/html/documenten',
@@ -45,7 +53,17 @@ export default (): HeliosConfig => {
             START: tekst(env.DDWV_START) ?? '04-01',
             EIND: tekst(env.DDWV_EIND) ?? '10-31',
         },
+        GOOGLE: {
+            CLIENT_ID: tekst(env.GOOGLE_CLIENT_ID),
+            CLIENT_SECRET: tekst(env.GOOGLE_CLIENT_SECRET),
+            CALLBACK_URL: tekst(env.GOOGLE_CALLBACK_URL),
+            DOMAIN: tekst(env.GOOGLE_DOMAIN),
+        },
+        PEGASUS_URL: tekst(env.PEGASUS_URL) ?? 'http://localhost:4200',
+        COOKIE_SAMESITE: alsSameSite(env.COOKIE_SAMESITE),
     };
+    if (config.GOOGLE.CLIENT_ID && (!config.GOOGLE.CLIENT_SECRET || !config.GOOGLE.CALLBACK_URL || !config.GOOGLE.DOMAIN))
+        throw new Error('GOOGLE_CLIENT_ID is gezet, dan zijn GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL en GOOGLE_DOMAIN ook verplicht, zie .env-template');
     return config;
 };
 
@@ -61,6 +79,11 @@ function verplicht(naam: string): string {
     if (!waarde)
         throw new Error(`${naam} ontbreekt in de omgeving (.env), zie .env-template`);
     return waarde;
+}
+
+function alsSameSite(waarde: string | undefined): 'lax' | 'strict' | 'none' {
+    const w = tekst(waarde)?.toLowerCase();
+    return (w === 'strict' || w === 'none') ? w : 'lax';
 }
 
 function alsBoolean(waarde: string | undefined, standaard: boolean): boolean {

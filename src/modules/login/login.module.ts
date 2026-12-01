@@ -11,11 +11,12 @@ import {JwtRefreshStrategy} from "./strategies/jwt-refresh.strategy";
 import {BasicStrategy} from "./strategies/auth-basic.strategy";
 import {AuthorisatieModule} from "../authorisatie/authorisatie.module";
 import {AanwezigLedenModule} from "../aanwezig-leden/aanwezig-leden.module";
+import {GoogleStrategy} from "./strategies/google.strategy";
 
 @Module({
     imports: [HeliosCoreModule, LedenModule, PassportModule, JwtModule, AuthorisatieModule, AanwezigLedenModule],
     controllers: [LoginController],
-    providers: [LoginService, LoginController, LocalStrategy, JwtStrategy, JwtRefreshStrategy, BasicStrategy]
+    providers: [LoginService, LocalStrategy, JwtStrategy, JwtRefreshStrategy, BasicStrategy, GoogleStrategy]
 })
 export class LoginModule {
 }

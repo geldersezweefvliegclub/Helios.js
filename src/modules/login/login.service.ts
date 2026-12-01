@@ -1,16 +1,41 @@
-import {Injectable, Logger, UnauthorizedException} from '@nestjs/common';
+import {ForbiddenException, Injectable, Logger, UnauthorizedException} from '@nestjs/common';
 import {LedenService} from "../leden/leden.service";
 import {ConfigService} from "@nestjs/config";
 import {JwtService} from '@nestjs/jwt';
 import {RefLid} from "@prisma/client";
-import {compare, hash} from "bcryptjs";
+import {compare} from "bcryptjs";
+import {createHash, randomUUID, timingSafeEqual} from "crypto";
 import {TokenPayload} from "./token-payload.interface";
 import {DbService} from "../../database/db-service/db.service";
-import {AuthUserDto} from "../../generated/nestjs-dto/authUser.dto";
 import {LoginResponse, UserInfo} from "./loginDTO";
 import {PermissieService} from "../authorisatie/permissie.service";
 import {AanwezigLedenService} from "../aanwezig-leden/aanwezig-leden.service";
 import {safeStringify} from "../../core/helpers/LogHelper";
+import {LidType} from "../../core/enums/LidType";
+
+// LidTypes die een Google Workspace account krijgen en daarom met Google moeten inloggen.
+// Gelijk houden met GOOGLE_LIDTYPE_GROEP in helios-sync (src/google/google.lidtypes.ts).
+// Rittenkaart, Cursist en Donateur krijgen geen Google account, die loggen lokaal in.
+export const GOOGLE_LIDTYPES: ReadonlySet<number> = new Set([
+   LidType.Student,
+   LidType.Erelid,
+   LidType.Lid,
+   LidType.Jeugdlid,
+   LidType.PrivateOwner,
+   LidType.Veteraan,
+]);
+
+// na een refresh blijft het oude refresh token nog even geldig, zodat gelijktijdige requests (meerdere tabbladen,
+// of een retry na een 401) elkaar niet uitloggen
+const REFRESH_GRACE_MS = 30 * 1000;
+
+export const MELDING_GEBRUIK_GOOGLE = 'Clubleden loggen in met Google';
+
+export interface GoogleGegevens {
+   email?: string;
+   hd?: string;
+   emailVerified: boolean;
+}
 
 @Injectable()
 export class LoginService
@@ -26,6 +51,21 @@ export class LoginService
 
    }
 
+   // Google Workspace domein, undefined als inloggen met Google niet geconfigureerd is
+   googleDomein(): string | undefined {
+      return this.configService.get<string>('GOOGLE.CLIENT_ID') ? this.configService.get<string>('GOOGLE.DOMAIN') : undefined;
+   }
+
+   isGoogleIngeschakeld(): boolean {
+      return !!this.googleDomein();
+   }
+
+   // Moet dit lid met Google inloggen? Alleen als Google ingeschakeld is, het lidtype een Google account krijgt
+   // en het lid een Google gebruikersnaam (GMAIL) heeft. Zonder GMAIL heeft helios-sync geen account aangemaakt.
+   moetGoogleGebruiken(lid: RefLid): boolean {
+      return this.isGoogleIngeschakeld() && GOOGLE_LIDTYPES.has(lid.LIDTYPE_ID as number) && !!lid.GMAIL?.trim();
+   }
+
    async login(lid: RefLid): Promise<LoginResponse> {
       this.logger.verbose(`LoginService.login(${safeStringify({lid})})`);
       const expiresAccessTokenMs =  parseInt(this.configService.getOrThrow<string>('JWT.JWT_ACCESS_TOKEN_EXPIRATION_MS'));
@@ -39,13 +79,16 @@ export class LoginService
          secret: this.configService.getOrThrow('JWT.JWT_ACCESS_TOKEN_SECRET'),
          expiresIn: `${expiresAccessTokenMs}ms`,
       });
+
+      // iedere login (en iedere refresh) krijgt een eigen record, zo kan een lid op meerdere apparaten ingelogd zijn
+      const tokenId = randomUUID();
       const refreshToken = this.jwtService.sign(tokenPayload, {
          secret: this.configService.getOrThrow('JWT.JWT_REFRESH_TOKEN_SECRET'),
          expiresIn: `${expiresRefreshTokenMs}ms`,
+         jwtid: tokenId,
       });
 
-      await this.storeRefreshToken(lid.ID, await hash(refreshToken, 10));
-
+      await this.storeRefreshToken(lid.ID, tokenId, refreshToken, new Date(Date.now() + expiresRefreshTokenMs));
 
       const result = {
          Refresh: {
@@ -61,68 +104,147 @@ export class LoginService
       return result;
    }
 
+   // Lokaal inloggen met inlognaam en wachtwoord. Voor DDWV, systeem accounts en andere leden zonder Google account.
    async verifyUser(inlognaam: string, wachtwoord: string): Promise<RefLid> {
       this.logger.verbose(`LoginService.verifyUser(${safeStringify({inlognaam, wachtwoord})})`);
-      const lid = await this.ledenService.GetObjectByInlognaam(inlognaam);
-      // todo: wachtwoord controleren met huidige implementatie
 
-      // TIJDELIJK TODO
-      return lid;
-
-      const authenticated = await compare(wachtwoord, lid.WACHTWOORD);
-      if (!authenticated) {
-         throw new UnauthorizedException('Credentials are not valid.');
+      let lid: RefLid | undefined;
+      try {
+         lid = await this.ledenService.GetObjectByInlognaam(inlognaam);
       }
+      catch (e) {
+         this.logger.warn(`LoginService.verifyUser(${inlognaam}) => ${(e as Error).message}`);
+      }
+
+      // geen onderscheid tussen onbekende inlognaam en verkeerd wachtwoord, anders zijn inlognamen te raden
+      if (!lid || !inlognaam || !wachtwoord || !(await this.wachtwoordKlopt(lid, inlognaam, wachtwoord))) {
+         this.logger.warn(`LoginService.verifyUser(${inlognaam}) => toegang geweigerd`);
+         throw new UnauthorizedException('Inlognaam of wachtwoord onjuist');
+      }
+
+      // pas na een geldig wachtwoord, zodat het lidtype niet uit te vragen is
+      if (this.moetGoogleGebruiken(lid)) {
+         this.logger.warn(`LoginService.verifyUser(${inlognaam}) => clublid moet met Google inloggen`);
+         throw new ForbiddenException(MELDING_GEBRUIK_GOOGLE);
+      }
+
       this.logger.verbose(`LoginService.verifyUser() => ${safeStringify(lid)}`);
       return lid; // geeft het user object terug voor volgende acties
    }
 
-   async veryifyUserRefreshToken(refreshToken: string, userId: number) {
-      this.logger.verbose(`LoginService.veryifyUserRefreshToken(${safeStringify({refreshToken, userId})})`);
-      const token = await this.getRefreshToken(userId);
-      const authenticated = await compare(refreshToken, token.REFRESH_TOKEN);
-      if (!authenticated) {
+   // Helios.js slaat een bcrypt hash op (leden.controller.ts), de PHP versie sha1(lowercase(inlognaam) . wachtwoord)
+   private async wachtwoordKlopt(lid: RefLid, inlognaam: string, wachtwoord: string): Promise<boolean> {
+      const opgeslagen = lid.WACHTWOORD;
+      if (!opgeslagen)
+         return false;
+
+      if (opgeslagen.startsWith('$2'))
+         return compare(wachtwoord, opgeslagen);
+
+      const sha1 = createHash('sha1').update(inlognaam.toLowerCase() + wachtwoord).digest('hex');
+      return gelijk(sha1, opgeslagen.toLowerCase());
+   }
+
+   // Inloggen met Google: het account moet van het club domein zijn en bij een actief clublid horen
+   async verifyGoogleUser(google: GoogleGegevens): Promise<RefLid> {
+      this.logger.verbose(`LoginService.verifyGoogleUser(${safeStringify(google)})`);
+      const domein = this.googleDomein()?.toLowerCase();
+      if (!domein)
+         throw new UnauthorizedException('Inloggen met Google is niet ingeschakeld');
+
+      const email = google.email?.trim().toLowerCase();
+      const [gebruikersnaam, emailDomein] = email?.split('@') ?? [];
+      if (!google.emailVerified || !gebruikersnaam || google.hd?.toLowerCase() !== domein || emailDomein !== domein) {
+         this.logger.warn(`LoginService.verifyGoogleUser(${email}) => geen geverifieerd account van ${domein}`);
+         throw new UnauthorizedException(`Gebruik een Google account van ${domein}`);
+      }
+
+      const lid = await this.ledenService.GetObjectByGmail(gebruikersnaam);
+      if (!lid || !GOOGLE_LIDTYPES.has(lid.LIDTYPE_ID as number)) {
+         this.logger.warn(`LoginService.verifyGoogleUser(${email}) => geen actief clublid met dit Google account`);
+         throw new UnauthorizedException('Dit Google account hoort niet bij een actief clublid');
+      }
+
+      this.logger.verbose(`LoginService.verifyGoogleUser() => ${safeStringify(lid)}`);
+      return lid;
+   }
+
+   // Controleer het refresh token uit de cookie. Het token wordt geroteerd: na de refresh is het nog
+   // REFRESH_GRACE_MS geldig, daarna alleen het nieuwe token dat login() uitgeeft.
+   async veryifyUserRefreshToken(refreshToken: string, payload: TokenPayload): Promise<RefLid> {
+      this.logger.verbose(`LoginService.veryifyUserRefreshToken(${safeStringify({refreshToken, payload})})`);
+      const lidId = parseInt(payload.LidID);
+      const record = payload.jti ? await this.getRefreshToken(payload.jti) : null;
+
+      if (!record || record.LID_ID !== lidId || record.VERLOOPT.getTime() < Date.now() ||
+          !gelijk(record.REFRESH_TOKEN, hashToken(refreshToken))) {
          throw new UnauthorizedException('Refresh token is not valid.');
       }
-      const result = await this.ledenService.GetObject(userId);
+
+      const graceTot = new Date(Date.now() + REFRESH_GRACE_MS);
+      if (record.VERLOOPT > graceTot) {
+         await this.dbService.authUser.update({
+            where: {ID: record.ID},
+            data: {VERLOOPT: graceTot}
+         });
+      }
+
+      const result = await this.ledenService.GetObject(lidId);
+      if (result.VERWIJDERD)
+         throw new UnauthorizedException('Refresh token is not valid.');
+
       this.logger.verbose(`LoginService.veryifyUserRefreshToken() => ${safeStringify(result)}`);
       return result;
    }
 
+   // Uitloggen op dit apparaat: verwijder het refresh token. Een ongeldig of verlopen token is geen fout.
+   async logout(refreshToken?: string): Promise<void> {
+      this.logger.verbose(`LoginService.logout()`);
+      if (!refreshToken)
+         return;
+
+      try {
+         const payload = this.jwtService.verify<TokenPayload>(refreshToken, {
+            secret: this.configService.getOrThrow('JWT.JWT_REFRESH_TOKEN_SECRET'),
+            ignoreExpiration: true,
+         });
+         if (payload.jti)
+            await this.dbService.authUser.deleteMany({where: {TOKEN_ID: payload.jti}});
+      }
+      catch (e) {
+         this.logger.warn(`LoginService.logout() => ${(e as Error).message}`);
+      }
+   }
+
    // Haal de refresh token op uit de database
-   async getRefreshToken(lidID: number): Promise<AuthUserDto > {
-      this.logger.verbose(`LoginService.getRefreshToken(${safeStringify({lidID})})`);
+   private async getRefreshToken(tokenId: string) {
+      this.logger.verbose(`LoginService.getRefreshToken(${safeStringify({tokenId})})`);
       const result = await this.dbService.authUser.findUnique({
          where: {
-            LID_ID: lidID
+            TOKEN_ID: tokenId
          }
       });
       this.logger.verbose(`LoginService.getRefreshToken() => ${safeStringify(result)}`);
       return result;
    }
-   // Sla de refresh token op in de database, in een aparte tabel
-   async storeRefreshToken(lidID: number, refreshToken: string) {
-      this.logger.verbose(`LoginService.storeRefreshToken(${safeStringify({lidID, refreshToken})})`);
-      const record= await this.getRefreshToken(lidID);
 
-      if (record) {
-         await this.dbService.authUser.update({
-            where: {
-               ID: record.ID
-            },
-            data: {
-               REFRESH_TOKEN: refreshToken
-            }
-         });
-      }
-      else {
-         await this.dbService.authUser.create({
-            data: {
-               LID_ID: lidID,
-               REFRESH_TOKEN: refreshToken
-            }
-         });
-      }
+   // Sla de hash van het refresh token op in de database, in een aparte tabel. Ruim meteen verlopen tokens van dit lid op.
+   private async storeRefreshToken(lidID: number, tokenId: string, refreshToken: string, verloopt: Date) {
+      this.logger.verbose(`LoginService.storeRefreshToken(${safeStringify({lidID, tokenId})})`);
+      await this.dbService.authUser.deleteMany({
+         where: {
+            LID_ID: lidID,
+            VERLOOPT: {lt: new Date()}
+         }
+      });
+      await this.dbService.authUser.create({
+         data: {
+            LID_ID: lidID,
+            TOKEN_ID: tokenId,
+            REFRESH_TOKEN: hashToken(refreshToken),
+            VERLOOPT: verloopt,
+         }
+      });
    }
 
     async GetUserInfo(currentUser: RefLid): Promise<UserInfo> {
@@ -148,3 +270,14 @@ export class LoginService
     }
 }
 
+// sha256 in plaats van bcrypt: bcrypt kijkt alleen naar de eerste 72 bytes, en die zijn voor alle JWT's van
+// hetzelfde lid gelijk (header + LidID). Een refresh token is lang en willekeurig, een snelle hash volstaat.
+function hashToken(token: string): string {
+   return createHash('sha256').update(token).digest('hex');
+}
+
+function gelijk(a: string, b: string): boolean {
+   const ba = Buffer.from(a);
+   const bb = Buffer.from(b);
+   return ba.length === bb.length && timingSafeEqual(ba, bb);
+}

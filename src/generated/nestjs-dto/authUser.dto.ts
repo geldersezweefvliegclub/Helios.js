@@ -15,10 +15,22 @@ export class AuthUserDto {
   })
   LID_ID: number;
   @ApiProperty({
-    description: "Het referesh token om ingelogd te blijven",
+    description:
+      "Unieke ID (jti) van het refresh token, één record per ingelogd apparaat",
+    type: "string",
+  })
+  TOKEN_ID: string;
+  @ApiProperty({
+    description: "Hash van het refresh token om ingelogd te blijven",
     type: "string",
   })
   REFRESH_TOKEN: string;
+  @ApiProperty({
+    description: "Tijdstip waarop het refresh token verloopt",
+    type: "string",
+    format: "date-time",
+  })
+  VERLOOPT: Date;
   @ApiProperty({
     description: "Tijdstempel met de laatste wijziging van het record",
     type: "string",
