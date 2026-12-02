@@ -396,6 +396,7 @@ export class LedenController extends HeliosController
          zet('ZUSTERCLUB_ID');
          zet('LIDTYPE_ID');
          zet('INLOGNAAM');
+         zet('LIDNR');
       }
 
       // beheerder of roostermaker
@@ -427,7 +428,6 @@ export class LedenController extends HeliosController
       // enkel beheerder
       if (isBeheerder)
       {
-         zet('LIDNR');
          zet('GMAIL');
          zet('CIMT');
          zet('ROOSTER');
@@ -460,6 +460,7 @@ export class LedenController extends HeliosController
          zet('MOBIEL');
          zet('NOODNUMMER');
          zet('EMAIL');
+         zet('GMAIL_VOORKEUR');
          zet('CLUBBLAD_POST');
          zet('ZELFSTART_ABONNEMENT');
          zet('GEBOORTE_DATUM');

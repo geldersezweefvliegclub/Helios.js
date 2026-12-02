@@ -63,6 +63,32 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
       expect(await fouten('')).toHaveLength(0);
    });
 
+   it('lid mag zelf GMAIL_VOORKEUR wijzigen, een ander lid niet', async () =>
+   {
+      // in productie mag Iedereen (2750) Leden.UpdateObject aanroepen, heeftDataToegang beperkt dat tot zichzelf
+      const {service} = await maakPermissieService([{ROL_ID: Rol.Iedereen, ENDPOINT: 'Leden.*'}]);
+      controller = new LedenController(ledenService as unknown as LedenService, service);
+
+      const zelf = maakLid({ID: dbLid.ID});
+      await update(zelf, {GMAIL_VOORKEUR: false});
+      expect(opgeslagen.GMAIL_VOORKEUR).toBe(false);
+
+      // roostermaker mag het lid wel bijwerken, maar niet de email voorkeur
+      await update(rooster, {GMAIL_VOORKEUR: true});
+      expect(opgeslagen).not.toHaveProperty('GMAIL_VOORKEUR');
+   });
+
+   it('beheerder DDWV mag LIDNR wijzigen, maar geen GMAIL', async () =>
+   {
+      const ddwvBeheerder = maakLid({ID: 3, DDWV_BEHEERDER: true, ROLLEN_ID: `${Rol.DDWVBeheerder}`});
+      const {service} = await maakPermissieService([{ROL_ID: Rol.DDWVBeheerder, ENDPOINT: 'Leden.*'}]);
+      controller = new LedenController(ledenService as unknown as LedenService, service);
+
+      await update(ddwvBeheerder, {LIDNR: '201999', GMAIL: 'iemand'});
+      expect(opgeslagen.LIDNR).toBe('201999');
+      expect(opgeslagen).not.toHaveProperty('GMAIL');
+   });
+
    it('rooster mag startleider toekennen, maar geen instructeur', async () =>
    {
       expect(await status(update(rooster, {ROLLEN_ID: `${Rol.Startleider}`}))).toBe(200);

@@ -522,6 +522,16 @@ export class UpdateRefLidDto {
   GMAIL?: string | null;
   @ApiProperty({
     description:
+      "Voorkeur email adres: true = het GMail adres (@gezc.org), false = EMAIL (standaard)",
+    type: "boolean",
+    default: false,
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  GMAIL_VOORKEUR?: boolean;
+  @ApiProperty({
+    description:
       "Specifieke zaken/wensen/vrijstellngen voor diensten tbv roostermaker",
     maxLength: 250,
     type: "string",

@@ -198,6 +198,10 @@ model RefLid {
   /// @description Gmail adres van het lid
   /// @maxLength 150
   GMAIL                String?   @db.VarChar(150)
+  /// @description Voorkeur email adres: true = het GMail adres (@gezc.org), false = EMAIL (standaard)
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  GMAIL_VOORKEUR       Boolean   @default(false)
   /// @description Specifieke zaken/wensen/vrijstellngen voor diensten tbv roostermaker
   /// @maxLength 250
   DIENSTEN             String?   @db.VarChar(250)
