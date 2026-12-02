@@ -398,20 +398,22 @@ export class StartlijstController extends HeliosController
          throw new HttpException("Niet gemachtigd om logboek te bekijken", HttpStatus.NOT_ACCEPTABLE);
    }
 
-   // volledige toegang tot alle startlijst data, zie heeftDataToegang() zonder datum in include/helios.php
-   private heeftVolleToegang(currentUser: RefLid): boolean
+   // volledige toegang tot alle startlijst data, zie heeftDataToegang(null, $instructeurs) in include/helios.php.
+   // instructeurs = false bij het invoeren, wijzigen, verwijderen en herstellen: een instructeur mag alleen een vlucht
+   // invoeren of aanpassen waarop hij zelf vlieger of inzittende is (bewuste afwijking van PHP, daar mocht dat wel)
+   private heeftVolleToegang(currentUser: RefLid, instructeurs = true): boolean
    {
       return this.permissieService.isBeheerder(currentUser)
-         || this.permissieService.isInstructeur(currentUser)
+         || (instructeurs && this.permissieService.isInstructeur(currentUser))
          || this.permissieService.isCIMT(currentUser);
    }
 
    // volledige toegang tot de startlijst van een datum, zie heeftDataToegang($datum) in include/helios.php: beheerder,
    // instructeur of CIMT altijd, starttoren alleen vandaag, beheerder DDWV op DDWV dagen en DDWV crew op DDWV dagen
    // waarop hij/zij zelf dienst heeft
-   private async heeftVolleToegangOpDatum(currentUser: RefLid, datum: Date): Promise<boolean>
+   private async heeftVolleToegangOpDatum(currentUser: RefLid, datum: Date, instructeurs = true): Promise<boolean>
    {
-      if (this.heeftVolleToegang(currentUser))
+      if (this.heeftVolleToegang(currentUser, instructeurs))
          return true;
 
       if (this.permissieService.isStarttoren(currentUser))
@@ -432,10 +434,10 @@ export class StartlijstController extends HeliosController
    }
 
    // zonder volledige toegang op de datum van de start mag alleen de eigen start (als vlieger of inzittende)
-   // gelezen of aangepast worden
-   private async controleerEigenStart(currentUser: RefLid, start: OperStartlijst, melding: string): Promise<void>
+   // gelezen of aangepast worden. instructeurs = false voor aanpassen (zie heeftVolleToegang)
+   private async controleerEigenStart(currentUser: RefLid, start: OperStartlijst, melding: string, instructeurs = true): Promise<void>
    {
-      if (await this.heeftVolleToegangOpDatum(currentUser, start.DATUM))
+      if (await this.heeftVolleToegangOpDatum(currentUser, start.DATUM, instructeurs))
          return;
 
       if (start.VLIEGER_ID !== currentUser.ID && start.INZITTENDE_ID !== currentUser.ID)
@@ -536,7 +538,7 @@ export class StartlijstController extends HeliosController
       // zonder volledige toegang op die datum mogen alleen vluchten voor jezelf ingevoerd worden, zie AddObject() in
       // class.Startlijst.inc.php
       const datum = parseDateOnly(data.DATUM as Date | string) as Date;
-      if (await this.heeftVolleToegangOpDatum(currentUser, datum))
+      if (await this.heeftVolleToegangOpDatum(currentUser, datum, false))
          return;
 
       if (data.VLIEGER_ID !== currentUser.ID && data.INZITTENDE_ID !== currentUser.ID)
@@ -549,7 +551,7 @@ export class StartlijstController extends HeliosController
       // zie UpdateObject() in class.Startlijst.inc.php: zonder volledige toegang op de datum van de bestaande start
       // mag alleen de eigen start aangepast worden, en mag je jezelf er niet af halen
       const bestaand = await this.startlijstService.GetObject(id);
-      if (!(await this.heeftVolleToegangOpDatum(currentUser, bestaand.DATUM)))
+      if (!(await this.heeftVolleToegangOpDatum(currentUser, bestaand.DATUM, false)))
       {
          if (bestaand.VLIEGER_ID !== currentUser.ID && bestaand.INZITTENDE_ID !== currentUser.ID)
             throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -575,7 +577,7 @@ export class StartlijstController extends HeliosController
       // zie VerwijderObject() in class.Startlijst.inc.php - PHP vergelijkt daar twee keer VLIEGER_ID, bedoeld is
       // vlieger of inzittende
       const start = await this.startlijstService.GetObject(id);
-      await this.controleerEigenStart(currentUser, start, "Geen schrijfrechten");
+      await this.controleerEigenStart(currentUser, start, "Geen schrijfrechten", false);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/RemoveObject
@@ -589,7 +591,7 @@ export class StartlijstController extends HeliosController
    {
       // zie HerstelObject() in class.Startlijst.inc.php, zelfde regel als DeleteObject
       const start = await this.startlijstService.GetObject(id);
-      await this.controleerEigenStart(currentUser, start, "Geen schrijfrechten");
+      await this.controleerEigenStart(currentUser, start, "Geen schrijfrechten", false);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/GetRecency
