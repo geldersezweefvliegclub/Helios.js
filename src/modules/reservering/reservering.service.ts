@@ -12,7 +12,7 @@ import {CreateOperReserveringDto} from "../../generated/nestjs-dto/create-operRe
 import {UpdateOperReserveringDto} from "../../generated/nestjs-dto/update-operReservering.dto";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
-import {toDateOnly} from "../../core/helpers/TimeDate";
+import {DatumZonderTijd, toDateOnly} from "../../core/helpers/TimeDate";
 import {RegCall} from "../../core/helpers/RegCall";
 
 // reservering record inclusief de relaties die de PHP reservering_view samenvoegt
@@ -189,21 +189,23 @@ export class ReserveringService extends IHeliosService
       this.eventEmitter.emit(DatabaseEvents.Removed, this.constructor.name, id, db, actorId);
    }
 
-   // mag deze gebruiker nog een vliegtuig reserveren dit jaar? Enkel reserveringen die de gebruiker zelf heeft
-   // ingevoerd voor zichzelf tellen mee, zie magNogReserveren() in class.Reservering.inc.php
-   async MagNogReserveren(lidId: number): Promise<boolean>
+   // mag deze gebruiker nog een vliegtuig reserveren? Er mag maar één reservering open staan (een datum na vandaag).
+   // Enkel reserveringen die de gebruiker zelf heeft ingevoerd voor zichzelf tellen mee, zie magNogReserveren() in
+   // class.Reservering.inc.php. Anders dan PHP zonder grens op 31 december: reserveren kan 2 maanden vooruit, dus over
+   // de jaarwisseling heen. uitgezonderdId: deze reservering niet meetellen (bij het verzetten van de eigen reservering)
+   async MagNogReserveren(lidId: number, uitgezonderdId?: number): Promise<boolean>
    {
-      this.logger.verbose(`ReserveringService.MagNogReserveren(${safeStringify({lidId})})`);
-      const vandaag = new Date();
-      const beginVandaag = new Date(vandaag.getFullYear(), vandaag.getMonth(), vandaag.getDate(), 0, 0, 0, 0);
-      const eindJaar = new Date(vandaag.getFullYear(), 11, 31, 23, 59, 59, 999);
+      this.logger.verbose(`ReserveringService.MagNogReserveren(${safeStringify({lidId, uitgezonderdId})})`);
+      // DATUM staat als UTC middernacht in de database, vandaag dus ook zo (DatumZonderTijd), anders telt vandaag mee
+      const vandaag = DatumZonderTijd(new Date());
 
       const aantal = await this.dbService.operReservering.count({
          where: {
             LID_ID: lidId,
             INGEVOERD_ID: lidId,
-            DATUM: {gt: beginVandaag, lte: eindJaar},
+            DATUM: {gt: vandaag},
             VERWIJDERD: false,
+            ID: uitgezonderdId !== undefined ? {not: uitgezonderdId} : undefined,
          }
       });
       const result = aantal === 0;
