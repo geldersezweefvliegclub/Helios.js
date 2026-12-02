@@ -1,9 +1,9 @@
-import {Controller, Get, HttpCode, Logger, Post, Req, Res, UseGuards} from '@nestjs/common';
+import {Controller, Get, HttpCode, HttpStatus, Logger, Post, Req, Res, UseGuards} from '@nestjs/common';
 import {LoginService} from "./login.service";
 import {LocalAuthGuard} from "./guards/local-auth.guard";
 import {CurrentUser} from "./current-user.decorator";
 import {RefLid} from "@prisma/client";
-import {ApiBasicAuth, ApiBody, ApiExcludeEndpoint, ApiOkResponse, ApiProperty, ApiTags} from "@nestjs/swagger";
+import {ApiBasicAuth, ApiBody, ApiExcludeEndpoint, ApiOkResponse, ApiProperty, ApiResponse, ApiTags} from "@nestjs/swagger";
 import {JwtRefreshAuthGuard} from "./guards/jwt-refresh-auth.guard";
 import {LoginMethoden, LoginResponse, UserInfo} from "./loginDTO";
 import {JwtAuthGuard} from "./guards/jwt-auth.guard";
@@ -12,6 +12,7 @@ import {safeStringify} from "../../core/helpers/LogHelper";
 import {GoogleAuthGuard} from "./guards/google-auth.guard";
 import {REFRESH_COOKIE} from "./strategies/jwt-refresh.strategy";
 import {ConfigService} from "@nestjs/config";
+import {LoginMethode} from "./token-payload.interface";
 import {CookieOptions, Request, Response} from "express";
 
 export class LoginDTO {
@@ -45,21 +46,25 @@ export class LoginController
 
    @Post('Login')
    @ApiBody({type: LoginDTO})
+   @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Inlognaam of wachtwoord onjuist.'})
+   @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Clubleden loggen in met Google.'})
    @UseGuards(LocalAuthGuard)    // LocalAuthGuard is een guard die gebruikt wordt voor http requests om een gebruiker te authenticeren.
    async login(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginResponse>
    {
       this.logger.verbose(`LoginController.login(${safeStringify({currentUser})})`);
-      return this.loginEnZetCookie(currentUser, res);
+      return this.loginEnZetCookie(currentUser, 'lokaal', res);
    }
 
    // Pegasus logt lokaal in met Basic authentication
    @Get('Login')
    @ApiBasicAuth()
+   @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Inlognaam of wachtwoord onjuist.'})
+   @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Clubleden loggen in met Google.'})
    @UseGuards(AuthGuard('basic-auth'))
    async loginGet(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginResponse>
    {
       this.logger.verbose(`LoginController.loginGet(${safeStringify({currentUser})})`);
-      return this.loginEnZetCookie(currentUser, res);
+      return this.loginEnZetCookie(currentUser, 'lokaal', res);
    }
 
    // Welke manieren van inloggen zijn er, zodat Pegasus de juiste knoppen toont
@@ -94,18 +99,21 @@ export class LoginController
       }
 
       this.logger.verbose(`LoginController.googleCallback(${safeStringify({currentUser})})`);
-      await this.loginEnZetCookie(currentUser, res);
+      await this.loginEnZetCookie(currentUser, 'google', res);
       res.redirect(`${pegasus}/login/callback`);
    }
 
    // Nieuw access token op basis van de Refresh cookie. Het refresh token wordt meteen vervangen (sliding expiry).
    @Post('refresh')
    @HttpCode(200)
+   @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Refresh token ongeldig of verlopen, of clublid met een token van een lokale login.'})
    @UseGuards(JwtRefreshAuthGuard)
    async refreshToken(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginResponse>
    {
       this.logger.verbose(`LoginController.refreshToken(${safeStringify({currentUser})})`);
-      return this.loginEnZetCookie(currentUser, res);
+      // JwtRefreshStrategy heeft een clublid met een lokaal token al geweigerd, een clublid hier kwam dus via Google
+      const methode: LoginMethode = this.loginService.moetGoogleGebruiken(currentUser) ? 'google' : 'lokaal';
+      return this.loginEnZetCookie(currentUser, methode, res);
    }
 
    // Uitloggen op dit apparaat, werkt ook als het token al verlopen is
@@ -132,9 +140,9 @@ export class LoginController
 
    // De response body blijft gelijk (helios-sync, Flarm.js e.d. gebruiken het access token), de browser krijgt
    // daarnaast het refresh token als httpOnly cookie
-   private async loginEnZetCookie(lid: RefLid, res: Response): Promise<LoginResponse>
+   private async loginEnZetCookie(lid: RefLid, methode: LoginMethode, res: Response): Promise<LoginResponse>
    {
-      const result = await this.loginService.login(lid);
+      const result = await this.loginService.login(lid, methode);
       res.cookie(REFRESH_COOKIE, result.Refresh.AccessToken, this.cookieOpties(result.Refresh.ExpiresInMs));
       return result;
    }

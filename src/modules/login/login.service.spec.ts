@@ -146,8 +146,8 @@ describe('LoginService', () =>
       it('iedere login krijgt een eigen record, meerdere apparaten blijven geldig', async () =>
       {
          const service = maakService();
-         const a = (await service.login(leden[1])).Refresh.AccessToken;
-         const b = (await service.login(leden[1])).Refresh.AccessToken;
+         const a = (await service.login(leden[1], 'lokaal')).Refresh.AccessToken;
+         const b = (await service.login(leden[1], 'lokaal')).Refresh.AccessToken;
          expect(tokens).toHaveLength(2);
          expect((await service.veryifyUserRefreshToken(a, payloadVan(a))).ID).toBe(2);
          expect((await service.veryifyUserRefreshToken(b, payloadVan(b))).ID).toBe(2);
@@ -156,7 +156,7 @@ describe('LoginService', () =>
       it('na refresh verloopt het oude token na de grace periode', async () =>
       {
          const service = maakService();
-         const a = (await service.login(leden[1])).Refresh.AccessToken;
+         const a = (await service.login(leden[1], 'lokaal')).Refresh.AccessToken;
          await service.veryifyUserRefreshToken(a, payloadVan(a));
          expect(tokens[0].VERLOOPT.getTime()).toBeLessThanOrEqual(Date.now() + 30_000);
 
@@ -167,16 +167,48 @@ describe('LoginService', () =>
       it('token van een ander lid of zonder record wordt geweigerd', async () =>
       {
          const service = maakService();
-         const a = (await service.login(leden[1])).Refresh.AccessToken;
+         const a = (await service.login(leden[1], 'lokaal')).Refresh.AccessToken;
          await expect(service.veryifyUserRefreshToken(a, {...payloadVan(a), LidID: '3'})).rejects.toBeInstanceOf(UnauthorizedException);
          await expect(service.veryifyUserRefreshToken(a, {LidID: '2'})).rejects.toBeInstanceOf(UnauthorizedException);
+      });
+
+      it('clublid met een refresh token van een lokale login wordt geweigerd', async () =>
+      {
+         const service = maakService();
+         const lokaal = (await service.login(leden[0], 'lokaal')).Refresh.AccessToken;
+         await expect(service.veryifyUserRefreshToken(lokaal, payloadVan(lokaal))).rejects.toThrow(MELDING_GEBRUIK_GOOGLE);
+
+         const google = (await service.login(leden[0], 'google')).Refresh.AccessToken;
+         expect((await service.veryifyUserRefreshToken(google, payloadVan(google))).ID).toBe(1);
+      });
+
+      it('token van voor de wijziging (zonder methode) geldt als lokaal', async () =>
+      {
+         const service = maakService();
+         const a = (await service.login(leden[0], 'google')).Refresh.AccessToken;
+         const {methode: _, ...zonderMethode} = payloadVan(a);
+         await expect(service.veryifyUserRefreshToken(a, zonderMethode)).rejects.toBeInstanceOf(UnauthorizedException);
+         // DDWV'er heeft geen Google account, die mag met een lokaal token verder
+         const b = (await service.login(leden[1], 'lokaal')).Refresh.AccessToken;
+         const {methode: __, ...ddwvZonderMethode} = payloadVan(b);
+         expect((await service.veryifyUserRefreshToken(b, ddwvZonderMethode)).ID).toBe(2);
+      });
+
+      it('controleerLoginMethode: alleen clubleden met Google account, en alleen als Google aan staat', () =>
+      {
+         const service = maakService();
+         expect(() => service.controleerLoginMethode(leden[0], 'lokaal')).toThrow(UnauthorizedException);
+         expect(() => service.controleerLoginMethode(leden[0], 'google')).not.toThrow();
+         expect(() => service.controleerLoginMethode(leden[3], 'lokaal')).not.toThrow();   // lid zonder GMAIL
+         expect(() => service.controleerLoginMethode(leden[5], 'lokaal')).not.toThrow();   // donateur
+         expect(() => maakService(false).controleerLoginMethode(leden[0], 'lokaal')).not.toThrow();
       });
 
       it('uitloggen verwijdert alleen het token van dit apparaat', async () =>
       {
          const service = maakService();
-         const a = (await service.login(leden[1])).Refresh.AccessToken;
-         const b = (await service.login(leden[1])).Refresh.AccessToken;
+         const a = (await service.login(leden[1], 'lokaal')).Refresh.AccessToken;
+         const b = (await service.login(leden[1], 'lokaal')).Refresh.AccessToken;
          await service.logout(a);
          await expect(service.veryifyUserRefreshToken(a, payloadVan(a))).rejects.toBeInstanceOf(UnauthorizedException);
          expect((await service.veryifyUserRefreshToken(b, payloadVan(b))).ID).toBe(2);

@@ -4,6 +4,7 @@ import {ExtractJwt, Strategy} from 'passport-jwt';
 import {TokenPayload} from '../token-payload.interface';
 import {Injectable} from '@nestjs/common';
 import {LedenService} from "../../leden/leden.service";
+import {LoginService} from "../login.service";
 
 
 // De cookie naam is 'Authentication' en de token wordt hierin opgeslagen
@@ -11,7 +12,9 @@ import {LedenService} from "../../leden/leden.service";
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy)
 {
-  constructor(configService: ConfigService, private readonly ledenService: LedenService)
+  constructor(configService: ConfigService,
+              private readonly ledenService: LedenService,
+              private readonly loginService: LoginService)
   {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -21,6 +24,8 @@ export class JwtStrategy extends PassportStrategy(Strategy)
   }
 
   async validate(payload: TokenPayload) {
-    return this.ledenService.GetObject(parseInt(payload.LidID));
+    const lid = await this.ledenService.GetObject(parseInt(payload.LidID));
+    this.loginService.controleerLoginMethode(lid, payload.methode);   // clublid met een token van een lokale login
+    return lid;
   }
 }

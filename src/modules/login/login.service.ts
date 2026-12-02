@@ -5,7 +5,7 @@ import {JwtService} from '@nestjs/jwt';
 import {RefLid} from "@prisma/client";
 import {compare} from "bcryptjs";
 import {createHash, randomUUID, timingSafeEqual} from "crypto";
-import {TokenPayload} from "./token-payload.interface";
+import {TokenPayload, LoginMethode} from "./token-payload.interface";
 import {DbService} from "../../database/db-service/db.service";
 import {LoginResponse, UserInfo} from "./loginDTO";
 import {PermissieService} from "../authorisatie/permissie.service";
@@ -60,19 +60,29 @@ export class LoginService
       return !!this.googleDomein();
    }
 
+   // Een clublid dat met Google moet inloggen mag niet verder met een token van een lokale login, bijv. van voordat
+   // Google ingeschakeld werd of voordat het lid een Google account kreeg. Geldt voor access en refresh tokens.
+   controleerLoginMethode(lid: RefLid, methode: LoginMethode | undefined): void {
+      if (methode !== 'google' && this.moetGoogleGebruiken(lid)) {
+         this.logger.warn(`LoginService.controleerLoginMethode(${lid.ID}) => clublid met lokaal token`);
+         throw new UnauthorizedException(MELDING_GEBRUIK_GOOGLE);
+      }
+   }
+
    // Moet dit lid met Google inloggen? Alleen als Google ingeschakeld is, het lidtype een Google account krijgt
    // en het lid een Google gebruikersnaam (GMAIL) heeft. Zonder GMAIL heeft helios-sync geen account aangemaakt.
    moetGoogleGebruiken(lid: RefLid): boolean {
       return this.isGoogleIngeschakeld() && GOOGLE_LIDTYPES.has(lid.LIDTYPE_ID as number) && !!lid.GMAIL?.trim();
    }
 
-   async login(lid: RefLid): Promise<LoginResponse> {
-      this.logger.verbose(`LoginService.login(${safeStringify({lid})})`);
+   async login(lid: RefLid, methode: LoginMethode): Promise<LoginResponse> {
+      this.logger.verbose(`LoginService.login(${safeStringify({lid, methode})})`);
       const expiresAccessTokenMs =  parseInt(this.configService.getOrThrow<string>('JWT.JWT_ACCESS_TOKEN_EXPIRATION_MS'));
       const expiresRefreshTokenMs = parseInt(this.configService.getOrThrow<string>('JWT.JWT_REFRESH_TOKEN_EXPIRATION_MS'));
 
       const tokenPayload: TokenPayload = {
          LidID: lid.ID.toString(),
+         methode: methode,
       };
 
       const accessToken = this.jwtService.sign(tokenPayload, {
@@ -192,6 +202,7 @@ export class LoginService
       const result = await this.ledenService.GetObject(lidId);
       if (result.VERWIJDERD)
          throw new UnauthorizedException('Refresh token is not valid.');
+      this.controleerLoginMethode(result, payload.methode);
 
       this.logger.verbose(`LoginService.veryifyUserRefreshToken() => ${safeStringify(result)}`);
       return result;
