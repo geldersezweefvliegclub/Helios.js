@@ -46,13 +46,22 @@ export class WinterwerkService extends IHeliosService
       this.logger.verbose(`WinterwerkService.GetObjects(${safeStringify({params})})`);
       if (params === undefined)
          params = MaakGetObjectsRequest(GetObjectsOperWinterwerkRequest, {VERWIJDERD: false});
+      const dtSpanne = params.VanTot(params.DATUM, params.BEGIN_DATUM, params.EIND_DATUM);
       const where: Prisma.OperWinterwerkWhereInput =
          {
             AND:
                [
                   { ID: params.ID},
                   { VERWIJDERD: params.VERWIJDERD ?? false},
-                  { ID: { in: params.IDs }}
+                  { ID: { in: params.IDs }},
+
+                  {
+                     DATUM:
+                        {
+                           gte: dtSpanne.start,
+                           lte: dtSpanne.eind
+                        }
+                  }
                ]
          }
       let count: number | undefined;

@@ -89,7 +89,7 @@
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
         <tr><td><code>GetObject</code></td><td>Eén winterwerk record ophalen op ID; geeft een 404 als het niet bestaat.</td></tr>
-        <tr><td><code>GetObjects</code></td><td>Een lijst winterwerk records ophalen, standaard gesorteerd op datum.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Een lijst winterwerk records ophalen, gefilterd op datum (<code>DATUM</code>, of <code>BEGIN_DATUM</code> en <code>EIND_DATUM</code>; zonder datum het huidige jaar), standaard gesorteerd op datum.</td></tr>
         <tr><td><code>AddObject</code></td><td>Een nieuw winterwerk record opslaan.</td></tr>
         <tr><td><code>UpdateObject</code></td><td>Een winterwerk record wijzigen; wordt ook gebruikt voor (on)verwijderen via de <code>VERWIJDERD</code> vlag.</td></tr>
         <tr><td><code>RemoveObject</code></td><td>Een record definitief verwijderen, alleen als het eerst als verwijderd gemarkeerd is.</td></tr>
@@ -99,7 +99,7 @@
 
     <h2 id="bijzonderheden">29.5 Bijzonderheden</h2>
     <ul>
-        <li>GetObjects filtert alleen op ID, IDs en <code>VERWIJDERD</code>. De datumfilters die <code>GetObjectsOperWinterwerkRequest</code> van <code>GetObjectsDateRequest</code> erft, worden in de service niet gebruikt.</li>
+        <li>GetObjects gebruikt de datumfilters van <code>GetObjectsDateRequest</code>, net als de andere modules met een datum: één dag met <code>DATUM</code>, of een periode met <code>BEGIN_DATUM</code> en/of <code>EIND_DATUM</code>. Zonder datum komen alleen de records van het huidige jaar terug.</li>
     </ul>
 
     <footer>Helios — GeZC</footer>
