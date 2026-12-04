@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tracks</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>24. Tracks</h1>
+    <p>
+        De module <code>tracks</code> bewaart de aantekeningen die instructeurs over een lid maken, eventueel gekoppeld
+        aan een start uit de startlijst. Alleen beheerder, instructeur en CIMT kunnen tracks lezen en schrijven. De
+        gegevens staan in de tabel <code>oper_tracks</code>. In Pegasus wordt de module gebruikt door het onderdeel
+        tracks, de track editor, het vliegerlogboek en het dashboard.
+    </p>
+
+    <h2 id="tabel">24.1 Tabel en DTO's</h2>
+    <p>
+        Tabel <code>oper_tracks</code> (<code>@@map("oper_tracks")</code>), Prisma model <code>OperTrack</code> in
+        <code>prisma/schema/OperTrack.prisma</code>. <code>LID_ID</code> en <code>INSTRUCTEUR_ID</code> verwijzen naar
+        <code>ref_leden</code>, <code>START_ID</code> naar <code>oper_startlijst</code>. Over de gegenereerde DTO's zie
+        <a href="080-opbouw.html#prisma">8.1</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>OperTrackDto</code></td><td>Gegenereerd; het record zoals het in de tabel staat.</td></tr>
+        <tr><td><code>CreateOperTrackDto</code></td><td>Gegenereerd; body van <code>POST SaveObject</code>.</td></tr>
+        <tr><td><code>UpdateOperTrackDto</code></td><td>Gegenereerd; body van <code>PUT SaveObject</code>.</td></tr>
+        <tr><td><code>GetObjectsOperTracksRequest</code></td><td>Query voor GetObjects; de standaard filters plus <code>LID_ID</code> en <code>INSTRUCTEUR_ID</code>.</td></tr>
+        <tr><td><code>GetObjectsOperTracksResponse</code></td><td>Een record uit GetObjects, aangevuld met de naam van het lid en van de instructeur.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">24.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Tracks</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Tracks"><code>http://localhost:3000/docs#/Tracks</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Tracks</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">24.3 Controller</h2>
+    <p>
+        <code>src/modules/tracks/tracks.controller.ts</code>, route <code>/Tracks</code>. Over
+        <code>heeftToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a>, over
+        <code>heeftDataToegang&lt;Endpoint&gt;()</code> zie <a href="060-autorisatie.html#heeftdatatoegang">6.6</a>; de
+        rechten staan in <code>ref_permissie</code> (<a href="060-autorisatie.html#permissies">6.4</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Tracks/<wbr>GetObject</code><br><code>Tracks.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Tracks/<wbr>GetObjects</code><br><code>Tracks.<wbr>GetObjects</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Tracks/<wbr>SaveObject</code><br><code>Tracks.<wbr>AddObject</code></td><td>Standaard, zie 8.4. Zonder <code>INSTRUCTEUR_ID</code> is de ingelogde gebruiker de instructeur.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Tracks/<wbr>SaveObject</code><br><code>Tracks.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Tracks/<wbr>DeleteObject</code><br><code>Tracks.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Tracks/<wbr>RemoveObject</code><br><code>Tracks.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Tracks/<wbr>RestoreObject</code><br><code>Tracks.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Gedeelde voorbereiding van AddObject en UpdateObject: verwijdert de velden die de client niet mag zetten, waaronder <code>INGEVOERD</code>.</td></tr>
+        <tr><td><code>heeftTracksToegang</code></td><td>privé</td><td>Geeft aan of de gebruiker beheerder, instructeur of CIMT is; alleen zij hebben toegang tot tracks.</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Lezen alleen door beheerder, instructeur of CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Lezen alleen door beheerder, instructeur of CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Toevoegen alleen door beheerder, instructeur of CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Wijzigen door beheerder, CIMT of de instructeur die de track heeft ingevoerd.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Verwijderen door beheerder, CIMT of de instructeur die de track heeft ingevoerd.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Data-toegang voor RemoveObject; nu een lege placeholder.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Terugzetten alleen door de beheerder.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">24.4 Service</h2>
+    <p><code>src/modules/tracks/tracks.service.ts</code>, zie ook <a href="080-opbouw.html#service">8.5</a>.</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Haalt één record op aan de hand van het <code>ID</code>; 404 als het niet bestaat.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Haalt een lijst op met de standaard filters, lid en instructeur; tracks van verwijderde leden worden overgeslagen.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Voegt een track toe en stuurt het created event.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Wijzigt een track (ook verwijderen/terugzetten) en stuurt het updated event.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Verwijdert een record definitief, alleen als het al als verwijderd gemarkeerd is, en stuurt het removed event.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de records om naar het antwoord formaat van GetObjects, met de naam van het lid en de instructeur.</td></tr>
+        </tbody>
+    </table></div>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

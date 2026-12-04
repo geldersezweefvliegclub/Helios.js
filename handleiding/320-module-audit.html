@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Audit</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>32. Audit</h1>
+    <p>
+        De module Audit legt iedere wijziging aan de database vast in de tabel <code>audit</code>: wie, wanneer, welke
+        tabel, en het record voor en na de wijziging. De controller luistert naar de database events die iedere service
+        uitstuurt; hoe dat werkt en wat er in een audit record staat, staat in
+        <a href="070-audit-mqtt.html">hoofdstuk 7</a>. Daarnaast zijn er twee endpoints om de audit te bekijken (Pegasus:
+        Beheer &rarr; Audit) en een scheduler die oude audit records opruimt.
+    </p>
+
+    <h2 id="tabel">32.1 Tabel en DTO's</h2>
+    <ul>
+        <li><strong>Tabel</strong> — <code>audit</code> (<code>@@map</code>), model <code>Audit</code> in
+            <code>prisma/schema/Audit.prisma</code>, met relatie <code>RefLid</code> (via <code>LID_ID</code>: het lid
+            dat de wijziging deed).</li>
+        <li><strong>Gegenereerde DTO's</strong> (<code>src/generated/nestjs-dto</code>, zie
+            <a href="080-opbouw.html#prisma">8.1</a>) — <code>AuditDto</code> (antwoord van GetObject);
+            <code>CreateAuditDto</code> en <code>UpdateAuditDto</code> worden niet gebruikt, er zijn geen endpoints om
+            audit records te maken of te wijzigen.</li>
+        <li><code>GetObjectsAuditRequest</code> — zoekvelden van GetObjects, bovenop de datumvelden van
+            <code>GetObjectsDateRequest</code>: <code>LID_ID</code>, <code>SELECTIE</code> (zoektekst in naam, tabel,
+            actie en de JSON velden), <code>BEGIN_ID</code>/<code>EIND_ID</code> en <code>TABEL</code> (de naam van de
+            service, bijv. <code>JournaalService</code>).</li>
+        <li><code>GetObjectsAuditResponse</code> — één record in het antwoord van GetObjects, aangevuld met
+            <code>NAAM</code>: de naam van het lid dat de wijziging deed.</li>
+    </ul>
+
+    <h2 id="swagger">32.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Audit</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Audit"><code>http://localhost:3000/docs#/Audit</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Audit</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">32.3 Controller</h2>
+    <p><code>src/modules/audit/audit.controller.ts</code> — twee leesendpoints en drie event listeners. Services die in
+        <code>LOGGING_EXCLUDE_AUDIT</code> staan, worden door de listeners overgeslagen.</p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Audit/<wbr>GetObject</code><br><code>Audit.<wbr>GetObject</code></td><td>Standaard, zie 8.4. Haalt één audit record op; een lid dat geen beheerder is mag alleen een eigen record zien (anders 401).</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Audit/<wbr>GetObjects</code><br><code>Audit.<wbr>GetObjects</code></td><td>Standaard, zie 8.4. Lijst van audit records; een lid dat geen beheerder is krijgt alleen zijn eigen wijzigingen.</td></tr>
+        <tr><td><code>CreatedRecord</code></td><td>event <code>DatabaseEvents.<wbr>Created</code></td><td>Schrijft een audit record met actie <code>Toevoegen</code> als ergens een record is toegevoegd.</td></tr>
+        <tr><td><code>UpdatedRecord</code></td><td>event <code>DatabaseEvents.<wbr>Updated</code></td><td>Schrijft een audit record met actie <code>Aanpassen</code>, inclusief het record vóór de wijziging.</td></tr>
+        <tr><td><code>RemovedRecord</code></td><td>event <code>DatabaseEvents.<wbr>Removed</code></td><td>Schrijft een audit record met actie <code>Verwijderd</code> als een record definitief verwijderd is.</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Plaats voor een extra controle op de data van GetObject; nu leeg (de eigenaarscontrole staat in <code>GetObject</code> zelf).</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Plaats voor een extra controle op de data van GetObjects; nu leeg.</td></tr>
+        </tbody>
+    </table></div>
+    <p>
+        <code>isUitgesloten</code> is geen methode maar een veld: een filter, gemaakt uit
+        <code>LOGGING_EXCLUDE_AUDIT</code>, dat zegt of een service buiten de audit blijft.
+    </p>
+
+    <h2 id="service">32.4 Service</h2>
+    <p><code>src/modules/audit/audit.service.ts</code> — het werk met de tabel <code>audit</code>. De service stuurt
+        zelf geen database events uit, anders zou ieder audit record weer een audit record opleveren.</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Haalt één audit record op; 404 als het niet bestaat.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Haalt een lijst audit records op met de filters uit <code>GetObjectsAuditRequest</code>, standaard nieuwste eerst, inclusief de naam van het lid.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Slaat een audit record op; gebruikt door de event listeners in de controller.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Wijzigt een bestaand audit record. Wordt in de module zelf niet aangeroepen.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Verwijdert een audit record definitief, zonder eerst als verwijderd te markeren; gebruikt door de scheduler.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de records voor het GetObjects antwoord om: datum zonder tijd en de naam van het lid als <code>NAAM</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="scheduler">32.5 Scheduler</h2>
+    <p><code>src/modules/audit/audit.scheduler.ts</code> — verwijdert iedere dag (standaard 04:15) de audit records die
+        ouder zijn dan <code>AUDIT_MAANDEN_BEWAREN</code> maanden (standaard 6). In te stellen met
+        <code>AUDIT_SCHEDULER</code>, <code>AUDIT_CRON</code>, <code>AUDIT_MAANDEN_BEWAREN</code> en
+        <code>AUDIT_RUN_ON_STARTUP</code> (zie <a href="040-configuratie.html#helios">4.2</a>).</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>onApplicationBootstrap</code></td><td>Ruimt bij het opstarten direct op, tenzij de scheduler uit staat of <code>AUDIT_RUN_ON_STARTUP=false</code>.</td></tr>
+        <tr><td><code>handleCron</code></td><td>Wordt volgens de cron expressie aangeroepen en start het opruimen als de scheduler aan staat.</td></tr>
+        <tr><td><code>Uitvoeren</code></td><td>Voert het opruimen uit en logt een fout in plaats van de applicatie te laten vallen.</td></tr>
+        <tr><td><code>VerwijderAudit</code></td><td>Zoekt alle audit records van vóór de bewaargrens (ook gemarkeerd als verwijderd) en verwijdert ze per dag, met een korte pauze tussen de dagen om de database te ontzien. Wat mislukt, komt de volgende keer weer aan bod.</td></tr>
+        <tr><td><code>isActief</code></td><td>Zegt of de scheduler aan staat (<code>AUDIT_SCHEDULER</code>, standaard aan).</td></tr>
+        <tr><td><code>maandenBewaren</code></td><td>Geeft het aantal maanden dat audit records bewaard blijven (<code>AUDIT_MAANDEN_BEWAREN</code>, standaard 6).</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">32.6 Bijzonderheden</h2>
+    <ul>
+        <li>De listeners wachten niet op het opslaan van het audit record. Mislukt het opslaan, dan wordt dat gelogd,
+            maar de eigenlijke wijziging gaat gewoon door.</li>
+        <li>Draait Helios.js met meerdere instanties, zet dan de scheduler op maar één instantie aan
+            (<code>AUDIT_SCHEDULER=false</code> op de andere).</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

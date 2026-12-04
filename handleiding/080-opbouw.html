@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Opbouw van de code</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>8. Opbouw van de code</h1>
+    <p>
+        Helios.js is gebouwd met <a href="https://nestjs.com">NestJS</a> (TypeScript) en gebruikt
+        <a href="https://www.prisma.io">Prisma</a> voor de database. Dit hoofdstuk begint bij Prisma: het datamodel,
+        de DTO's en de migraties. De code is opgedeeld in <strong>modules</strong>,
+        één per onderwerp. Iedere module heeft een <strong>controller</strong> (de ingang van buiten) en een
+        <strong>service</strong> (het werk met de database). Dit hoofdstuk legt die opbouw uit; de modules zelf staan in
+        <a href="090-module-types-groepen.html">hoofdstuk 9</a> en verder. Naar buiten is Helios.js een <strong>REST
+        API</strong>; hoe die werkt en hoe je hem met Swagger bekijkt en test staat in <a href="#rest">8.7</a>.
+    </p>
+
+    <h2 id="prisma">8.1 Prisma: datamodel, DTO's en migraties</h2>
+    <p>
+        <a href="https://www.prisma.io">Prisma</a> verbindt Helios.js met de database. Alles begint bij het
+        <strong>datamodel</strong>: daaruit maakt Prisma de code voor de database toegang én de DTO's waarmee de API
+        de invoer controleert en beschrijft. Een wijziging aan het datamodel wordt via een <strong>migratie</strong>
+        naar de database gebracht.
+    </p>
+    <div class="stroom">
+        <span><code>prisma/schema/*.prisma</code><br><small>het datamodel</small></span><b>&rarr;</b>
+        <span><code>npx prisma generate</code></span><b>&rarr;</b>
+        <span>Prisma Client<br><small>database toegang in de service</small></span><b>+</b>
+        <span>DTO's<br><small><code>src/generated/nestjs-dto</code></small></span><b>&rarr;</b>
+        <span>Swagger<br><small><code>/docs</code>, <code>/swagger.yaml</code></small></span><b>&rarr;</b>
+        <span>Pegasus types<br><small><code>npm run types</code></small></span>
+    </div>
+
+    <h3>Het datamodel</h3>
+    <p>
+        Iedere tabel staat in een eigen bestand <code>prisma/schema/&lt;Tabel&gt;.prisma</code>, als <em>model</em>. Per
+        veld staan het type, de kolom in de database en, in de commentaarregels met <code>///</code>, de beschrijving en
+        de regels voor de API:
+    </p>
+    <pre><code>model RefVliegtuig {
+  /// @description Registratie van het vliegtuig
+  /// @minLength 4
+  /// @maxLength 8
+  REGISTRATIE    String    @db.VarChar(8)
+
+  /// @description Aantal zitplaatsen in het vliegtuig
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @minimum 1
+  /// @maximum 2
+  ZITPLAATSEN    Int       @default(1) @db.UnsignedTinyInt
+  ...
+  @@map("ref_vliegtuigen")      // de naam van de tabel in de database
+}</code></pre>
+    <p>
+        <code>prisma/schema/schema.prisma</code> bevat de verbinding (<code>DATABASE_URL</code>) en de twee
+        <em>generators</em>: de Prisma Client en de DTO generator
+        (<code>prisma-generator-nestjs-dto</code>).
+    </p>
+
+    <h3>De database toegang: Prisma Client</h3>
+    <p>
+        Uit het datamodel maakt Prisma de <strong>Prisma Client</strong>: per tabel functies als <code>findMany</code>,
+        <code>create</code> en <code>update</code>, en TypeScript types voor de records
+        (<code>RefVliegtuig</code>) en de invoer (<code>Prisma.RefVliegtuigUncheckedCreateInput</code>). De service
+        gebruikt de client via <code>DbService</code>, bijvoorbeeld <code>this.dbService.refVliegtuig.findMany(...)</code>.
+        Velden die nergens meer gebruikt worden (zoals <code>TEGOED</code>) laat <code>DbService</code> altijd weg.
+    </p>
+
+    <h3>DTO's</h3>
+    <p>
+        Een <strong>DTO</strong> (data transfer object) beschrijft welke gegevens een endpoint ontvangt of teruggeeft.
+        NestJS gebruikt de DTO om de invoer te controleren (velden, types, lengte) voordat de controller begint, en
+        Swagger gebruikt hem voor de beschrijving van de API. De DTO generator maakt per tabel vier DTO's:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Bestand</th><th>Class</th><th>Gebruik</th></tr></thead>
+            <tbody>
+            <tr><td><code>refVliegtuig.dto.ts</code></td><td><code>RefVliegtuigDto</code></td><td>Het record zoals de API het teruggeeft.</td></tr>
+            <tr><td><code>create-refVliegtuig.dto.ts</code></td><td><code>CreateRefVliegtuigDto</code></td><td>Invoer voor toevoegen (<code>POST SaveObject</code>). Verplichte velden moeten erin staan.</td></tr>
+            <tr><td><code>update-refVliegtuig.dto.ts</code></td><td><code>UpdateRefVliegtuigDto</code></td><td>Invoer voor wijzigen (<code>PUT SaveObject</code>). Alle velden optioneel: alleen wat meegestuurd wordt, verandert.</td></tr>
+            <tr><td><code>connect-refVliegtuig.dto.ts</code></td><td><code>ConnectRefVliegtuigDto</code></td><td>Verwijzing naar een bestaand record (voor relaties).</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Van Prisma definitie naar DTO</h3>
+    <p>
+        <code>npx prisma generate</code> zet ieder veld van het model om naar een eigenschap van de DTO, met de
+        controles van <a href="https://github.com/typestack/class-validator">class-validator</a> en de beschrijving voor
+        Swagger (<code>@ApiProperty</code>). Uit het voorbeeld hierboven:
+    </p>
+    <pre><code>export class CreateRefVliegtuigDto {
+  @ApiProperty({ description: "Registratie van het vliegtuig", minLength: 4, maxLength: 8, type: "string" })
+  @IsNotEmpty()
+  @IsString()
+  REGISTRATIE: string;
+  ...
+}</code></pre>
+    <p>De commentaarregels in het model bepalen hoe de DTO eruitziet:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>In het model</th><th>Effect in de DTO</th></tr></thead>
+            <tbody>
+            <tr><td><code>/// @description ...</code></td><td>Beschrijving van het veld in Swagger.</td></tr>
+            <tr><td><code>/// @minLength</code>, <code>@maxLength</code>, <code>@minimum</code>, <code>@maximum</code></td><td>Grenzen, gecontroleerd bij de invoer en zichtbaar in Swagger.</td></tr>
+            <tr><td><code>/// @Matches(/.../)</code>, <code>/// @IsNotEmpty()</code></td><td>Extra controle van class-validator.</td></tr>
+            <tr><td><code>/// @DtoCreateOptional</code>, <code>@DtoUpdateOptional</code></td><td>Het veld komt als optioneel veld in de DTO voor toevoegen, resp. wijzigen. Nodig voor velden die de generator anders weglaat of verplicht maakt, zoals <code>ID</code>, <code>VERWIJDERD</code>, <code>LAATSTE_AANPASSING</code> of velden met een standaardwaarde.</td></tr>
+            <tr><td><code>/// @DtoCreateHidden</code>, <code>@DtoUpdateHidden</code>, <code>@DtoEntityHidden</code></td><td>Het veld komt niet in de DTO: niet in te voeren, of niet in het antwoord.</td></tr>
+            <tr><td><code>/// @DtoReadOnly</code></td><td>Alleen in het antwoord, nooit in te voeren.</td></tr>
+            <tr><td><code>/// @DtoRelationIncludeId</code></td><td>Het ID van een relatie (bijv. <code>TYPE_ID</code>) komt in de DTO.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="let-op">
+        De bestanden in <code>src/generated</code> nooit met de hand wijzigen: bij de volgende
+        <code>prisma generate</code> worden ze overschreven. Wijzig het model en genereer opnieuw. Pegasus haalt daarna
+        de nieuwe types op uit de API beschrijving van een draaiende Helios.js: <code>npm run types</code> in de map
+        <code>Pegasus</code>.
+    </div>
+
+    <h3>Specifieke DTO's per functie</h3>
+    <p>
+        De gegenereerde DTO's dekken het toevoegen, wijzigen en teruggeven van een record. Functies die meer of iets
+        anders nodig hebben, krijgen een eigen DTO in de map van de module, meestal afgeleid van een gegenereerde of een
+        gedeelde DTO:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>DTO</th><th>Afgeleid van</th><th>Waarvoor</th></tr></thead>
+            <tbody>
+            <tr><td><code>GetObjectsRefVliegtuigenRequest</code></td><td><code>GetObjectsRequest</code> (<code>src/core/DTO</code>), met de algemene zoekvelden <code>ID</code>, <code>IDs</code>, <code>VERWIJDERD</code>, <code>SORT</code>, <code>MAX</code>, <code>START</code>, <code>VELDEN</code>, <code>HASH</code></td><td>De zoekmogelijkheden van <code>GetObjects</code>, plus eigen filters: <code>SELECTIE</code> (zoek in registratie, callsign en flarmcode), <code>TYPES</code>, <code>ZITPLAATSEN</code>, ...</td></tr>
+            <tr><td><code>GetRefVliegtuigenResponse</code></td><td><code>RefVliegtuigDto</code></td><td>Het record uit <code>GetObjects</code>, aangevuld met velden uit andere tabellen: <code>VLIEGTUIGTYPE</code>, <code>BEVOEGDHEID_LOKAAL</code>, <code>REG_CALL</code>, ...</td></tr>
+            <tr><td>bijv. <code>VerjaardagenResponse</code></td><td>eigen class</td><td>Het antwoord van een eigen endpoint (<code>Leden/GetVerjaardagen</code>).</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <pre><code>export class GetObjectsRefVliegtuigenRequest extends GetObjectsRequest
+{
+   @IsOptional()
+   @ApiProperty({ required: false, description: 'Zoek in de velden REGISTRATIE, CALLSIGN, FLARMCODE', type: String })
+   SELECTIE?: string;
+   ...
+}</code></pre>
+    <p>
+        Dezelfde controles en beschrijvingen als bij de gegenereerde DTO's (<code>@IsOptional</code>,
+        <code>@ApiProperty</code>, ...), maar met de hand geschreven. Waarden uit de URL zijn altijd tekst; hulpfuncties
+        als <code>@OptionalNumberTransform()</code> en <code>@CSVTransform()</code> zetten ze om naar een getal of lijst.
+    </p>
+
+    <h3>Database migraties bij updates</h3>
+    <p>
+        Iedere wijziging aan de database (een tabel of kolom erbij, een type wijzigen, gegevens vullen) is een
+        <strong>migratie</strong>: een map <code>prisma/schema/migrations/&lt;datum&gt;_&lt;naam&gt;/</code> met een
+        <code>migration.sql</code>. Prisma houdt in de tabel <code>_prisma_migrations</code> bij welke migraties al zijn
+        uitgevoerd, en voert alleen nieuwe uit, in volgorde.
+    </p>
+    <p>Een wijziging aan het datamodel maken:</p>
+    <ol class="stappen">
+        <li><strong>Model wijzigen</strong> in <code>prisma/schema/&lt;Tabel&gt;.prisma</code>, bijv. een veld toevoegen.</li>
+        <li><strong>Migratie laten maken</strong>, zonder hem al uit te voeren:
+            <pre><code>npx prisma migrate dev --create-only --name gmail_voorkeur</code></pre>
+            Prisma vergelijkt het model met de database en schrijft de SQL in een nieuwe migratie map.</li>
+        <li><strong>SQL nakijken en aanvullen</strong> — bijv. bestaande records een waarde geven, of gegevens toevoegen.
+            Zet bij een <code>INSERT</code> altijd <code>LAATSTE_AANPASSING = NOW(3)</code>, anders kan Prisma het
+            record niet lezen.</li>
+        <li><strong>Uitvoeren op je eigen database</strong> en de code opnieuw genereren:
+            <pre><code>npx prisma migrate deploy
+npx prisma generate</code></pre></li>
+        <li><strong>Vastleggen</strong> — het gewijzigde model én de migratie map samen in git.</li>
+    </ol>
+    <p>
+        Bij een <strong>update in productie</strong> voert de container <code>helios-migrate</code> bij het starten
+        <code>prisma migrate deploy</code> uit: alle nieuwe migraties worden toegepast voordat de nieuwe versie van
+        Helios.js start (zie 2.4). Ontwikkelaars doen hetzelfde na een <code>git pull</code> met nieuwe migraties.
+    </p>
+    <div class="let-op">
+        <strong>Een uitgevoerde migratie nooit meer wijzigen.</strong> Prisma ziet dat aan de controlesom en weigert
+        verder te gaan. Een correctie is altijd een nieuwe migratie. Gebruik op een gedeelde of productie database
+        nooit <code>prisma db push</code> of <code>prisma migrate reset</code>: die wissen of omzeilen de migraties.
+    </div>
+    <p>
+        Meer: <a href="https://www.prisma.io/docs/orm/v6/prisma-schema/overview">Prisma schema</a>,
+        <a href="https://www.prisma.io/docs/orm/v6/prisma-migrate/getting-started">Prisma Migrate</a>.
+    </p>
+
+    <h2 id="mappen">8.2 De mappen</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Map / bestand</th><th>Inhoud</th></tr></thead>
+            <tbody>
+            <tr><td><code>src/main.ts</code></td><td>Start van de applicatie: logging, CORS, Swagger, validatie van invoer, poort 3000.</td></tr>
+            <tr><td><code>src/app.module.ts</code></td><td>Voegt alle modules samen.</td></tr>
+            <tr><td><code>src/config</code></td><td>Leest de instellingen uit de <code>.env</code> (zie hoofdstuk 4).</td></tr>
+            <tr><td><code>src/modules</code></td><td>De modules: één map per onderwerp, bijv. <code>leden</code>, <code>vliegtuigen</code>, <code>startlijst</code>.</td></tr>
+            <tr><td><code>src/core</code></td><td>Gedeelde basis: de standaard endpoints (<code>HeliosController</code>), de basis van iedere service (<code>IHeliosService</code>), MQTT, hulpfuncties, enums (rollen, lidtypes).</td></tr>
+            <tr><td><code>src/database</code></td><td><code>DbService</code>: de verbinding met de database (Prisma).</td></tr>
+            <tr><td><code>src/generated</code></td><td>Gegenereerde code (DTO's) uit het Prisma schema. <strong>Niet met de hand wijzigen.</strong></td></tr>
+            <tr><td><code>prisma/schema</code></td><td>Het datamodel: één <code>.prisma</code> bestand per tabel.</td></tr>
+            <tr><td><code>prisma/schema/migrations</code></td><td>De wijzigingen aan de database, in volgorde (zie 8.1).</td></tr>
+            <tr><td><code>prisma/testdata</code></td><td>Testgegevens voor de ontwikkelomgeving (zie 5.1).</td></tr>
+            <tr><td><code>handleiding</code></td><td>Deze handleiding.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="modules">8.3 Modules</h2>
+    <p>
+        Een module hoort bij één onderwerp en meestal bij één tabel in de database, bijvoorbeeld de module
+        <code>vliegtuigen</code> bij de tabel <code>ref_vliegtuigen</code>. Een module staat in
+        <code>src/modules/&lt;naam&gt;</code> en bevat:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Bestand</th><th>Rol</th></tr></thead>
+            <tbody>
+            <tr><td><code>&lt;naam&gt;.module.ts</code></td><td>Beschrijft de module voor NestJS: welke controller en service erin zitten, welke andere modules nodig zijn (<code>imports</code>) en welke service andere modules mogen gebruiken (<code>exports</code>).</td></tr>
+            <tr><td><code>&lt;naam&gt;.controller.ts</code></td><td>De endpoints van de module (8.4).</td></tr>
+            <tr><td><code>&lt;naam&gt;.service.ts</code></td><td>Het werk met de database (8.5).</td></tr>
+            <tr><td><code>GetObjects…Request.ts</code>, <code>…Response.ts</code></td><td>De zoekmogelijkheden en het antwoord van <code>GetObjects</code> en van eventuele eigen endpoints.</td></tr>
+            <tr><td><code>&lt;naam&gt;.scheduler.ts</code></td><td>Een automatische taak, als de module die heeft (bijv. <code>rooster</code>, <code>audit</code>).</td></tr>
+            <tr><td><code>*.spec.ts</code></td><td>Automatische tests (<code>npm test</code>).</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <pre><code>@Module({
+  imports: [AuthorisatieModule, HeliosCoreModule],   // nodig: rechten (PermissieService) en de gedeelde basis
+  providers: [VliegtuigenService],
+  controllers: [VliegtuigenController],
+  exports: [VliegtuigenService]                      // andere modules mogen VliegtuigenService gebruiken
+})
+export class VliegtuigenModule {}</code></pre>
+    <div class="let-op">
+        <strong>Een module werkt alleen met zijn eigen tabel.</strong> Heeft een module gegevens van een andere tabel
+        nodig, dan vraagt hij die op via de service van die module (bijv. types via <code>TypesService</code>), nooit
+        rechtstreeks in de database. Zo staan de regels van een tabel (controles, events, audit) op één plek.
+    </div>
+
+    <h2 id="controller">8.4 De controller</h2>
+    <p>
+        De controller is de ingang van buiten: hij ontvangt het verzoek, controleert het en geeft het door aan de
+        service. De controller werkt nooit zelf met de database.
+    </p>
+    <p>De taken van de controller, in de volgorde waarin ze bij een verzoek gebeuren:</p>
+    <ol class="stappen">
+        <li><strong>Route en beschrijving</strong> — de URL (bijv. <code>GET /Vliegtuigen/GetObjects</code>) en de
+            beschrijving voor Swagger (<code>/docs</code>), met de mogelijke statuscodes (<code>@ApiResponse</code>).</li>
+        <li><strong>Invoer controleren</strong> — de DTO's beschrijven welke velden toegestaan zijn en wat erin mag;
+            onbekende velden of een verkeerd formaat geven een 400 voordat de controller begint.</li>
+        <li><strong>Rechten</strong> — <code>heeftToegang</code> en <code>heeftDataToegang&lt;Endpoint&gt;()</code>
+            (hoofdstuk 6). <strong>Alle controles op rollen en rechten staan in de controller.</strong></li>
+        <li><strong>Gegevens klaarzetten</strong> — <code>normaliserenData()</code> neemt alleen de velden over die
+            gewijzigd mogen worden, zet velden die altijd door de server bepaald worden (zoals "ingevoerd door"), en
+            zet datums in het juiste formaat.</li>
+        <li><strong>Service aanroepen</strong> — de service doet het eigenlijke werk.</li>
+        <li><strong>Antwoord</strong> — eventueel aangepast voor de gebruiker, bijv. afgeschermde privacy velden.</li>
+    </ol>
+
+    <h3>De standaard endpoints</h3>
+    <p>
+        Bijna iedere module heeft dezelfde endpoints. De route, de beveiliging (token of Basic authentication) en de
+        Swagger beschrijving staan één keer in <code>src/core/controllers/helios/helios.controller.ts</code> en worden
+        met een decorator gebruikt, bijv. <code>@HeliosGetObjects(RefVliegtuigDto)</code>.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Endpoint</th><th>Methode in de controller</th><th>Doet</th></tr></thead>
+            <tbody>
+            <tr><td><code>GET GetObject?ID=</code></td><td><code>GetObject</code></td><td>Eén record ophalen.</td></tr>
+            <tr><td><code>GET GetObjects</code></td><td><code>GetObjects</code></td><td>Een lijst ophalen, met zoeken, sorteren en bladeren (8.5).</td></tr>
+            <tr><td><code>POST SaveObject</code></td><td><code>AddObject</code></td><td>Een nieuw record toevoegen.</td></tr>
+            <tr><td><code>PUT SaveObject</code></td><td><code>UpdateObject</code></td><td>Een record wijzigen; alleen de meegestuurde velden veranderen.</td></tr>
+            <tr><td><code>DELETE DeleteObject?ID=</code></td><td><code>DeleteObject</code></td><td>Markeren als verwijderd (<code>VERWIJDERD = true</code>); het record blijft bestaan.</td></tr>
+            <tr><td><code>PATCH RestoreObject?ID=</code></td><td><code>RestoreObject</code></td><td>Het verwijderen ongedaan maken.</td></tr>
+            <tr><td><code>DELETE RemoveObject?ID=</code></td><td><code>RemoveObject</code></td><td>Het record echt uit de database verwijderen; alleen als het al als verwijderd gemarkeerd is en geen ander record ernaar verwijst. Pegasus doet dit nooit (zie <a href="#rest">8.7</a>).</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Daarnaast kan een module eigen endpoints hebben, zoals <code>Startlijst/GetLogboek</code> of
+        <code>Leden/GetVerjaardagen</code>. De naam van de methode in de controller is ook de naam van het recht in de
+        permissietabel, bijv. <code>Vliegtuigen.UpdateObject</code>.
+    </p>
+    <pre><code>@HeliosGetObjects(GetRefVliegtuigenResponse)
+async GetObjects(@CurrentUser() currentUser: RefLid,
+                 @Query() queryParams: GetObjectsRefVliegtuigenRequest)
+{
+   this.permissieService.heeftToegang(currentUser, 'Vliegtuigen.GetObjects');
+   this.heeftDataToegangGetObjects(currentUser);
+   return await this.vliegtuigenService.GetObjects(queryParams);
+}</code></pre>
+
+    <h2 id="service">8.5 De service</h2>
+    <p>
+        De service doet het werk met de database. Hij weet niets van wie het verzoek doet: rechten zijn al gecontroleerd
+        door de controller. Iedere service is afgeleid van <code>IHeliosService</code> (<code>src/core/services</code>)
+        en gebruikt <code>DbService</code> (Prisma) voor de database.
+    </p>
+    <p>De taken van de service:</p>
+    <ul>
+        <li><strong>Lezen</strong> — <code>GetObject</code> en <code>GetObjects</code> met de zoekmogelijkheden van het
+            request: o.a. <code>ID</code>, <code>IDs</code>, <code>VERWIJDERD</code> (de verwijderde records),
+            <code>SORT</code>, <code>MAX</code> en <code>START</code> (bladeren), <code>VELDEN</code>, en eigen filters per
+            module.</li>
+        <li><strong>Schrijven</strong> — <code>AddObject</code>, <code>UpdateObject</code>, <code>RemoveObject</code>, met
+            de controles die bij de gegevens horen: bestaat het record, is een waarde uniek (bijv. registratie of
+            lidnummer), bestaat een verwijzing.</li>
+        <li><strong>Events</strong> — na iedere wijziging stuurt de service een event (<code>db.created</code>,
+            <code>db.updated</code>, <code>db.removed</code>). Daarop legt de audit de wijziging vast en meldt Helios.js
+            de wijziging via MQTT aan de koppelingen (zie <a href="070-audit-mqtt.html">hoofdstuk 7</a>). Daarom gaat iedere
+            wijziging via de service van de eigen tabel.</li>
+        <li><strong>Antwoord van GetObjects</strong> — altijd <code>{ totaal, hash, dataset }</code>. De
+            <code>hash</code> is een controlegetal van de gegevens: stuurt Pegasus de hash van de vorige keer mee
+            (<code>HASH=</code>) en is er niets veranderd, dan antwoordt Helios.js met <strong>304</strong> en gebruikt
+            Pegasus wat het al had.</li>
+    </ul>
+    <pre><code>async GetObjects(params: GetObjectsRefVliegtuigenRequest)
+{
+   const where = { AND: [ { VERWIJDERD: params.VERWIJDERD ?? false }, ... ] };
+   const objs = await this.dbService.refVliegtuig.findMany({ where, orderBy: ..., take: params.MAX, skip: params.START });
+
+   const dataset = objs.map(o => ...);           // eventueel omzetten naar het antwoord formaat
+   return this.buildGetObjectsResponse(dataset, count, params.HASH);
+}</code></pre>
+
+    <h3>Controller of service?</h3>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>In de controller</th><th>In de service</th></tr></thead>
+            <tbody>
+            <tr><td>Wie mag dit? (rollen, rechten, eigen record)</td><td>Werk met de database van de eigen tabel</td></tr>
+            <tr><td>Welke velden mag deze gebruiker wijzigen of zien?</td><td>Controles op de gegevens (uniek, bestaat, geldig)</td></tr>
+            <tr><td>Route, Swagger, statuscodes</td><td>Zoeken, sorteren, bladeren, hash</td></tr>
+            <tr><td>Velden die de server altijd zelf zet</td><td>Events voor audit en MQTT</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Afspraak in de code: in zowel de controller als de service staan de publieke methodes bovenaan (eerst de
+        standaard endpoints, dan de eigen) en de private hulpmethodes onderaan.
+    </p>
+
+    <h2 id="verzoek">8.6 Van verzoek tot database</h2>
+    <p>Een lid wijzigt in Pegasus een vliegtuig. Wat er gebeurt:</p>
+    <ol class="stappen">
+        <li>Pegasus stuurt <code>PUT /Vliegtuigen/SaveObject</code> met het access token en de gewijzigde velden.</li>
+        <li>NestJS controleert het token (wie is dit?) en de invoer tegen de DTO (zijn de velden geldig?).</li>
+        <li><code>VliegtuigenController.UpdateObject</code>: <code>heeftToegang('Vliegtuigen.UpdateObject')</code>, dan
+            <code>heeftDataToegangUpdateObject</code> (een clubvliegtuig alleen voor de beheerder), dan
+            <code>normaliserenData</code>.</li>
+        <li><code>VliegtuigenService.UpdateObject</code>: controleert of het vliegtuig bestaat en of de registratie uniek
+            is, wijzigt het record en stuurt het event <code>db.updated</code>.</li>
+        <li>Op het event: de audit legt vast wie wat wijzigde (voor en na), en Helios.js meldt de wijziging via MQTT.</li>
+        <li>Het gewijzigde record gaat terug naar Pegasus.</li>
+    </ol>
+
+    <h2 id="rest">8.7 REST API en Swagger</h2>
+    <p>
+        Helios.js heeft geen eigen schermen: het is een <strong>REST API</strong>. Pegasus en de koppelingen
+        (helios-sync, helios2chat, Flarm.js) gebruiken allemaal dezelfde API. Een verzoek is een gewone HTTP aanroep
+        naar <code>/&lt;Module&gt;/&lt;Actie&gt;</code>; gegevens gaan heen en terug als JSON.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Verzoek</th><th>Doel</th></tr></thead>
+            <tbody>
+            <tr><td><code>GET /Vliegtuigen/GetObject?ID=…</code></td><td>Eén record ophalen.</td></tr>
+            <tr><td><code>GET /Vliegtuigen/GetObjects?…</code></td><td>Een lijst ophalen; de zoekmogelijkheden zijn query parameters. Met <code>HASH</code> van de vorige keer geeft Helios.js <code>304</code> als er niets veranderd is.</td></tr>
+            <tr><td><code>POST /Vliegtuigen/SaveObject</code></td><td>Een nieuw record toevoegen.</td></tr>
+            <tr><td><code>PUT /Vliegtuigen/SaveObject</code></td><td>Een bestaand record wijzigen; alleen de meegestuurde velden veranderen.</td></tr>
+            <tr><td><code>DELETE /Vliegtuigen/DeleteObject?ID=…</code></td><td>Markeren als verwijderd (<code>VERWIJDERD</code>), het record blijft bestaan.</td></tr>
+            <tr><td><code>PATCH /Vliegtuigen/RestoreObject?ID=…</code></td><td>Het verwijderen ongedaan maken.</td></tr>
+            <tr><td><code>DELETE /Vliegtuigen/RemoveObject?ID=…</code></td><td>Het record echt uit de database verwijderen. Pegasus doet dit nooit.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Verwijderen en definitief verwijderen</h3>
+    <p>
+        <strong>Verwijderen</strong> (<code>DeleteObject</code>) haalt het record niet uit de database: het veld
+        <code>VERWIJDERD</code> wordt op <code>1</code> gezet. Het record blijft bestaan, met al zijn verwijzingen.
+        <code>GetObjects</code> laat het daarna niet meer zien, behalve met <code>VERWIJDERD=true</code>: dan krijg je
+        juist alleen de verwijderde records (het archief in Pegasus). Met <code>RestoreObject</code> zet je
+        <code>VERWIJDERD</code> weer op <code>0</code> en is het record terug. Pegasus verwijdert altijd op deze manier.
+    </p>
+    <p>
+        <strong>Definitief verwijderen</strong> (<code>DELETE RemoveObject</code>) haalt het record echt uit de database.
+        Pegasus doet dit nooit; het is bedoeld voor beheer via de API, bijvoorbeeld om een foutief ingevoerd record op te
+        ruimen. Het kan alleen als:
+    </p>
+    <ul>
+        <li>het record eerst verwijderd is met <code>DeleteObject</code> (<code>VERWIJDERD = 1</code>), anders
+            antwoordt Helios.js met <code>405</code>;</li>
+        <li>er geen <strong>foreign key</strong> afhankelijkheid is: verwijst een ander record nog naar dit record
+            (bijv. een start naar een vliegtuig of een lid), dan weigert de database het en antwoordt Helios.js met
+            <code>400</code> (<em>Foreign key constraint failed</em>).</li>
+    </ul>
+    <div class="let-op">
+        Na <code>RemoveObject</code> zijn de gegevens echt weg en kunnen ze <strong>nooit meer hersteld</strong> worden;
+        <code>RestoreObject</code> werkt dan niet meer. Alleen de audit (zolang die bewaard wordt) en het MQTT bericht
+        (<code>elimineer</code>) bevatten nog het record zoals het was. Gebruik in de praktijk <code>DeleteObject</code>.
+    </div>
+    <p>
+        Deze endpoints komen uit de gedeelde basis <code>HeliosController</code> (zie <a href="#controller">8.4</a>);
+        een module kan er eigen endpoints bij hebben, die staan in het hoofdstuk van de module.
+    </p>
+
+    <h3>Authenticatie</h3>
+    <p>Iedere aanroep moet ingelogd zijn. Dat kan op twee manieren:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Manier</th><th>Hoe</th><th>Gebruikt door</th></tr></thead>
+            <tbody>
+            <tr><td><strong>Inloggen en bearer token</strong></td><td>
+                Eerst inloggen met <code>POST /Login/Login</code> en de body
+                <code>{"Inlognaam": "…", "Wachtwoord": "…"}</code>. Het antwoord bevat het access token in
+                <code>Authentication.AccessToken</code>. Stuur dat daarna bij iedere aanroep mee in de header
+                <code>Authorization: Bearer &lt;access token&gt;</code>. Het token is 1 uur geldig
+                (<code>JWT_ACCESS_TOKEN_EXPIRATION_MS</code>); daarna opnieuw inloggen, of verlengen met
+                <code>POST /Login/refresh</code> en het refresh cookie (zo doet Pegasus dat).</td>
+                <td>Pegasus; clubleden die met Google inloggen krijgen het token via <code>/Login/Google</code>.</td></tr>
+            <tr><td><strong>Basic authentication</strong></td><td>
+                Geen aparte login: stuur bij iedere aanroep de inlognaam en het wachtwoord mee in de header
+                <code>Authorization: Basic &lt;base64(inlognaam:wachtwoord)&gt;</code>. Iedere aanroep controleert het
+                wachtwoord opnieuw.</td>
+                <td>Koppelingen (helios-sync, helios2chat, Flarm.js), Swagger en losse tests.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Met een inlognaam en wachtwoord kan alleen een <strong>lokaal account</strong> inloggen (DDWV, donateur,
+        <em>Systeem koppeling</em>); een clublid dat met Google inlogt krijgt <code>403</code>. Na 5 mislukte pogingen
+        is de inlognaam vanaf dat IP adres 15 minuten geblokkeerd (<code>429</code>). Na het inloggen zijn de rechten
+        voor beide manieren gelijk, zie <a href="060-autorisatie.html">hoofdstuk 6</a>.
+    </p>
+
+    <h3>Swagger</h3>
+    <p>
+        Helios.js maakt uit de code zelf een beschrijving van de API (OpenAPI) en toont die als
+        <a href="https://swagger.io/tools/swagger-ui/">Swagger</a> pagina. Daar staan alle endpoints, per module, met
+        de parameters, de DTO's en de mogelijke antwoorden. De beschrijving is altijd actueel: hij komt uit dezelfde
+        decorators (<code>@ApiTags</code>, <code>@ApiResponse</code>, de DTO's) als de code.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th></th><th>Ontwikkelomgeving</th><th>Operationeel systeem</th></tr></thead>
+            <tbody>
+            <tr><td>Swagger pagina</td><td><a href="http://localhost:3000/docs"><code>http://localhost:3000/docs</code></a></td><td><code>https://&lt;api domein&gt;/docs</code></td></tr>
+            <tr><td>Eén module</td><td><code>http://localhost:3000/docs#/Vliegtuigen</code></td><td><code>https://&lt;api domein&gt;/docs#/Vliegtuigen</code></td></tr>
+            <tr><td>OpenAPI bestand</td><td><a href="http://localhost:3000/swagger.yaml"><code>http://localhost:3000/swagger.yaml</code></a></td><td><code>https://&lt;api domein&gt;/swagger.yaml</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Het <code>&lt;api domein&gt;</code> is hetzelfde adres als <code>url</code> in <code>pegasus.config.json</code>
+        (zie <a href="040-configuratie.html">hoofdstuk 4</a>). Bij het starten schrijft Helios.js het adres van de Swagger
+        pagina ook in de log. Pegasus gebruikt <code>swagger.yaml</code> om zijn types te maken (<code>npm run types</code>).
+        Ieder modulehoofdstuk heeft in paragraaf 2 een directe link naar zijn deel van de Swagger pagina.
+    </p>
+
+    <h3>Testen in Swagger</h3>
+    <ol class="stappen">
+        <li>Open de Swagger pagina en klik rechtsboven op <strong>Authorize</strong>.</li>
+        <li>Vul bij <em>basic</em> de inlognaam en het wachtwoord in van een <strong>lokaal account</strong> en klik op
+            <strong>Authorize</strong>. Swagger stuurt deze gegevens daarna met iedere aanroep mee.</li>
+        <li>Open een endpoint, klik op <strong>Try it out</strong>, vul de parameters in en klik op
+            <strong>Execute</strong>. Onder het endpoint staan de aanroep (ook als <code>curl</code> commando) en het
+            antwoord.</li>
+    </ol>
+    <ul>
+        <li><strong>Alleen een lokaal account</strong> — zie Authenticatie hierboven. Is <code>GOOGLE_CLIENT_ID</code>
+            leeg (zie <a href="040-configuratie.html">hoofdstuk 4</a>), dan kan iedereen lokaal inloggen; handig voor testen.</li>
+        <li><strong>Dezelfde rechten</strong> — je ziet en mag alleen wat dit account ook in Pegasus mag. Test een
+            endpoint daarom met een account met de rol die je wilt controleren.</li>
+    </ul>
+
+    <h3>Testen met Postman</h3>
+    <p>
+        Voor uitgebreider testen, of om aanroepen te bewaren en te herhalen, gebruik je
+        <a href="https://www.postman.com/downloads/">Postman</a> (installeren: zie <a href="030-ontwikkelen.html#nodig">3.1</a>).
+        Postman kan de hele API in één keer overnemen uit Swagger:
+    </p>
+    <ol class="stappen">
+        <li><strong>Importeren</strong> — <em>Import</em> &rarr; plak <code>http://localhost:3000/swagger.yaml</code>
+            (of <code>https://&lt;api domein&gt;/swagger.yaml</code>). Postman maakt een collectie met een map per module
+            en een request per endpoint.</li>
+        <li><strong>Adres</strong> — zet in de collectie de variabele <code>baseUrl</code> op
+            <code>http://localhost:3000</code> of <code>https://&lt;api domein&gt;</code>. Met een
+            <em>environment</em> per omgeving wissel je snel tussen ontwikkeling en het operationele systeem.</li>
+        <li><strong>Inloggen</strong> — op de collectie, tabblad <em>Authorization</em>:
+            <ul>
+                <li><em>Basic Auth</em> met inlognaam en wachtwoord van een lokaal account; alle requests nemen dit over;
+                    of</li>
+                <li><em>Bearer Token</em>: voer eerst <code>POST /Login/Login</code> uit en plak
+                    <code>Authentication.AccessToken</code> uit het antwoord als token. Na een uur opnieuw.</li>
+            </ul>
+            Zet wachtwoorden en tokens in een variabele van het type <em>secret</em> en niet in de collectie zelf, zeker
+            als je de collectie deelt of in git zet.</li>
+        <li><strong>Aanroepen</strong> — open een request, vul de parameters of de JSON body in en klik op
+            <strong>Send</strong>. Met tests in het tabblad <em>Scripts</em> en de <em>Collection Runner</em> kun je een
+            reeks aanroepen automatisch laten controleren.</li>
+    </ol>
+    <p>Wat hierboven staat over lokale accounts, de blokkade en de rechten geldt ook voor Postman.</p>
+
+    <div class="let-op">
+        Op het operationele systeem werk je met de echte gegevens. Of je nu Swagger of Postman gebruikt:
+        <code>SaveObject</code>, <code>DeleteObject</code> en <code>RemoveObject</code> wijzigen de database echt, komen in de audit en gaan als MQTT bericht naar de koppelingen
+        (zie <a href="070-audit-mqtt.html">hoofdstuk 7</a>). Test wijzigingen in de ontwikkelomgeving met de testdata en
+        gebruik op het operationele systeem bij voorkeur alleen <code>GetObject</code> en <code>GetObjects</code>.
+    </div>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Facturen</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>27. Facturen</h1>
+    <p>
+        De module Facturen beheert de contributiefacturen per lid per jaar en stuurt factuurgegevens door naar de
+        boekhouding. De facturen staan in de tabel <code>oper_facturen</code>. Facturen en DDWV-transacties worden niet
+        rechtstreeks naar de boekhouding gestuurd, maar als bericht op de MQTT bus gezet; een extern interface-proces
+        verwerkt dat bericht. In Pegasus wordt de module gebruikt door het facturen-scherm en het
+        factuur-uploaden-onderdeel.
+    </p>
+
+    <h2 id="tabel">27.1 Tabel en DTO's</h2>
+    <p>
+        Het Prisma model <code>OperFactuur</code> staat in <code>prisma/schema/OperFactuur.prisma</code> en is gekoppeld
+        aan de tabel <code>oper_facturen</code> (<code>@@map</code>). Een factuur hoort bij een lid
+        (<code>LID_ID</code>) en een jaar; <code>NAAM</code> wordt altijd door de server afgeleid van het lid en
+        <code>FACTUUR_NUMMER</code> wordt door de boekhouding toegekend. Zie <a href="080-opbouw.html#prisma">8.1</a> voor de
+        gegenereerde DTO's.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>OperFactuurDto</code></td><td>Gegenereerd; een factuur zoals die in de database staat. Basis voor <code>FactuurResponse</code>.</td></tr>
+        <tr><td><code>CreateOperFactuurDto</code></td><td>Gegenereerd; de invoer voor een nieuwe factuur (<code>POST SaveObject</code>).</td></tr>
+        <tr><td><code>UpdateOperFactuurDto</code></td><td>Gegenereerd; de invoer voor het wijzigen van een factuur (<code>PUT SaveObject</code>).</td></tr>
+        <tr><td><code>FactuurResponse</code></td><td>Eigen DTO; een factuur zoals de API die teruggeeft, met <code>GEFACTUREERD</code> als getal in plaats van Decimal-tekst (anders toont Pegasus het bedrag niet).</td></tr>
+        <tr><td><code>GetObjectsOperFacturenRequest</code></td><td>Eigen DTO; de zoekparameters van GetObjects: jaar, lijst van leden en vrije zoektekst (<code>SELECTIE</code>).</td></tr>
+        <tr><td><code>GetObjectsOperFacturenResponse</code></td><td>Eigen DTO; een record in de lijst van GetObjects, gelijk aan <code>FactuurResponse</code>.</td></tr>
+        <tr><td><code>NogTeFacturerenRequest</code></td><td>Eigen DTO; de parameters van NogTeFactureren: het jaar en een optionele hash.</td></tr>
+        <tr><td><code>NogTeFacturerenResponse</code></td><td>Eigen DTO; een lid zonder factuur, aangevuld met leeftijd, lidmaatschap en contributiebedrag.</td></tr>
+        <tr><td><code>AanmakenFacturenRequest</code></td><td>Eigen DTO; de invoer van AanmakenFacturen: het jaar en de lijst lid IDs.</td></tr>
+        <tr><td><code>UploadFactuurRequest</code></td><td>Eigen DTO; de invoer van UploadFactuur: het ID van de factuur.</td></tr>
+        <tr><td><code>UploadTransactieFactuurRequest</code></td><td>Eigen DTO; de invoer van UploadTransactieFactuur: het lid en de vliegdag.</td></tr>
+        <tr><td><code>FactuurBericht</code> / <code>FactuurRegel</code></td><td>Interfaces (geen DTO's); de inhoud van het MQTT bericht voor de boekhouding: kopgegevens van de factuur met de factuurregels.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">27.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Facturen</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Facturen"><code>http://localhost:3000/docs#/Facturen</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Facturen</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">27.3 Controller</h2>
+    <p>
+        <code>src/modules/facturen/facturen.controller.ts</code> bevat de standaard endpoints
+        (<a href="080-opbouw.html#controller">8.4</a>) en vier eigen endpoints. Iedere endpoint roept
+        <a href="060-autorisatie.html#heefttoegang"><code>heeftToegang</code></a> aan met de naam van het recht
+        (<a href="060-autorisatie.html#permissies">ref_permissie</a>) en de bijbehorende
+        <a href="060-autorisatie.html#heeftdatatoegang"><code>heeftDataToegang&lt;Endpoint&gt;()</code></a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Facturen/<wbr>GetObject</code><br><code>Facturen.<wbr>GetObject</code></td><td>Standaard, zie 8.4: één factuur ophalen.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Facturen/<wbr>GetObjects</code><br><code>Facturen.<wbr>GetObjects</code></td><td>Standaard, zie 8.4: een lijst facturen ophalen met de zoekfilters van <code>GetObjectsOperFacturenRequest</code>.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Facturen/<wbr>SaveObject</code><br><code>Facturen.<wbr>AddObject</code></td><td>Standaard, zie 8.4: een losse factuur aanmaken.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Facturen/<wbr>SaveObject</code><br><code>Facturen.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4: een factuur wijzigen.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Facturen/<wbr>DeleteObject</code><br><code>Facturen.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4: een factuur als verwijderd markeren; niet toegestaan als de factuur al geüpload is.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Facturen/<wbr>RemoveObject</code><br><code>Facturen.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4: een gemarkeerde factuur definitief verwijderen.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Facturen/<wbr>RestoreObject</code><br><code>Facturen.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4: het verwijderen van een factuur ongedaan maken.</td></tr>
+        <tr><td><code>NogTeFactureren</code></td><td><code>GET /<wbr>Facturen/<wbr>NogTeFactureren</code><br><code>Facturen.<wbr>NogTeFactureren</code></td><td>Geeft de leden die voor het opgegeven jaar contributie moeten betalen maar nog geen factuur hebben.</td></tr>
+        <tr><td><code>AanmakenFacturen</code></td><td><code>POST /<wbr>Facturen/<wbr>AanmakenFacturen</code><br><code>Facturen.<wbr>AanmakenFacturen</code></td><td>Maakt voor de opgegeven leden een contributiefactuur voor het jaar aan, op basis van hun lidmaatschapstype.</td></tr>
+        <tr><td><code>UploadFactuur</code></td><td><code>POST /<wbr>Facturen/<wbr>UploadFactuur</code><br><code>Facturen.<wbr>UploadFactuur</code></td><td>Zet de gegevens van een bestaande factuur als bericht op de MQTT bus, zodat het interface-proces hem naar de boekhouding kan sturen. Antwoordt met 202.</td></tr>
+        <tr><td><code>UploadTransactieFactuur</code></td><td><code>POST /<wbr>Facturen/<wbr>UploadTransactieFactuur</code><br><code>Facturen.<wbr>UploadTransactieFactuur</code></td><td>Zet de nog niet gefactureerde DDWV-transacties van een lid op een vliegdag als factuurbericht op de MQTT bus. Antwoordt met 202.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Gedeelde voorbereiding van AddObject en UpdateObject: haalt de velden weg die de client niet mag zetten (<code>ID</code>, <code>VERWIJDERD</code>, <code>LAATSTE_AANPASSING</code>).</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Extra datacontrole voor GetObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Extra datacontrole voor GetObjects; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Extra datacontrole voor AddObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Extra datacontrole voor UpdateObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Extra datacontrole voor DeleteObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Extra datacontrole voor RemoveObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Extra datacontrole voor RestoreObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangNogTeFactureren</code></td><td>privé</td><td>Extra datacontrole voor NogTeFactureren; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangAanmakenFacturen</code></td><td>privé</td><td>Extra datacontrole voor AanmakenFacturen; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangUploadFactuur</code></td><td>privé</td><td>Extra datacontrole voor UploadFactuur; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangUploadTransactieFactuur</code></td><td>privé</td><td>Extra datacontrole voor UploadTransactieFactuur; nu een lege plaatshouder.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">27.4 Service</h2>
+    <p>
+        <code>src/modules/facturen/facturen.service.ts</code> werkt met de tabel <code>oper_facturen</code> (zie
+        <a href="080-opbouw.html#service">8.5</a>). Leden worden opgehaald via <code>LedenService</code> en de
+        lidmaatschapstypes met hun contributiebedrag via <code>TypesService</code>. Wijzigingen worden als event
+        verstuurd voor audit en MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>); de factuurberichten gaan via de
+        <code>MqttService</code>.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén factuur ophalen op ID; geeft een 404 als die niet bestaat.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Een lijst facturen ophalen met de zoekfilters, standaard gesorteerd op ID.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een nieuwe factuur opslaan, met de naam van het gekoppelde lid.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een factuur wijzigen; weigert het verwijderen van een al geüploade factuur (405) en werkt de naam bij als het lid wijzigt.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een factuur definitief verwijderen, alleen als die eerst als verwijderd gemarkeerd is.</td></tr>
+        <tr><td><code>NogTeFactureren</code></td><td>Bepaalt welke contributieplichtige leden (alle lidmaatschapstypes behalve erelid) voor het jaar nog geen factuur hebben, met hun leeftijd, lidmaatschap en contributiebedrag.</td></tr>
+        <tr><td><code>AanmakenFacturen</code></td><td>Maakt per opgegeven lid een contributiefactuur aan met het bedrag en de code van het lidmaatschapstype.</td></tr>
+        <tr><td><code>UploadFactuur</code></td><td>Stelt het factuurbericht voor een bestaande factuur samen en publiceert het.</td></tr>
+        <tr><td><code>UploadTransactieFactuur</code></td><td>Stelt een factuurbericht samen uit de nog niet gefactureerde transacties met een bedrag van een lid op een vliegdag en publiceert het; 404 als er niets te factureren is.</td></tr>
+        <tr><td><code>MaakFactuurResponse</code></td><td>Zet een factuur om naar <code>FactuurResponse</code> met <code>GEFACTUREERD</code> als getal. Wordt ook door de controller gebruikt.</td></tr>
+        <tr><td><code>lidNaam</code></td><td>Privé; haalt de naam van een lid op, voor het veld <code>NAAM</code> op de factuur.</td></tr>
+        <tr><td><code>berekenLeeftijd</code></td><td>Privé; berekent de leeftijd van een lid op een peildatum (1 januari van het factuurjaar).</td></tr>
+        <tr><td><code>publiceerFactuurBericht</code></td><td>Privé; zet een factuurbericht op de MQTT bus en geeft bij een fout een duidelijke foutmelding terug in plaats van een algemene 500.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">27.5 Bijzonderheden</h2>
+    <ul>
+        <li>Een factuur met een <code>FACTUUR_NUMMER</code> is al geüpload naar de boekhouding en kan niet meer als verwijderd gemarkeerd worden.</li>
+        <li>De upload endpoints wachten niet op de boekhouding: 202 betekent alleen dat het bericht op de MQTT bus staat.</li>
+        <li>Uploaden van DDWV-transacties neemt alleen transacties mee met een bedrag en zonder <code>EXT_REF</code>.</li>
+        <li>In de controller staan nog TODO-opmerkingen over de rolbeperking uit PHP (beheerder, bij UploadTransactieFactuur ook beheerder DDWV). Die beperking hoort in de <a href="060-autorisatie.html#permissies">permissietabel</a>.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Winterwerk</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>29. Winterwerk</h1>
+    <p>
+        De module Winterwerk legt vast wanneer leden aan het winterwerk hebben gewerkt: datum, begin- en eindtijd en
+        eventuele opmerkingen. De gegevens staan in de tabel <code>oper_winterwerk</code>. Pegasus heeft (nog) geen
+        scherm dat deze endpoints gebruikt.
+    </p>
+
+    <h2 id="tabel">29.1 Tabel en DTO's</h2>
+    <p>
+        Het Prisma model <code>OperWinterwerk</code> staat in <code>prisma/schema/OperWinterwerk.prisma</code> en is
+        gekoppeld aan de tabel <code>oper_winterwerk</code> (<code>@@map</code>). Een record verwijst naar het lid dat
+        gewerkt heeft (<code>LID_ID</code>). Zie <a href="080-opbouw.html#prisma">8.1</a> voor de gegenereerde DTO's.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>OperWinterwerkDto</code></td><td>Gegenereerd; een winterwerk record zoals het in de database staat. Antwoord van GetObject, AddObject en UpdateObject.</td></tr>
+        <tr><td><code>CreateOperWinterwerkDto</code></td><td>Gegenereerd; de invoer voor een nieuw record (<code>POST SaveObject</code>).</td></tr>
+        <tr><td><code>UpdateOperWinterwerkDto</code></td><td>Gegenereerd; de invoer voor het wijzigen van een record (<code>PUT SaveObject</code>).</td></tr>
+        <tr><td><code>GetObjectsOperWinterwerkRequest</code></td><td>Eigen DTO; de zoekparameters van GetObjects. Heeft (nog) geen eigen velden en erft van <code>GetObjectsDateRequest</code>.</td></tr>
+        <tr><td><code>GetObjectsOperWinterwerkResponse</code></td><td>Eigen DTO; een record in de lijst van GetObjects, gelijk aan <code>OperWinterwerkDto</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">29.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Winterwerk</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Winterwerk"><code>http://localhost:3000/docs#/Winterwerk</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Winterwerk</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">29.3 Controller</h2>
+    <p>
+        <code>src/modules/winterwerk/winterwerk.controller.ts</code> bevat alleen de standaard endpoints
+        (<a href="080-opbouw.html#controller">8.4</a>). Iedere endpoint roept
+        <a href="060-autorisatie.html#heefttoegang"><code>heeftToegang</code></a> aan met de naam van het recht
+        (<a href="060-autorisatie.html#permissies">ref_permissie</a>) en de bijbehorende
+        <a href="060-autorisatie.html#heeftdatatoegang"><code>heeftDataToegang&lt;Endpoint&gt;()</code></a>. In de antwoorden
+        staat <code>DATUM</code> als kalenderdatum en staan <code>AANVANG</code> en <code>EINDE</code> als tijd.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Winterwerk/<wbr>GetObject</code><br><code>Winterwerk.<wbr>GetObject</code></td><td>Standaard, zie 8.4: één winterwerk record ophalen.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Winterwerk/<wbr>GetObjects</code><br><code>Winterwerk.<wbr>GetObjects</code></td><td>Standaard, zie 8.4: een lijst winterwerk records ophalen.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Winterwerk/<wbr>SaveObject</code><br><code>Winterwerk.<wbr>AddObject</code></td><td>Standaard, zie 8.4: gewerkte uren van een lid vastleggen.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Winterwerk/<wbr>SaveObject</code><br><code>Winterwerk.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4: een winterwerk record wijzigen.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Winterwerk/<wbr>DeleteObject</code><br><code>Winterwerk.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4: een record als verwijderd markeren.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Winterwerk/<wbr>RemoveObject</code><br><code>Winterwerk.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4: een gemarkeerd record definitief verwijderen.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Winterwerk/<wbr>RestoreObject</code><br><code>Winterwerk.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4: het verwijderen van een record ongedaan maken.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Gedeelde voorbereiding van AddObject en UpdateObject: haalt <code>VERWIJDERD</code> en <code>LAATSTE_AANPASSING</code> weg en zet <code>DATUM</code>, <code>AANVANG</code> en <code>EINDE</code> om naar datum en tijd.</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Extra datacontrole voor GetObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Extra datacontrole voor GetObjects; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Extra datacontrole voor AddObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Extra datacontrole voor UpdateObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Extra datacontrole voor DeleteObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Extra datacontrole voor RemoveObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Extra datacontrole voor RestoreObject; nu een lege plaatshouder.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">29.4 Service</h2>
+    <p>
+        <code>src/modules/winterwerk/winterwerk.service.ts</code> werkt alleen met de tabel <code>oper_winterwerk</code>
+        (zie <a href="080-opbouw.html#service">8.5</a>). Wijzigingen worden als event verstuurd voor audit en MQTT
+        (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén winterwerk record ophalen op ID; geeft een 404 als het niet bestaat.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Een lijst winterwerk records ophalen, standaard gesorteerd op datum.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een nieuw winterwerk record opslaan.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een winterwerk record wijzigen; wordt ook gebruikt voor (on)verwijderen via de <code>VERWIJDERD</code> vlag.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een record definitief verwijderen, alleen als het eerst als verwijderd gemarkeerd is.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Privé; zet de opgehaalde records om naar de lijstvorm, met <code>DATUM</code> als datum en <code>AANVANG</code>/<code>EINDE</code> als tijd.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">29.5 Bijzonderheden</h2>
+    <ul>
+        <li>GetObjects filtert alleen op ID, IDs en <code>VERWIJDERD</code>. De datumfilters die <code>GetObjectsOperWinterwerkRequest</code> van <code>GetObjectsDateRequest</code> erft, worden in de service niet gebruikt.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

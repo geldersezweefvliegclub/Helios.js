@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>33. Login</h1>
+    <p>
+        De module Login regelt het inloggen: clubleden loggen in met Google, DDWV'ers, donateurs en systeem accounts
+        lokaal met inlognaam en wachtwoord. Na het inloggen krijgt de gebruiker een access token en een refresh token
+        (in een httpOnly cookie), waarmee de browser ingelogd blijft. De module controleert ook het token bij ieder
+        verzoek aan de andere modules. Gebruikt door het inlogscherm van Pegasus en door koppelingen (bijv.
+        helios-sync, Flarm.js) die met Basic authentication of een access token werken. De werking op hoofdlijnen
+        staat in <a href="060-autorisatie.html#inloggen">6.2 Inloggen</a>; dit hoofdstuk beschrijft de code.
+    </p>
+
+    <h2 id="tabel">33.1 Tabel en DTO's</h2>
+    <ul>
+        <li><strong>Tabel</strong> — <code>oper_login</code> (<code>@@map</code>), model <code>AuthUser</code> in
+            <code>prisma/schema/Login.prisma</code>. Eén record per ingelogd apparaat: lid, token ID (jti), hash van
+            het refresh token en het tijdstip waarop het verloopt. De leden zelf komen uit <code>ref_leden</code> via
+            de <code>LedenService</code>.</li>
+        <li><strong>Gegenereerde DTO's</strong> — <code>AuthUserDto</code> c.s. bestaan (zie
+            <a href="080-opbouw.html#prisma">8.1</a>), maar worden door de module niet gebruikt.</li>
+        <li><code>LoginDTO</code> (in <code>login.controller.ts</code>) — de body van <code>POST /Login/Login</code>:
+            <code>Inlognaam</code> en <code>Wachtwoord</code>.</li>
+        <li><code>loginDTO.ts</code> — <code>LoginResponse</code> (access en refresh token met geldigheid, resultaat van de service),
+            <code>LoginTokenResponse</code> (alleen het access token, het antwoord aan de client),
+            <code>UserInfo</code> en <code>UserInfoRollen</code> (lid en zijn rollen, antwoord van GetUserInfo),
+            <code>LoginMethoden</code> (welke manieren van inloggen aan staan) en de decorator
+            <code>GetLoginRequest</code>.</li>
+        <li><code>token-payload.interface.ts</code> — <code>TokenPayload</code> (inhoud van een token:
+            <code>LidID</code>, <code>jti</code>, <code>methode</code>) en <code>LoginMethode</code>
+            (<code>'google'</code> of <code>'lokaal'</code>).</li>
+    </ul>
+
+    <h2 id="swagger">33.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Login</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Login"><code>http://localhost:3000/docs#/Login</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Login</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">33.3 Controller</h2>
+    <p><code>src/modules/login/login.controller.ts</code> — de controller gebruikt geen
+        <code>heeftToegang</code>: de toegang wordt per endpoint bepaald door een guard (zie 33.5).</p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>login</code></td><td><code>POST /<wbr>Login/<wbr>Login</code><br>guard <code>LocalAuthGuard</code></td><td>Lokaal inloggen met inlognaam en wachtwoord in de body; geeft de tokens terug en zet de refresh cookie.</td></tr>
+        <tr><td><code>loginGet</code></td><td><code>GET /<wbr>Login/<wbr>Login</code><br>guard <code>basic-auth</code></td><td>Lokaal inloggen met Basic authentication, zoals Pegasus doet; verder gelijk aan <code>login</code>.</td></tr>
+        <tr><td><code>methoden</code></td><td><code>GET /<wbr>Login/<wbr>Methoden</code><br>geen</td><td>Vertelt welke manieren van inloggen aan staan, zodat Pegasus de juiste knoppen toont.</td></tr>
+        <tr><td><code>google</code></td><td><code>GET /<wbr>Login/<wbr>Google</code><br>guard <code>GoogleAuthGuard</code></td><td>Start inloggen met Google; de guard stuurt de browser door naar Google, de methode zelf doet niets.</td></tr>
+        <tr><td><code>googleCallback</code></td><td><code>GET /<wbr>Login/<wbr>Google/<wbr>callback</code><br>guard <code>GoogleAuthGuard</code></td><td>Hier komt de browser terug van Google. Bij succes wordt de refresh cookie gezet en gaat de browser naar Pegasus <code>/<wbr>login/<wbr>callback</code>; bij een fout naar <code>/<wbr>login?fout=</code>.</td></tr>
+        <tr><td><code>refreshToken</code></td><td><code>POST /<wbr>Login/<wbr>refresh</code><br>guard <code>JwtRefreshAuthGuard</code></td><td>Geeft met de refresh cookie een nieuw access token en vervangt meteen het refresh token, zodat de sessie verlengd wordt.</td></tr>
+        <tr><td><code>logout</code></td><td><code>POST /<wbr>Login/<wbr>Logout</code><br>geen</td><td>Uitloggen op dit apparaat: verwijdert het refresh token en de cookie, ook als het token al verlopen is.</td></tr>
+        <tr><td><code>getUserInfo</code></td><td><code>GET /<wbr>Login/<wbr>GetUserInfo</code><br>guard <code>JwtAuthGuard</code></td><td>Geeft de gegevens en de rollen van het ingelogde lid.</td></tr>
+        <tr><td><code>loginEnZetCookie</code></td><td>privé</td><td>Gedeelde afronding van ieder inloggen en refresh: maakt de tokens en zet het refresh token als cookie.</td></tr>
+        <tr><td><code>cookieOpties</code></td><td>privé</td><td>Bepaalt de instellingen van de refresh cookie (httpOnly, secure, SameSite, pad, geldigheid).</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">33.4 Service</h2>
+    <p><code>src/modules/login/login.service.ts</code> — controle van wachtwoorden, Google accounts en tokens, en het
+        maken en opslaan van tokens.</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>googleDomein</code></td><td>Geeft het Google Workspace domein van de club, of niets als inloggen met Google niet ingesteld is.</td></tr>
+        <tr><td><code>isGoogleIngeschakeld</code></td><td>Zegt of inloggen met Google aan staat.</td></tr>
+        <tr><td><code>controleerLoginMethode</code></td><td>Weigert (401) een clublid dat met Google moet inloggen maar een token van een lokale login gebruikt.</td></tr>
+        <tr><td><code>moetGoogleGebruiken</code></td><td>Zegt of dit lid met Google moet inloggen: Google aan, een lidtype met Google account en een ingevulde <code>GMAIL</code>.</td></tr>
+        <tr><td><code>login</code></td><td>Maakt het access en refresh token voor een lid en slaat het refresh token op. Een lokaal account met een beheerrol krijgt een kortere sessie (1 dag).</td></tr>
+        <tr><td><code>verifyUser</code></td><td>Controleert inlognaam en wachtwoord bij lokaal inloggen en Basic authentication, inclusief de blokkade na te veel mislukte pogingen. Een clublid dat Google moet gebruiken krijgt 403.</td></tr>
+        <tr><td><code>wachtwoordKlopt</code></td><td>Vergelijkt het wachtwoord met de opgeslagen hash, zowel de bcrypt hash van Helios.js als de oude sha1 hash uit PHP.</td></tr>
+        <tr><td><code>verifyGoogleUser</code></td><td>Controleert dat het Google account geverifieerd is, van het club domein komt en bij een actief clublid hoort.</td></tr>
+        <tr><td><code>veryifyUserRefreshToken</code></td><td>Controleert het refresh token tegen de database en laat het oude token na een korte overgangstijd vervallen; geeft het lid terug.</td></tr>
+        <tr><td><code>logout</code></td><td>Verwijdert het refresh token uit de database; een ongeldig of ontbrekend token is geen fout.</td></tr>
+        <tr><td><code>getRefreshToken</code></td><td>Haalt het record van een refresh token op via het token ID.</td></tr>
+        <tr><td><code>storeRefreshToken</code></td><td>Slaat de hash van een nieuw refresh token op en ruimt de verlopen tokens van het lid op.</td></tr>
+        <tr><td><code>GetUserInfo</code></td><td>Stelt de gegevens van het ingelogde lid samen met zijn rollen en of hij aangemeld is.</td></tr>
+        <tr><td><code>controleerBlokkade</code></td><td>Weigert (429) een combinatie van IP adres en inlognaam die te vaak een fout wachtwoord gaf; ruimt verlopen tellers op.</td></tr>
+        <tr><td><code>registreerMislukt</code></td><td>Telt een mislukte inlogpoging voor een IP adres en inlognaam.</td></tr>
+        <tr><td><code>vervangOudeHash</code></td><td>Vervangt na een geslaagde login een oude sha1 hash door een bcrypt hash.</td></tr>
+        <tr><td><code>hashToken</code> (functie)</td><td>Maakt de hash van een refresh token zoals die in de database staat.</td></tr>
+        <tr><td><code>gelijk</code> (functie)</td><td>Vergelijkt twee teksten zonder dat de duur van de vergelijking iets verraadt (tegen timing aanvallen).</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="strategies">33.5 Strategies en guards</h2>
+    <p>
+        Een <strong>strategy</strong> (Passport) zegt hoe een gebruiker herkend wordt; haar <code>validate</code> geeft
+        het lid terug, dat daarna beschikbaar is als <code>@CurrentUser()</code>. Een <strong>guard</strong> koppelt
+        een strategy aan een endpoint. De standaard endpoints van alle modules accepteren <code>jwt</code> of
+        <code>basic-auth</code> (zie <a href="080-opbouw.html#controller">8.4</a>).
+    </p>
+
+    <h3>strategies/local.strategy.ts — <code>LocalStrategy</code> (<code>local</code>)</h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>validate</code></td><td>Controleert <code>Inlognaam</code> en <code>Wachtwoord</code> uit de body via <code>verifyUser</code>, met het IP adres voor de blokkade.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>strategies/auth-basic.strategy.ts — <code>BasicStrategy</code> (<code>basic-auth</code>)</h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>validate</code></td><td>Controleert inlognaam en wachtwoord uit de Basic authentication header via <code>verifyUser</code>, met het IP adres voor de blokkade.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>strategies/jwt.strategy.ts — <code>JwtStrategy</code> (<code>jwt</code>)</h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>validate</code></td><td>Laadt het lid uit het access token (Bearer header) en weigert een clublid met een token van een lokale login.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>strategies/jwt-refresh.strategy.ts — <code>JwtRefreshStrategy</code> (<code>jwt-refresh</code>)</h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>validate</code></td><td>Leest het refresh token uit de cookie <code>Refresh</code> en laat het controleren door <code>veryifyUserRefreshToken</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>strategies/google.strategy.ts — <code>GoogleStrategy</code> (<code>google</code>) en <code>CookieStateStore</code></h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>CookieStateStore.<wbr>store</code></td><td>Maakt een willekeurige OAuth state en bewaart die kort in een httpOnly cookie, tegen CSRF (Helios.js heeft geen server sessies).</td></tr>
+        <tr><td><code>CookieStateStore.<wbr>verify</code></td><td>Vergelijkt de state die Google terugstuurt met de cookie en verwijdert de cookie.</td></tr>
+        <tr><td><code>GoogleStrategy.<wbr>authorizationParams</code></td><td>Extra parameters voor Google: alleen accounts van het club domein tonen en altijd een account laten kiezen.</td></tr>
+        <tr><td><code>GoogleStrategy.<wbr>validate</code></td><td>Haalt e-mail, domein en verificatie uit het Google profiel en laat het lid zoeken door <code>verifyGoogleUser</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>guards/local-auth.guard.ts — <code>LocalAuthGuard</code></h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>constructor</code></td><td>Guard voor de strategy <code>local</code>; geen eigen logica. De constructor herhaalt alleen <code>@Optional()</code> voor NestJS.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>guards/auth-basic-guard.ts — <code>BasicAuthGuard</code></h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>constructor</code></td><td>Guard voor de strategy <code>basic-auth</code>; geen eigen logica. De endpoints gebruiken nu direct <code>AuthGuard('basic-auth')</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>guards/jwt-auth.guard.ts — <code>JwtAuthGuard</code></h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>constructor</code></td><td>Guard voor de strategy <code>jwt</code>; geen eigen logica.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>guards/jwt-refresh-auth.guard.ts — <code>JwtRefreshAuthGuard</code></h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>constructor</code></td><td>Guard voor de strategy <code>jwt-refresh</code>; geen eigen logica.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>guards/google-auth.guard.ts — <code>GoogleAuthGuard</code></h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>canActivate</code></td><td>Geeft 404 als inloggen met Google niet ingesteld is; anders gewoon de Google strategy.</td></tr>
+        <tr><td><code>handleRequest</code></td><td>Maakt van een mislukte Google login geen 401, maar een foutmelding die <code>googleCallback</code> terugstuurt naar Pegasus.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>Overige bestanden</h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>CurrentUser</code> (<code>current-user.<wbr>decorator.<wbr>ts</code>)</td><td>Parameter decorator die het ingelogde lid uit het verzoek geeft; gebruikt in alle controllers.</td></tr>
+        <tr><td><code>getCurrentUserByContext</code> (<code>current-user.<wbr>decorator.<wbr>ts</code>)</td><td>Hulpfunctie van <code>CurrentUser</code>: haalt <code>request.<wbr>user</code> op.</td></tr>
+        <tr><td><code>GetLoginRequest</code> (<code>loginDTO.<wbr>ts</code>)</td><td>Swagger decorator met de query parameters <code>INLOGNAAM</code> en <code>WACHTWOORD</code>; wordt nergens gebruikt.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">33.6 Bijzonderheden</h2>
+    <ul>
+        <li>Het refresh token staat nooit in de URL, in het antwoord of in javascript: alleen in de httpOnly cookie
+            <code>Refresh</code>. Het antwoord van Login/Login en Login/refresh bevat alleen het access token
+            (<code>Authentication</code>). Een koppeling zonder browser logt na het verlopen van het access token opnieuw
+            in, of gebruikt Basic authentication.</li>
+        <li>Na een refresh blijft het oude refresh token nog 30 seconden geldig, zodat gelijktijdige verzoeken (meerdere
+            tabbladen) elkaar niet uitloggen.</li>
+        <li>De blokkade na te veel mislukte pogingen (5 binnen 15 minuten) wordt in het geheugen bijgehouden, per
+            instantie, en verdwijnt bij een herstart.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

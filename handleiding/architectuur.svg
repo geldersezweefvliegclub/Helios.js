@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 720" font-family="-apple-system, 'Segoe UI', Roboto, Arial, sans-serif" role="img" aria-labelledby="titel omschrijving">
+    <title id="titel">Logische opbouw van Helios</title>
+    <desc id="omschrijving">De gebruiker bovenaan werkt met Pegasus en met Google apps (Gmail, Chat, Agenda, Drive). Pegasus (frontend), via Nginx Proxy Manager naar Helios.js (applicatieserver) met de MariaDB database onderaan.
+        Links de koppelingen (Flarm.js, helios-sync, helios2email, helios2chat) die via de REST API en de MQTT broker met Helios.js praten.
+        Rechts Google Workspace voor het inloggen met Google (OAuth 2.0), rechtsonder Seq voor de logging.</desc>
+
+    <defs>
+        <marker id="pijl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/>
+        </marker>
+        <marker id="pijlGoud" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#b8892a"/>
+        </marker>
+    </defs>
+
+    <rect x="0" y="0" width="920" height="720" fill="#ffffff"/>
+
+    <!-- Gebruiker -->
+    <g transform="translate(460,14)">
+        <circle cx="0" cy="16" r="14" fill="#254179"/>
+        <path d="M-26,62 a26,26 0 0,1 52,0 z" fill="#254179"/>
+    </g>
+    <text x="460" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#2d3748">Gebruiker</text>
+    <line x1="460" y1="104" x2="460" y2="132" stroke="#4a5568" stroke-width="2" marker-end="url(#pijl)"/>
+
+    <!-- Google apps: de gebruiker werkt ook met de apps van Google Workspace -->
+    <rect x="690" y="8" width="200" height="150" rx="10" fill="#ffffff" stroke="#d5ac49" stroke-width="2"/>
+    <text x="790" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#254179">Google apps</text>
+    <!-- Gmail -->
+    <g transform="translate(739,44)">
+        <rect x="0" y="0" width="32" height="24" rx="3" fill="#ffffff"/>
+        <rect x="0" y="4" width="6" height="20" rx="1.5" fill="#4285F4"/>
+        <rect x="26" y="4" width="6" height="20" rx="1.5" fill="#34A853"/>
+        <path d="M0,4 L16,16 L32,4 L32,10 L16,22 L0,10 Z" fill="#EA4335"/>
+        <path d="M26,8.5 L32,4 L32,10 L26,14.5 Z" fill="#FBBC04"/>
+        <path d="M0,4 L6,8.5 L6,14.5 L0,10 Z" fill="#C5221F"/>
+    </g>
+    <text x="755" y="84" text-anchor="middle" font-size="11" fill="#4a5568">Gmail</text>
+    <!-- Chat -->
+    <g transform="translate(809,42)">
+        <path d="M4,0 H28 a4,4 0 0,1 4,4 V20 a4,4 0 0,1 -4,4 H14 L6,30 V24 H4 a4,4 0 0,1 -4,-4 V4 a4,4 0 0,1 4,-4 z" fill="#34A853"/>
+        <rect x="8" y="8" width="16" height="3" rx="1.5" fill="#ffffff"/>
+        <rect x="8" y="14" width="10" height="3" rx="1.5" fill="#ffffff"/>
+        <path d="M24,24 H28 a4,4 0 0,0 4,-4 V16 Z" fill="#FBBC04"/>
+    </g>
+    <text x="825" y="84" text-anchor="middle" font-size="11" fill="#4a5568">Chat</text>
+    <!-- Agenda -->
+    <g transform="translate(739,96)">
+        <rect x="0" y="0" width="32" height="32" rx="4" fill="#ffffff" stroke="#4285F4" stroke-width="3"/>
+        <rect x="1.5" y="1.5" width="29" height="7" fill="#4285F4"/>
+        <text x="16" y="27" text-anchor="middle" font-size="14" font-weight="700" fill="#4285F4">31</text>
+        <path d="M24,32 L32,24 V28 a4,4 0 0,1 -4,4 z" fill="#EA4335"/>
+    </g>
+    <text x="755" y="142" text-anchor="middle" font-size="11" fill="#4a5568">Agenda</text>
+    <!-- Drive -->
+    <g transform="translate(809,98)">
+        <path d="M11,0 L21,0 L32,19 L22,19 Z" fill="#FBBC04"/>
+        <path d="M11,0 L16.5,9.5 L5.5,28 L0,19 Z" fill="#34A853"/>
+        <path d="M10.5,19 L32,19 L27,28 L5.5,28 Z" fill="#4285F4"/>
+    </g>
+    <text x="825" y="142" text-anchor="middle" font-size="11" fill="#4a5568">Drive</text>
+
+    <!-- gebruiker -> Google apps -->
+    <path d="M492,44 H684" stroke="#b8892a" stroke-width="2" fill="none" stroke-dasharray="2 4" stroke-linecap="round" marker-end="url(#pijlGoud)"/>
+    <text x="588" y="36" text-anchor="middle" font-size="11" fill="#7a5b14">mail, chat, agenda, bestanden</text>
+
+    <!-- de rest van de opbouw, 110 omlaag geschoven -->
+    <g transform="translate(0,110)">
+
+    <!-- Pegasus -->
+    <rect x="320" y="24" width="280" height="84" rx="10" fill="#fdf6e3" stroke="#d5ac49" stroke-width="2"/>
+    <text x="460" y="56" text-anchor="middle" font-size="18" font-weight="700" fill="#254179">Pegasus — frontend</text>
+    <text x="460" y="78" text-anchor="middle" font-size="13" fill="#4a5568">Angular web app (nginx)</text>
+    <text x="460" y="96" text-anchor="middle" font-size="13" fill="#4a5568">browser · tablet · starttoren</text>
+
+    <!-- Proxy -->
+    <rect x="180" y="140" width="560" height="34" rx="6" fill="#edf2f7" stroke="#a0aec0"/>
+    <text x="460" y="162" text-anchor="middle" font-size="13" fill="#2d3748">Nginx Proxy Manager — https</text>
+
+    <!-- Helios.js -->
+    <rect x="300" y="206" width="320" height="140" rx="10" fill="#254179"/>
+    <text x="460" y="238" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">Helios.js — applicatieserver</text>
+    <text x="460" y="260" text-anchor="middle" font-size="13" fill="#dbe3f3">NestJS · REST API</text>
+    <rect x="320" y="274" width="132" height="26" rx="5" fill="#3a5a96"/>
+    <text x="386" y="292" text-anchor="middle" font-size="12" fill="#ffffff">inloggen · rechten</text>
+    <rect x="468" y="274" width="132" height="26" rx="5" fill="#3a5a96"/>
+    <text x="534" y="292" text-anchor="middle" font-size="12" fill="#ffffff">audit · validatie</text>
+    <rect x="320" y="308" width="280" height="26" rx="5" fill="#3a5a96"/>
+    <text x="460" y="326" text-anchor="middle" font-size="12" fill="#ffffff">schedulers: rooster · opruimen</text>
+
+    <!-- Database -->
+    <path d="M360,420 a100,16 0 0,1 200,0 v80 a100,16 0 0,1 -200,0 z" fill="#e6ecf7" stroke="#254179" stroke-width="2"/>
+    <ellipse cx="460" cy="420" rx="100" ry="16" fill="#cfdaef" stroke="#254179" stroke-width="2"/>
+    <text x="460" y="468" text-anchor="middle" font-size="18" font-weight="700" fill="#254179">MariaDB</text>
+    <text x="460" y="488" text-anchor="middle" font-size="13" fill="#4a5568">database</text>
+
+    <!-- Seq: logging -->
+    <rect x="660" y="400" width="200" height="66" rx="8" fill="#ffffff" stroke="#718096"/>
+    <text x="760" y="424" text-anchor="middle" font-size="15" font-weight="700" fill="#2d3748">Seq</text>
+    <text x="760" y="443" text-anchor="middle" font-size="11" fill="#4a5568">logging bekijken en zoeken</text>
+    <text x="760" y="458" text-anchor="middle" font-size="11" fill="#4a5568">(optioneel, anders console)</text>
+    <path d="M590,346 V433 H656" stroke="#4a5568" stroke-width="1.5" fill="none" marker-end="url(#pijl)"/>
+    <text x="598" y="426" font-size="11" fill="#4a5568">logging</text>
+
+    <!-- Koppelingen -->
+    <text x="130" y="214" text-anchor="middle" font-size="14" font-weight="700" fill="#2d3748">Koppelingen</text>
+    <g font-size="13">
+        <rect x="30" y="224" width="200" height="40" rx="6" fill="#ffffff" stroke="#718096"/>
+        <text x="130" y="241" text-anchor="middle" font-weight="700" fill="#2d3748">Flarm.js</text>
+        <text x="130" y="257" text-anchor="middle" font-size="11" fill="#4a5568">starts en landingen (OGN)</text>
+
+        <rect x="30" y="272" width="200" height="40" rx="6" fill="#ffffff" stroke="#718096"/>
+        <text x="130" y="289" text-anchor="middle" font-weight="700" fill="#2d3748">helios-sync</text>
+        <text x="130" y="305" text-anchor="middle" font-size="11" fill="#4a5568">Google, e-Boekhouden, Glidernet</text>
+
+        <rect x="30" y="320" width="200" height="40" rx="6" fill="#ffffff" stroke="#718096"/>
+        <text x="130" y="337" text-anchor="middle" font-weight="700" fill="#2d3748">helios2email</text>
+        <text x="130" y="353" text-anchor="middle" font-size="11" fill="#4a5568">daginfo per e-mail (22:00)</text>
+
+        <rect x="30" y="368" width="200" height="40" rx="6" fill="#ffffff" stroke="#718096"/>
+        <text x="130" y="385" text-anchor="middle" font-weight="700" fill="#2d3748">helios2chat</text>
+        <text x="130" y="401" text-anchor="middle" font-size="11" fill="#4a5568">Google Chat</text>
+    </g>
+
+    <!-- MQTT broker -->
+    <rect x="40" y="470" width="180" height="50" rx="8" fill="#f7fafc" stroke="#718096" stroke-dasharray="5 3"/>
+    <text x="130" y="492" text-anchor="middle" font-size="14" font-weight="700" fill="#2d3748">MQTT broker</text>
+    <text x="130" y="510" text-anchor="middle" font-size="11" fill="#4a5568">Mosquitto · gezc/helios</text>
+
+    <!-- Google -->
+    <rect x="690" y="206" width="200" height="110" rx="10" fill="#ffffff" stroke="#d5ac49" stroke-width="2"/>
+    <text x="790" y="236" text-anchor="middle" font-size="16" font-weight="700" fill="#254179">Google Workspace</text>
+    <text x="790" y="258" text-anchor="middle" font-size="12" fill="#4a5568">accounts van clubleden</text>
+    <text x="790" y="276" text-anchor="middle" font-size="12" fill="#4a5568">inlogscherm + tweede factor</text>
+    <text x="790" y="296" text-anchor="middle" font-size="12" fill="#4a5568">OAuth 2.0 / OpenID</text>
+
+    <!-- Lijnen: Pegasus - proxy - Helios - database -->
+    <line x1="460" y1="108" x2="460" y2="138" stroke="#4a5568" stroke-width="2" marker-end="url(#pijl)" marker-start="url(#pijl)"/>
+    <line x1="460" y1="174" x2="460" y2="204" stroke="#4a5568" stroke-width="2" marker-end="url(#pijl)" marker-start="url(#pijl)"/>
+    <text x="472" y="194" font-size="11" fill="#4a5568">REST API (JSON)</text>
+    <line x1="460" y1="346" x2="460" y2="402" stroke="#4a5568" stroke-width="2" marker-end="url(#pijl)" marker-start="url(#pijl)"/>
+    <text x="472" y="380" font-size="11" fill="#4a5568">Prisma (SQL)</text>
+
+    <!-- Koppelingen - Helios (REST API) -->
+    <g stroke="#4a5568" stroke-width="1.5" fill="none">
+        <path d="M230,244 H264 V276 H298" marker-end="url(#pijl)"/>
+        <path d="M230,292 H298" marker-end="url(#pijl)"/>
+        <path d="M230,340 H264 V308 H298" marker-end="url(#pijl)"/>
+        <path d="M230,388 H264 V340"/>
+    </g>
+    <text x="236" y="230" font-size="11" fill="#4a5568">REST API</text>
+
+    <!-- Helios -> MQTT -> koppelingen -->
+    <path d="M340,346 V495 H222" stroke="#4a5568" stroke-width="1.5" fill="none" stroke-dasharray="5 3" marker-end="url(#pijl)"/>
+    <text x="250" y="488" font-size="11" fill="#4a5568">wijzigingen</text>
+    <path d="M130,470 V410" stroke="#4a5568" stroke-width="1.5" fill="none" stroke-dasharray="5 3" marker-end="url(#pijl)"/>
+    <text x="138" y="446" font-size="11" fill="#4a5568">events</text>
+
+    <!-- Google: Helios <-> Google (OAuth) en browser -> Google -->
+    <line x1="620" y1="262" x2="688" y2="262" stroke="#b8892a" stroke-width="2" marker-end="url(#pijlGoud)" marker-start="url(#pijlGoud)"/>
+    <text x="654" y="252" text-anchor="middle" font-size="11" fill="#7a5b14">OAuth</text>
+    <path d="M600,86 H790 V204" stroke="#b8892a" stroke-width="2" fill="none" stroke-dasharray="6 4" marker-end="url(#pijlGoud)"/>
+    <text x="700" y="78" text-anchor="middle" font-size="11" fill="#7a5b14">inloggen bij Google</text>
+
+    <!-- Legenda -->
+    <g font-size="11" fill="#4a5568">
+        <line x1="570" y1="560" x2="606" y2="560" stroke="#4a5568" stroke-width="2"/>
+        <text x="614" y="564">aanroep</text>
+        <line x1="740" y1="560" x2="776" y2="560" stroke="#4a5568" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <text x="784" y="564">bericht (MQTT)</text>
+        <line x1="570" y1="580" x2="606" y2="580" stroke="#b8892a" stroke-width="2"/>
+        <text x="614" y="584">Google inloggen</text>
+        <line x1="740" y1="580" x2="776" y2="580" stroke="#b8892a" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>
+        <text x="784" y="584">gebruik Google apps</text>
+    </g>
+    </g>
+</svg>

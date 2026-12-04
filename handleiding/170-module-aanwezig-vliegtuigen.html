@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Aanwezig vliegtuigen</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>17. Aanwezig vliegtuigen</h1>
+    <p>
+        De module aanwezig vliegtuigen houdt bij welke vliegtuigen op een vliegdag aanwezig zijn, met aankomst en
+        vertrek. De tabel is <code>oper_aanwezig_vliegtuigen</code>. De starttoren gebruikt de lijst in Pegasus; de
+        <a href="150-module-startlijst.html">startlijst</a> meldt een vliegtuig automatisch aan zodra er een start mee wordt
+        opgeslagen. Bij het aanmelden kunnen ook positiegegevens (breedte, lengte, hoogte, snelheid) worden meegegeven.
+        Een scheduler ruimt oude aanmeldingen op.
+    </p>
+
+    <h2 id="tabel">17.1 Tabel en DTO's</h2>
+    <p>
+        Tabel <code>oper_aanwezig_vliegtuigen</code> (<code>@@map("oper_aanwezig_vliegtuigen")</code>), model
+        <code>OperAanwezigVliegtuig</code> in <code>prisma/schema/OperAanwezigVliegtuig.prisma</code>. De gegenereerde
+        DTO's (zie <a href="080-opbouw.html#prisma">8.1</a>): <code>operAanwezigVliegtuig.dto.ts</code>,
+        <code>create-operAanwezigVliegtuig.dto.ts</code>, <code>update-operAanwezigVliegtuig.dto.ts</code> en
+        <code>connect-operAanwezigVliegtuig.dto.ts</code>.
+    </p>
+    <p>Eigen DTO's in <code>src/modules/aanwezig-vliegtuigen</code>:</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Bestand</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObjectsOperAanwezigVliegtuigenRequest.<wbr>ts</code></td><td>Zoekparameters van <code>GetObjects</code>, o.a. alleen niet vertrokken vliegtuigen.</td></tr>
+        <tr><td><code>GetObjectsOperAanwezigVliegtuigenResponse.<wbr>ts</code></td><td>Een aanmelding met de gegevens van het vliegtuig en type (vroegere <code>aanwezig_vliegtuigen_view</code>) en of het nu vliegt.</td></tr>
+        <tr><td><code>AanmeldenVliegtuigRequest.<wbr>ts</code></td><td>Invoer voor <code>Aanmelden</code>: vliegtuig, datum, aankomst, positie en veld.</td></tr>
+        <tr><td><code>AfmeldenVliegtuigRequest.<wbr>ts</code></td><td>Invoer voor <code>Afmelden</code>: vliegtuig, optioneel de aanmelding (<code>ID</code>) en vertrektijd.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">17.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>AanwezigVliegtuigen</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/AanwezigVliegtuigen"><code>http://localhost:3000/docs#/AanwezigVliegtuigen</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/AanwezigVliegtuigen</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">17.3 Controller</h2>
+    <p>
+        <code>src/modules/aanwezig-vliegtuigen/aanwezig-vliegtuigen.controller.ts</code>, route
+        <code>/AanwezigVliegtuigen</code>. Rechten via <a href="060-autorisatie.html#heefttoegang">heeftToegang</a> en
+        <a href="060-autorisatie.html#heeftdatatoegang">heeftDataToegang</a>, rechten in
+        <a href="060-autorisatie.html#permissies">ref_permissie</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>AanwezigVliegtuigen/<wbr>GetObject</code><br><code>AanwezigVliegtuigen.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>AanwezigVliegtuigen/<wbr>GetObjects</code><br><code>AanwezigVliegtuigen.<wbr>GetObjects</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>AanwezigVliegtuigen/<wbr>SaveObject</code><br><code>AanwezigVliegtuigen.<wbr>AddObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>AanwezigVliegtuigen/<wbr>SaveObject</code><br><code>AanwezigVliegtuigen.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>AanwezigVliegtuigen/<wbr>DeleteObject</code><br><code>AanwezigVliegtuigen.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>AanwezigVliegtuigen/<wbr>RemoveObject</code><br><code>AanwezigVliegtuigen.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>AanwezigVliegtuigen/<wbr>RestoreObject</code><br><code>AanwezigVliegtuigen.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>Aanmelden</code></td><td><code>POST /<wbr>AanwezigVliegtuigen/<wbr>Aanmelden</code><br><code>AanwezigVliegtuigen.<wbr>Aanmelden</code></td><td>Een vliegtuig aanmelden als aanwezig; bestaat de aanmelding al, dan wordt die bijgewerkt.</td></tr>
+        <tr><td><code>Afmelden</code></td><td><code>POST /<wbr>AanwezigVliegtuigen/<wbr>Afmelden</code><br><code>AanwezigVliegtuigen.<wbr>Afmelden</code></td><td>Een aangemeld vliegtuig afmelden (vertrektijd zetten).</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Klaarzetten van de invoer voor toevoegen en wijzigen: niet instelbare velden weghalen en datum en tijden in het juiste formaat zetten.</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangAanmelden</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangAfmelden</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">17.4 Service</h2>
+    <p>
+        <code>src/modules/aanwezig-vliegtuigen/aanwezig-vliegtuigen.service.ts</code>, zie
+        <a href="080-opbouw.html#service">8.5</a>. Iedere wijziging stuurt een event voor audit en MQTT
+        (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén aanmelding ophalen op ID.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Aanmeldingen zoeken met filters; zonder datum en zonder ID alleen die van vandaag.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een aanmelding toevoegen.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een aanmelding wijzigen.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een als verwijderd gemarkeerde aanmelding definitief verwijderen.</td></tr>
+        <tr><td><code>Aanmelden</code></td><td>Maakt een nieuwe aanmelding of werkt de bestaande van die dag bij (aankomst, opnieuw aanwezig na vertrek, positie, veld).</td></tr>
+        <tr><td><code>Afmelden</code></td><td>Zet de vertrektijd van een bestaande aanmelding; zonder aanmelding 409.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de records om naar het <code>GetObjects</code> antwoord, met vliegtuiggegevens en of het vliegtuig nu vliegt.</td></tr>
+        <tr><td><code>BestaandeAanmelding</code></td><td>Zoekt de actieve aanmelding van een vliegtuig op een datum.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="scheduler">17.5 Scheduler</h2>
+    <p>
+        <code>src/modules/aanwezig-vliegtuigen/aanwezig-vliegtuigen.scheduler.ts</code> verwijdert dagelijks (standaard
+        04:45) de aanmeldingen die ouder zijn dan <code>AANWEZIG_VLIEGTUIGEN_MAANDEN_BEWAREN</code> (6) maanden.
+        Instellingen: zie <a href="040-configuratie.html#helios">4.2</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>onApplicationBootstrap</code></td><td>Voert het opruimen direct uit bij het opstarten, tenzij uitgeschakeld.</td></tr>
+        <tr><td><code>handleCron</code></td><td>Start het opruimen op het tijdstip van de cron expressie.</td></tr>
+        <tr><td><code>Uitvoeren</code></td><td>Bepaalt het lid voor de audit en roept het opruimen aan; vangt fouten af en logt ze.</td></tr>
+        <tr><td><code>VerwijderAanwezigVliegtuigen</code></td><td>Haalt alle oude aanmeldingen in één keer op en verwijdert ze definitief, per dag met een pauze ertussen.</td></tr>
+        <tr><td><code>isActief</code></td><td>Staat de scheduler aan (<code>AANWEZIG_VLIEGTUIGEN_SCHEDULER</code>).</td></tr>
+        <tr><td><code>maandenBewaren</code></td><td>Hoeveel maanden aanmeldingen bewaard blijven.</td></tr>
+        </tbody>
+    </table></div>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

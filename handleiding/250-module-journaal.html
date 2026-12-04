@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Journaal</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>25. Journaal</h1>
+    <p>
+        Het journaal is het meldingenlogboek van de technische dienst. Leden melden hier defecten, klachten en
+        observaties aan een vliegtuig of aan rollend materieel (lier, auto's, enz.). Een technicus pakt de melding op,
+        geeft hem een status en tekent hem af. De gegevens staan in de tabel <code>oper_journaal</code>. In Pegasus
+        wordt de module gebruikt door het journaal-scherm, de journaal-editor en de journaal-popup.
+    </p>
+
+    <h2 id="tabel">25.1 Tabel en DTO's</h2>
+    <p>
+        Het Prisma model <code>OperJournaal</code> staat in <code>prisma/schema/OperJournaal.prisma</code> en is
+        gekoppeld aan de tabel <code>oper_journaal</code> (<code>@@map</code>). Een melding verwijst naar een vliegtuig
+        (<code>VLIEGTUIG_ID</code>) of rollend materieel (<code>ROLLEND_ID</code>), en naar een categorie, status,
+        melder, technicus en de persoon die afgetekend heeft. Zie <a href="080-opbouw.html#prisma">8.1</a> voor hoe de
+        DTO's gegenereerd worden.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>OperJournaalDto</code></td><td>Gegenereerd; een journaalrecord zoals het in de database staat. Antwoord van GetObject, AddObject en UpdateObject.</td></tr>
+        <tr><td><code>CreateOperJournaalDto</code></td><td>Gegenereerd; de invoer voor een nieuwe melding (<code>POST SaveObject</code>).</td></tr>
+        <tr><td><code>UpdateOperJournaalDto</code></td><td>Gegenereerd; de invoer voor het wijzigen van een melding (<code>PUT SaveObject</code>).</td></tr>
+        <tr><td><code>GetObjectsOperJournaalRequest</code></td><td>Eigen DTO; de zoekparameters van GetObjects: vrije zoektekst (<code>SELECTIE</code>), vliegtuig, rollend materieel, melder, technicus, categorie, status, en of alleen meldingen met of zonder vliegtuig/rollend materieel getoond worden. Erft de datumfilters van <code>GetObjectsDateRequest</code>.</td></tr>
+        <tr><td><code>GetObjectsOperJournaalResponse</code></td><td>Eigen DTO; een record in de lijst van GetObjects, aangevuld met leesbare namen en omschrijvingen (registratie/callsign, rollend materieel, status, categorie, melder, technicus, afgetekend).</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">25.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Journaal</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Journaal"><code>http://localhost:3000/docs#/Journaal</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Journaal</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">25.3 Controller</h2>
+    <p>
+        <code>src/modules/journaal/journaal.controller.ts</code> bevat alleen de standaard endpoints
+        (<a href="080-opbouw.html#controller">8.4</a>). Iedere endpoint roept eerst
+        <a href="060-autorisatie.html#heefttoegang"><code>heeftToegang</code></a> aan met de naam van het recht
+        (<a href="060-autorisatie.html#permissies">ref_permissie</a>) en daarna de bijbehorende
+        <a href="060-autorisatie.html#heeftdatatoegang"><code>heeftDataToegang&lt;Endpoint&gt;()</code></a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Journaal/<wbr>GetObject</code><br><code>Journaal.<wbr>GetObject</code></td><td>Standaard, zie 8.4: één melding ophalen.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Journaal/<wbr>GetObjects</code><br><code>Journaal.<wbr>GetObjects</code></td><td>Standaard, zie 8.4: een lijst meldingen ophalen met de zoekfilters van <code>GetObjectsOperJournaalRequest</code>.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Journaal/<wbr>SaveObject</code><br><code>Journaal.<wbr>AddObject</code></td><td>Standaard, zie 8.4: een nieuwe melding aanmaken.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Journaal/<wbr>SaveObject</code><br><code>Journaal.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4: een melding wijzigen, bijv. status of technicus aanpassen of aftekenen.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Journaal/<wbr>DeleteObject</code><br><code>Journaal.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4: een melding als verwijderd markeren.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Journaal/<wbr>RemoveObject</code><br><code>Journaal.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4: een gemarkeerde melding definitief verwijderen.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Journaal/<wbr>RestoreObject</code><br><code>Journaal.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4: het verwijderen van een melding ongedaan maken.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Gedeelde voorbereiding van AddObject en UpdateObject: haalt de velden weg die de client niet mag zetten (<code>ID</code>, <code>VERWIJDERD</code>, <code>LAATSTE_AANPASSING</code>).</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Extra datacontrole voor GetObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Extra datacontrole voor GetObjects; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Extra datacontrole voor AddObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Extra datacontrole voor UpdateObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Extra datacontrole voor DeleteObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Extra datacontrole voor RemoveObject; nu een lege plaatshouder.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Extra datacontrole voor RestoreObject; nu een lege plaatshouder.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">25.4 Service</h2>
+    <p>
+        <code>src/modules/journaal/journaal.service.ts</code> werkt alleen met de tabel <code>oper_journaal</code>
+        (zie <a href="080-opbouw.html#service">8.5</a>). Wijzigingen worden als event verstuurd voor audit en MQTT
+        (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén melding ophalen op ID; geeft een 404 als die niet bestaat.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Een lijst meldingen ophalen met de zoekfilters, standaard gesorteerd op status en daarna nieuwste datum eerst.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een nieuwe melding opslaan. Een vliegtuig of rollend materieel is verplicht; zonder melder wordt de ingelogde gebruiker de melder en zonder status wordt de status "Gemeld".</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een bestaande melding wijzigen; wordt ook gebruikt voor (on)verwijderen via de <code>VERWIJDERD</code> vlag.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een melding definitief verwijderen, alleen als die eerst als verwijderd gemarkeerd is.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Privé; zet de opgehaalde records met hun relaties om naar de lijstvorm van <code>GetObjectsOperJournaalResponse</code> met leesbare namen en omschrijvingen.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">25.5 Bijzonderheden</h2>
+    <ul>
+        <li>Anders dan in de PHP versie is <code>STATUS_ID</code> bij het aanmaken niet verplicht; de standaardwaarde is "Gemeld".</li>
+        <li>In de controller staan nog TODO-opmerkingen over de rolbeperking uit PHP bij UpdateObject (beheerder, CIMT, technicus), DeleteObject (beheerder, CIMT) en RestoreObject (alleen beheerder). Die beperking hoort in de <a href="060-autorisatie.html#permissies">permissietabel</a>.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

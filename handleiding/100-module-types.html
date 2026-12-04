@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Types</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>10. Types</h1>
+    <p>
+        De module Types beheert de waarden van alle keuzelijsten in Helios: banen, vliegtuigtypes, lidtypes,
+        startmethodes, rollen, opleidingsblokken, enzovoort. Ieder type hoort bij een typegroep
+        (<a href="090-module-types-groepen.html">hoofdstuk 9</a>). Veel andere tabellen verwijzen naar een type, bijv.
+        <code>ref_leden.LIDTYPE_ID</code> of <code>ref_vliegtuigen.TYPE_ID</code>.
+    </p>
+    <p>
+        In Pegasus beheert de beheerder de types in het scherm <em>Types</em> (<code>schermen/types</code>). Daarnaast
+        halen bijna alle schermen en editors hun keuzelijsten via deze module op. Binnen Helios.js gebruiken andere
+        modules <code>TypesService</code> om types op te zoeken (bijv. Authorisatie, Leden en Competenties), omdat
+        een module alleen zijn eigen tabel mag lezen.
+    </p>
+
+    <h2 id="tabel">10.1 Tabel en DTO's</h2>
+    <p>
+        Tabel <code>ref_types</code>, Prisma model <code>RefType</code> in <code>prisma/schema/RefType.prisma</code>.
+        Belangrijke velden: <code>GROEP</code> (de typegroep), <code>OMSCHRIJVING</code>, <code>SORTEER_VOLGORDE</code>,
+        <code>READ_ONLY</code> (vaste waarde waar de source code naar verwijst) en <code>BEDRAG</code> /
+        <code>EENHEDEN</code> voor types die gefactureerd of geboekt worden.
+    </p>
+    <p>
+        Gegenereerde DTO's (zie <a href="080-opbouw.html#prisma">8.1</a>): <code>RefTypeDto</code>,
+        <code>CreateRefTypeDto</code>, <code>UpdateRefTypeDto</code> en <code>ConnectRefTypeDto</code>.
+        Eigen DTO's in <code>src/modules/types</code>:
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObjectsRefTypesRequest</code></td><td>Query parameters van <code>GetObjects</code>; voegt het filter <code>GROEP</code> toe.</td></tr>
+        <tr><td><code>GetRefTypesResponse</code></td><td>Een type zoals de API het teruggeeft: <code>BEDRAG</code> en <code>EENHEDEN</code> als getal in plaats van Prisma Decimal. De constructor maakt hem van een Prisma record.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">10.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Types</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Types"><code>http://localhost:3000/docs#/Types</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Types</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">10.3 Controller</h2>
+    <p>
+        <code>src/modules/types/types.controller.ts</code>, route <code>/Types</code>. Over <code>heeftToegang</code> en
+        <code>heeftDataToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a> en
+        <a href="060-autorisatie.html#heeftdatatoegang">6.6</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Types/<wbr>GetObject</code><br><code>Types.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>: één type ophalen.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Types/<wbr>GetObjects</code><br><code>Types.<wbr>GetObjects</code></td><td>Standaard: een lijst types ophalen, eventueel van één groep (<code>GROEP</code>).</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Types/<wbr>SaveObject</code><br><code>Types.<wbr>AddObject</code></td><td>Standaard: een nieuw type toevoegen.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Types/<wbr>SaveObject</code><br><code>Types.<wbr>UpdateObject</code></td><td>Standaard: een type wijzigen; een read-only type geeft 403.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Types/<wbr>DeleteObject</code><br><code>Types.<wbr>DeleteObject</code></td><td>Standaard: een type als verwijderd markeren; een read-only type geeft 403.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Types/<wbr>RemoveObject</code><br><code>Types.<wbr>RemoveObject</code></td><td>Standaard: een (als verwijderd gemarkeerd) type definitief verwijderen.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Types/<wbr>RestoreObject</code><br><code>Types.<wbr>RestoreObject</code></td><td>Standaard: het verwijderen van een type ongedaan maken.</td></tr>
+        <tr><td><code>GetClubVliegtuigenTypes</code></td><td><code>GET /<wbr>Types/<wbr>GetClubVliegtuigenTypes</code><br><code>Types.<wbr>GetClubVliegtuigenTypes</code></td><td>De vliegtuigtypes waarvan de club minstens één (niet verwijderde) clubkist heeft, bijv. voor een filter op type.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Haalt bij toevoegen en wijzigen de velden weg die de client niet mag zetten (<code>ID</code>, <code>VERWIJDERD</code>, <code>LAATSTE_AANPASSING</code>).</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Extra datacontrole voor <code>GetObject</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Extra datacontrole voor <code>GetObjects</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Alleen de beheerder mag een type toevoegen.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Alleen de beheerder mag een type wijzigen.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Alleen de beheerder mag een type verwijderen.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Alleen de beheerder mag een type definitief verwijderen.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Alleen de beheerder mag een type herstellen.</td></tr>
+        <tr><td><code>heeftDataToegangGetClubVliegtuigenTypes</code></td><td>privé</td><td>Extra datacontrole voor <code>GetClubVliegtuigenTypes</code>; leeg.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">10.4 Service</h2>
+    <p>
+        <code>src/modules/types/types.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. De service wordt
+        geëxporteerd, zodat andere modules types kunnen opzoeken. Wijzigingen worden als event verstuurd voor audit en
+        MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén type ophalen op ID; 404 als het niet bestaat.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Types ophalen met de standaard filters en het filter op groep, standaard gesorteerd op groep en sorteervolgorde.</td></tr>
+        <tr><td><code>GetClubVliegtuigenTypes</code></td><td>De types die bij minstens één niet verwijderde clubkist horen, gesorteerd op <code>SORTEER_VOLGORDE</code>.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een type opslaan; zonder sorteervolgorde komt het achteraan in zijn groep. Verstuurt het event "aangemaakt".</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een type wijzigen (ook gebruikt voor verwijderen en herstellen), behalve als het read-only is.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een type definitief verwijderen; kan alleen als het al als verwijderd gemarkeerd is en niet read-only is.</td></tr>
+        <tr><td><code>isReadOnly</code></td><td>privé: geeft 403 als het type <code>READ_ONLY</code> is.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>privé: zet de database records om naar <code>GetRefTypesResponse</code> voor het antwoord.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">10.5 Bijzonderheden</h2>
+    <ul>
+        <li>De modules Types en Authorisatie gebruiken elkaar (Authorisatie controleert met <code>TypesService</code>
+            of een <code>ROL_ID</code> bestaat). Die kringverwijzing is opgelost met <code>forwardRef()</code> in beide
+            modules.</li>
+        <li>De read-only controle staat in de service en geldt daardoor ook voor verwijderen en herstellen.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

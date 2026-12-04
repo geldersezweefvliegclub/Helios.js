@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Functionele beschrijving</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+
+
+<main>
+    <h1>1. Functionele beschrijving</h1>
+
+    <h2 id="wat">1.1 Wat is Helios</h2>
+    <p>
+        Helios is de software waarmee de zweefvliegclub (GeZC) haar vereniging en vliegbedrijf organiseert. Alles wat
+        rond een vliegdag en het lidmaatschap gebeurt, komt in één systeem samen:
+    </p>
+    <ul>
+        <li><strong>Leden</strong>: wie lid is, welk lidmaatschap, welke rollen en bevoegdheden.</li>
+        <li><strong>Vliegdagen</strong>: welke dagen er gevlogen wordt, wie welke dienst draait en wie er aanwezig is.</li>
+        <li><strong>Startadministratie</strong>: iedere start en landing, met logboeken per vlieger en per vliegtuig.</li>
+        <li><strong>Opleiding</strong>: de voortgang van leerlingen en de observaties van instructeurs.</li>
+        <li><strong>Vliegtuigen</strong>: de vloot, meldingen van gebreken en reserveringen.</li>
+        <li><strong>Financiën</strong>: DDWV strippen, contributiefacturen en brandstof.</li>
+    </ul>
+    <p>
+        Leden, instructeurs, de starttoren en het bestuur werken allemaal in dezelfde gegevens, ieder met de rechten die
+        bij hun rol horen.
+    </p>
+
+    <h2 id="opbouw">1.2 Opbouw</h2>
+    <p>Helios bestaat uit drie lagen:</p>
+    <div class="lagen">
+        <div class="laag pegasus">
+            <h3>Pegasus — de app</h3>
+            Wat de gebruiker ziet: een webapplicatie in de browser, op computer, tablet of telefoon, en op het scherm
+            in de starttoren. Pegasus bevat zelf geen gegevens; alles komt uit Helios.js.
+        </div>
+        <div class="pijl">&darr; vraagt gegevens op en slaat ze op &darr;</div>
+        <div class="laag helios">
+            <h3>Helios.js — de kern</h3>
+            De server met de database. Bepaalt wie mag inloggen (met Google of met een wachtwoord), wie wat mag zien
+            en wijzigen, controleert de invoer, houdt een logboek van alle wijzigingen bij (audit) en meldt iedere
+            wijziging via MQTT aan de koppelingen.
+        </div>
+        <div class="pijl">&darr; meldt wijzigingen &middot; ontvangt gegevens &darr;</div>
+        <div class="laag koppelingen">
+            <h3>Koppelingen</h3>
+            Losse programma's die Helios.js aanvullen:
+            <ul>
+                <li><strong>Flarm.js</strong>: volgt de vliegtuigen live via het OGN/Flarm netwerk en vult de
+                    startlijst automatisch aan met starttijd, landingstijd, startmethode en sleephoogte.</li>
+                <li><strong>helios-sync</strong>: houdt Google Workspace (accounts en groepen van clubleden),
+                    e-Boekhouden en Glidernet gelijk met Helios.</li>
+                <li><strong>helios2email</strong>: stuurt iedere avond de daginfo per e-mail naar instructeurs en
+                    beheerders die daarvoor gekozen hebben.</li>
+                <li><strong>helios2chat</strong>: koppelt Helios aan Google Chat.</li>
+            </ul>
+        </div>
+    </div>
+
+    <h2 id="gebruikers">1.3 Gebruikers en rollen</h2>
+    <p>
+        Wat iemand in Helios kan, hangt af van het <strong>lidtype</strong> (bijv. lid, jeugdlid, donateur, DDWV'er)
+        en de <strong>rollen</strong> (bijv. instructeur, startleider, beheerder). Een lid kan meerdere rollen hebben.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead>
+            <tr><th>Gebruiker</th><th>Doet in Helios onder meer</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Clublid</td><td>Aanmelden voor een vliegdag, eigen vluchten en logboek bekijken, profiel bijhouden, ledenlijst, rooster, documenten, meldingen doen.</td></tr>
+            <tr><td>DDWV'er</td><td>Aanmelden voor DDWV dagen, strippen en transacties bekijken.</td></tr>
+            <tr><td>Instructeur / CIMT</td><td>Voortgang van leerlingen bijhouden (progressie, tracks), daginfo en dagrapport invullen, bevoegdheden toekennen.</td></tr>
+            <tr><td>Startleider, lierist, sleepvlieger e.d.</td><td>Ingeroosterd voor diensten op een vliegdag.</td></tr>
+            <tr><td>Roostermaker</td><td>Diensten inplannen.</td></tr>
+            <tr><td>Starttoren</td><td>Starts invoeren en bijwerken tijdens de vliegdag, aanwezigheid van leden en vliegtuigen.</td></tr>
+            <tr><td>Technicus</td><td>Meldingen over vliegtuigen afhandelen.</td></tr>
+            <tr><td>Beheerder DDWV</td><td>DDWV leden, strippen en DDWV dagen beheren.</td></tr>
+            <tr><td>Beheerder</td><td>Alles, inclusief instellingen, toegangsrechten en facturen.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Clubleden loggen in met hun Google account van de club; donateurs, DDWV'ers en systeem accounts met een
+        inlognaam en wachtwoord. Welke rol welke functie mag gebruiken, stelt de beheerder in op het scherm
+        <em>Toegangsrechten</em>.
+    </p>
+
+    <h2 id="functies">1.4 Functies</h2>
+
+    <h3 style="margin-top: 16px">Leden</h3>
+    <div class="kaarten">
+        <div class="kaart">
+            <h3>Ledenlijst</h3>
+            <p>Alle leden met contactgegevens, lidtype en rollen. Leden kunnen hun gegevens afschermen (privacy);
+                voor instructeurs en beheerders geldt dat niet.</p>
+        </div>
+        <div class="kaart">
+            <h3>Profiel</h3>
+            <p>Eigen gegevens bijhouden: adres, telefoon, noodnummer, e-mail, geboortedatum, medical, brevet, foto
+                (avatar) en voorkeuren zoals daginfo per e-mail.</p>
+        </div>
+        <div class="kaart">
+            <h3>Lidmaatschap en rollen</h3>
+            <p>Lidtype, lidnummer, functies (instructeur, startleider, technicus, ...) en vliegstatus. Alleen de
+                beheerder (en voor sommige rollen CIMT, rooster of beheerder DDWV) kan dit wijzigen.</p>
+        </div>
+    </div>
+
+    <h3>Vliegdag</h3>
+    <div class="kaarten">
+        <div class="kaart">
+            <h3>Rooster en diensten</h3>
+            <p>Per dag: clubbedrijf, DDWV of winterwerk. De roostermaker deelt de diensten in (startleider, lierist,
+                instructeur, sleepvlieger, ...). De roosterdagen worden twee jaar vooruit automatisch aangemaakt.</p>
+        </div>
+        <div class="kaart">
+            <h3>Aanmelden</h3>
+            <p>Leden melden zich aan (of af) voor een vliegdag, met welke kist ze willen vliegen. Ook vliegtuigen
+                worden aangemeld als aanwezig.</p>
+        </div>
+        <div class="kaart">
+            <h3>Dag info en dagrapport</h3>
+            <p>Informatie over de vliegdag: veld, baan, startmethode, weer en het verslag van de dag.</p>
+        </div>
+        <div class="kaart">
+            <h3>Agenda</h3>
+            <p>Activiteiten van de club.</p>
+        </div>
+    </div>
+
+    <h3>Starts en logboeken</h3>
+    <div class="kaarten">
+        <div class="kaart">
+            <h3>Vluchten (startlijst)</h3>
+            <p>Iedere start: vliegtuig, vlieger, inzittende, startmethode, start- en landingstijd. De starttoren voert
+                in; Flarm.js vult tijden en startmethode automatisch aan.</p>
+        </div>
+        <div class="kaart">
+            <h3>Logboeken</h3>
+            <p>Het logboek van een vlieger en van een vliegtuig, met totalen (aantal starts, vliegtijd).</p>
+        </div>
+        <div class="kaart">
+            <h3>Recency</h3>
+            <p>Hoe recent iemand gevlogen heeft, als hulp bij de vraag of iemand zonder instructie mag vliegen.</p>
+        </div>
+    </div>
+
+    <h3>Opleiding</h3>
+    <div class="kaarten">
+        <div class="kaart">
+            <h3>Competenties en progressie</h3>
+            <p>De vaardigheden van de opleiding staan in een boom van competenties. Instructeurs tekenen per leerling
+                af wat behaald is; de progressiekaart en de startaantekeningen tonen de voortgang.</p>
+        </div>
+        <div class="kaart">
+            <h3>Tracks</h3>
+            <p>Observaties en aantekeningen van instructeurs over een leerling.</p>
+        </div>
+    </div>
+
+    <h3>Vliegtuigen</h3>
+    <div class="kaarten">
+        <div class="kaart">
+            <h3>Vliegtuigen</h3>
+            <p>De clubkisten en privévliegtuigen: registratie, callsign, type, zitplaatsen, en of de kist
+                inzetbaar is.</p>
+        </div>
+        <div class="kaart">
+            <h3>Kist reserveren</h3>
+            <p>Een clubkist reserveren voor een DDWV dag.</p>
+        </div>
+        <div class="kaart">
+            <h3>Journaal</h3>
+            <p>Meldingen van gebreken en problemen, met categorie en status, zodat de technici ze kunnen afhandelen.</p>
+        </div>
+    </div>
+
+    <h3>Financiën en administratie</h3>
+    <div class="kaarten">
+        <div class="kaart">
+            <h3>Transacties (DDWV)</h3>
+            <p>DDWV'ers vliegen op strippen. Iedere aankoop of afboeking is een transactie met het saldo voor en na.</p>
+        </div>
+        <div class="kaart">
+            <h3>Facturen</h3>
+            <p>Contributiefacturen per lidmaatschapsjaar, voor de boekhouding (e-Boekhouden via helios-sync).</p>
+        </div>
+        <div class="kaart">
+            <h3>Brandstof</h3>
+            <p>Tankbeurten bij de brandstofpomp, per lid, om te kunnen factureren.</p>
+        </div>
+        <div class="kaart">
+            <h3>Winterwerk</h3>
+            <p>Gewerkte uren van leden aan het onderhoud in de winter.</p>
+        </div>
+        <div class="kaart">
+            <h3>Documenten</h3>
+            <p>Documenten die van belang zijn voor de leden.</p>
+        </div>
+    </div>
+
+    <h3>Beheer</h3>
+    <div class="kaarten">
+        <div class="kaart">
+            <h3>Types</h3>
+            <p>De keuzelijsten van Helios: banen, vliegvelden, startmethodes, lidtypes, rollen, transactietypes, ...</p>
+        </div>
+        <div class="kaart">
+            <h3>Toegangsrechten</h3>
+            <p>Per rol of lidtype welke functies van Helios gebruikt mogen worden.</p>
+        </div>
+        <div class="kaart">
+            <h3>Audit</h3>
+            <p>Een overzicht van alle wijzigingen: wie, wanneer, wat ervoor en erna stond.</p>
+        </div>
+        <div class="kaart">
+            <h3>Rapportage</h3>
+            <p>Overzichten voor het bestuur en de CIMT.</p>
+        </div>
+    </div>
+
+    <h2 id="automatisch">1.5 Automatische taken</h2>
+    <p>Sommige taken voert Helios zelf uit, zonder dat een gebruiker iets hoeft te doen:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead>
+            <tr><th>Taak</th><th>Wanneer</th><th>Door</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Roosterdagen aanmaken tot twee jaar vooruit</td><td>Dagelijks</td><td>Helios.js</td></tr>
+            <tr><td>Oude aanmeldingen van leden en vliegtuigen verwijderen (ouder dan 6 maanden)</td><td>Dagelijks</td><td>Helios.js</td></tr>
+            <tr><td>Oude audit records verwijderen (ouder dan 6 maanden)</td><td>Dagelijks</td><td>Helios.js</td></tr>
+            <tr><td>Oude diensten en roosterdagen verwijderen (ouder dan 12 maanden)</td><td>Dagelijks</td><td>Helios.js</td></tr>
+            <tr><td>Start- en landingstijden bijwerken</td><td>Live, tijdens het vliegen</td><td>Flarm.js</td></tr>
+            <tr><td>Google accounts en groepen van clubleden bijwerken</td><td>Bij iedere wijziging van een lid</td><td>helios-sync</td></tr>
+            <tr><td>Daginfo e-mail versturen</td><td>Iedere avond om 22:00</td><td>helios2email</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        De bewaartermijnen zijn instelbaar in de <code>.env</code> van Helios.js.
+    </p>
+
+    <h2 id="begrippen">1.6 Begrippen</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead>
+            <tr><th>Begrip</th><th>Betekenis</th></tr>
+            </thead>
+            <tbody>
+            <tr><td>Clubbedrijf</td><td>Vliegdag van de club, met instructie en vaste diensten.</td></tr>
+            <tr><td>DDWV</td><td>Doordeweeks vliegen. DDWV'ers betalen met strippen per vliegdag.</td></tr>
+            <tr><td>CIMT</td><td>De instructeurs die de opleiding coördineren.</td></tr>
+            <tr><td>Kist</td><td>Zweefvliegtuig.</td></tr>
+            <tr><td>Lierstart / sleepstart / zelfstart</td><td>De manieren waarop een zweefvliegtuig de lucht in gaat.</td></tr>
+            <tr><td>LIO</td><td>Lierist in opleiding.</td></tr>
+            <tr><td>Flarm</td><td>Botsingswaarschuwingssysteem aan boord; via het OGN netwerk ook gebruikt om de vliegtuigen te volgen.</td></tr>
+            <tr><td>Medical</td><td>Medische keuring, met een verloopdatum.</td></tr>
+            <tr><td>Starttoren</td><td>De plek op het veld waar de starts worden geregistreerd.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

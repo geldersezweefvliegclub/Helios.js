@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Configuratie</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>4. Configuratie</h1>
+    <p>
+        Dit hoofdstuk beschrijft wat er ingesteld moet worden in Helios.js en Pegasus, zowel voor de ontwikkelomgeving
+        als voor productie. Voorbeelden staan in 4.4.
+    </p>
+
+    <h2 id="waar">4.1 Waar staan de instellingen</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th></th><th>Ontwikkelomgeving</th><th>Productie (docker compose, zie 2.5)</th></tr></thead>
+            <tbody>
+            <tr>
+                <td><strong>Helios.js</strong></td>
+                <td><code>.env</code> in de map <code>Helios.js</code>, een kopie van <code>.env-template</code>. Staat niet in git.</td>
+                <td><code>helios.env</code> naast het compose bestand. Enkele waarden staan in het compose bestand zelf (<code>DATABASE_URL</code>, <code>MQTT_HOST</code>, <code>TRUST_PROXY</code>).</td>
+            </tr>
+            <tr>
+                <td><strong>Pegasus</strong></td>
+                <td><code>src/assets/pegasus.config.json</code></td>
+                <td><code>pegasus/www/assets/pegasus.config.json</code> in de gebouwde Pegasus. Aanpassen zonder opnieuw te bouwen: de browser leest het bestand bij het opstarten.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        <code>.env-template</code> bevat bij iedere instelling een korte uitleg. Wijzigingen in de <code>.env</code> werken
+        pas na het herstarten van Helios.js.
+    </p>
+
+    <h2 id="helios">4.2 Helios.js</h2>
+
+    <h3>Verplicht</h3>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>DATABASE_URL</code></td><td>Verbinding met de database: <code>mysql://&lt;gebruiker&gt;:&lt;wachtwoord&gt;@&lt;server&gt;:3306/&lt;database&gt;</code>.</td></tr>
+            <tr><td><code>JWT_ACCESS_TOKEN_SECRET</code></td><td>Geheim om de toegangsbewijzen (tokens) te ondertekenen. Lange willekeurige tekst. Zonder deze start Helios.js niet.</td></tr>
+            <tr><td><code>JWT_REFRESH_TOKEN_SECRET</code></td><td>Idem voor het refresh token, een andere tekst dan hierboven.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Een willekeurige tekst maak je met:</p>
+    <pre><code>node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"</code></pre>
+    <div class="let-op">Gebruik in productie andere geheimen dan in de ontwikkelomgeving. Wie de geheimen kent, kan zich als ieder lid voordoen.</div>
+
+    <h3>Pegasus, proxy en cookies</h3>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th><th>Ontwikkeling</th><th>Productie</th></tr></thead>
+            <tbody>
+            <tr><td><code>PEGASUS_URL</code></td><td>Adres van Pegasus. Alleen dit adres mag Helios.js vanuit de browser gebruiken (CORS), en hier komt de gebruiker terug na inloggen met Google.</td><td><code>http://localhost:4200</code> (standaard)</td><td><code>https://&lt;pegasus domein&gt;</code></td></tr>
+            <tr><td><code>TRUST_PROXY</code></td><td>Helios.js draait achter Nginx Proxy Manager. Nodig om het IP adres van de gebruiker te kennen (blokkade na mislukte inlogpogingen).</td><td>leeg</td><td><code>1</code></td></tr>
+            <tr><td><code>COOKIE_SAMESITE</code></td><td>Instelling van de cookie waarmee de browser ingelogd blijft. <code>none</code> alleen als Pegasus en Helios.js op verschillende domeinen staan.</td><td>leeg (<code>lax</code>)</td><td>leeg, of <code>none</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Inloggen met Google</h3>
+    <p>Is <code>GOOGLE_CLIENT_ID</code> gezet, dan zijn de andere drie verplicht.</p>
+    <div class="let-op">
+        <strong>Leeg <code>GOOGLE_CLIENT_ID</code> = inloggen met Google staat uit.</strong> Dan logt iedereen in met
+        de lokale inlognaam en het wachtwoord, ook clubleden die anders met Google moeten inloggen. Pegasus toont dan
+        direct het inlogformulier, en in het profiel zijn bij ieder lid zowel Gebruiker en Wachtwoord als GMail en
+        Voorkeur email zichtbaar en in te vullen. Dit is belangrijk voor het testen: zo kun je met de testaccounts
+        (zie 5.1) inloggen als ieder soort gebruiker, zonder Google account, en nieuwe testleden met een wachtwoord
+        aanmaken. Laat het daarom in de ontwikkelomgeving leeg.
+    </div>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>GOOGLE_CLIENT_ID</code></td><td>OAuth client uit de Google Cloud Console (zie 2.6).</td></tr>
+            <tr><td><code>GOOGLE_CLIENT_SECRET</code></td><td>Geheim van de OAuth client.</td></tr>
+            <tr><td><code>GOOGLE_CALLBACK_URL</code></td><td><code>https://&lt;api domein&gt;/Login/Google/callback</code>, of <code>http://localhost:3000/Login/Google/callback</code> voor ontwikkeling. Moet exact als <em>Authorized redirect URI</em> bij de OAuth client staan.</td></tr>
+            <tr><td><code>GOOGLE_DOMAIN</code></td><td>Domein van de Google Workspace van de club, bijv. <code>gezc.org</code>. Alleen accounts van dit domein worden toegelaten.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>MQTT</h3>
+    <p>Leeg <code>MQTT_HOST</code>: MQTT staat uit. Helios.js werkt dan, maar de koppelingen krijgen geen meldingen van wijzigingen.</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th><th>Ontwikkeling</th></tr></thead>
+            <tbody>
+            <tr><td><code>MQTT_HOST</code></td><td>Server van de MQTT broker.</td><td><code>localhost</code> (container <code>helios-mqtt</code>, zie 3.6)</td></tr>
+            <tr><td><code>MQTT_PORT</code></td><td>Poort, standaard 1883.</td><td>leeg</td></tr>
+            <tr><td><code>MQTT_CLIENT_ID</code></td><td>Naam waarmee Helios.js zich bij de broker meldt, standaard <code>helios-js</code>.</td><td>leeg</td></tr>
+            <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inloggegevens bij de broker. Leeg = zonder wachtwoord verbinden.</td><td>leeg</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Logging en audit</h3>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>LOGGER_LEVEL</code></td><td>Hoeveel er naar Seq en het logbestand gaat: <code>error</code>, <code>warn</code>, <code>info</code> (standaard), <code>verbose</code>, <code>debug</code> of <code>silly</code>. De console toont altijd vanaf <code>info</code>.</td></tr>
+            <tr><td><code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logging ook naar Seq sturen, zie 4.5. Leeg = alleen de console.</td></tr>
+            <tr><td><code>INSTANCE</code></td><td>Naam van deze installatie, bij ieder logbericht meegestuurd (standaard <code>Local</code>).</td></tr>
+            <tr><td><code>LOGGER_FILE_DIR</code>, <code>LOGGER_FILE_LEVEL</code></td><td>Logging ook naar een bestand in deze (bestaande) map, met een eigen niveau.</td></tr>
+            <tr><td><code>IGNORE_LOGGING</code></td><td>Functies die niet gelogd worden, bijv. <code>*.GetObjects</code>. Geldt alleen voor debug en verbose.</td></tr>
+            <tr><td><code>LOGGING_SQL</code></td><td><code>true</code> = alle database opdrachten loggen.</td></tr>
+            <tr><td><code>LOGGING_EXCLUDE_AUDIT</code></td><td>Onderdelen waarvan de wijzigingen niet in de audit komen, bijv. <code>Aanwezig*</code>.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Vliegbedrijf en bestanden</h3>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th><th>Standaard</th></tr></thead>
+            <tbody>
+            <tr><td><code>TIMEZONE</code></td><td>Tijdzone voor alle datums en tijden.</td><td><code>Europe/Amsterdam</code></td></tr>
+            <tr><td><code>DDWV_START</code>, <code>DDWV_EIND</code></td><td>Het DDWV seizoen (<code>MM-DD</code>), gebruikt bij het aanmaken van het rooster.</td><td><code>04-01</code> t/m <code>10-31</code></td></tr>
+            <tr><td><code>DOC_DIR</code>, <code>AVATAR_DIR</code></td><td>Map voor geüploade documenten en profielfoto's. Moet blijven bestaan, ook na een nieuwe versie (in Docker: een volume).</td><td><code>/var/www/html/documenten</code>, <code>/var/www/html/avatars</code></td></tr>
+            <tr><td><code>CRONJOB_ACTOR_ID</code></td><td>Lid waarmee de automatische taken hun wijzigingen in de audit vastleggen.</td><td>een beheerder</td></tr>
+            <tr><td><code>JWT_ACCESS_TOKEN_EXPIRATION_MS</code>, <code>JWT_REFRESH_TOKEN_EXPIRATION_MS</code></td><td>Hoe lang een gebruiker ingelogd blijft, in milliseconden.</td><td>1 uur, resp. 30 dagen</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Automatische taken (schedulers)</h3>
+    <p>
+        Iedere taak heeft dezelfde instellingen, met de naam van de taak ervoor: <code>&lt;TAAK&gt;_SCHEDULER</code>
+        (<code>false</code> = uit), <code>&lt;TAAK&gt;_CRON</code> (wanneer, als cron expressie) en
+        <code>&lt;TAAK&gt;_RUN_ON_STARTUP</code> (<code>false</code> = niet direct bij het starten uitvoeren). In de
+        ontwikkelomgeving kun je de taken uitzetten om de logging rustig te houden.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Taak</th><th>Doet</th><th>Standaard</th><th>Bewaartermijn</th></tr></thead>
+            <tbody>
+            <tr><td><code>ROOSTER</code></td><td>Maakt ontbrekende roosterdagen aan, tot <code>ROOSTER_DAGEN_VOORUIT</code> (730) dagen vooruit, en verwijdert oude</td><td>dagelijks 05:00</td><td><code>MAANDEN_BEWAREN</code> (12)</td></tr>
+            <tr><td><code>DIENSTEN</code></td><td>Verwijdert oude diensten</td><td>dagelijks 04:00</td><td><code>MAANDEN_BEWAREN</code> (12)</td></tr>
+            <tr><td><code>AUDIT</code></td><td>Verwijdert oude audit records</td><td>dagelijks 04:15</td><td><code>AUDIT_MAANDEN_BEWAREN</code> (6)</td></tr>
+            <tr><td><code>AANWEZIG_LEDEN</code></td><td>Verwijdert oude aanmeldingen van leden</td><td>dagelijks 04:30</td><td><code>AANWEZIG_LEDEN_MAANDEN_BEWAREN</code> (6)</td></tr>
+            <tr><td><code>AANWEZIG_VLIEGTUIGEN</code></td><td>Verwijdert oude aanmeldingen van vliegtuigen</td><td>dagelijks 04:45</td><td><code>AANWEZIG_VLIEGTUIGEN_MAANDEN_BEWAREN</code> (6)</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="pegasus">4.3 Pegasus</h2>
+    <p>
+        <code>pegasus.config.json</code> bevat de adressen en een aantal instellingen van de club. Een aantal waarden
+        zijn ID's uit de database (competenties en types): die moeten overeenkomen met de database waarmee Pegasus
+        werkt. De testgegevens (zie 5.1) gebruiken dezelfde ID's als de club.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>url</code></td><td>Adres van Helios.js, met <code>/</code> aan het eind. Ontwikkeling: <code>http://localhost:3000/</code>, productie: <code>https://&lt;api domein&gt;/</code>.</td></tr>
+            <tr><td><code>flarm_url</code></td><td>Adres van Flarm.js, voor de live posities van de vliegtuigen (websocket).</td></tr>
+            <tr><td><code>privacy_url</code></td><td>Link naar het privacy statement. Gezet = de gebruiker moet het accepteren bij het inloggen.</td></tr>
+            <tr><td><code>menuItemsNietTonen</code></td><td>Menu items die verborgen worden, bijv. <code>daginfo</code>, <code>beheer</code>, <code>audit</code>.</td></tr>
+            <tr><td><code>menuItems</code></td><td>Extra links in het menu naar andere websites: <code>Titel</code>, <code>Url</code> en <code>Icon</code>.</td></tr>
+            <tr><td><code>rapporten</code></td><td>Rapporten op het scherm Rapportage: <code>MenuItem</code> en <code>Url</code> (bijv. een Power BI rapport).</td></tr>
+            <tr><td><code>diensten</code></td><td>Per type dienst (ID uit de types, groep Diensten): tonen in het rooster (<code>Tonen</code>) en of leden zichzelf mogen indelen (<code>ZelfIndelen</code>).</td></tr>
+            <tr><td><code>maxZelfDienstenIndelen</code></td><td>Maximaal aantal diensten per maand waarvoor een lid zichzelf mag indelen.</td></tr>
+            <tr><td><code>maxZelfEditDagen</code></td><td>Tot hoeveel dagen terug een lid zijn eigen vluchten mag wijzigen.</td></tr>
+            <tr><td><code>pvb</code></td><td>Per vliegtuigtype de competenties voor de bevoegdheid lokaal en overland.</td></tr>
+            <tr><td><code>checks</code>, <code>overig</code></td><td>Competenties die op de status van een vlieger getoond worden (jaarchecks, doellandingen, passagiers, ...).</td></tr>
+            <tr><td><code>passagiersAantekeningID</code></td><td>Competentie voor de passagiersaantekening.</td></tr>
+            <tr><td><code>DDWVtoestemmingID</code>, <code>DDWVvragenlijstID</code></td><td>Competenties die een lid nodig heeft om zich voor een DDWV dag aan te melden.</td></tr>
+            <tr><td><code>airport</code></td><td>Positie van het vliegveld (<code>Latitude</code>, <code>Longitude</code>), voor de tijden van zonsopkomst en zonsondergang bij het invoeren van tijden.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>In de ontwikkelomgeving hoeft er niets te veranderen: het bestand in de repository verwijst naar <code>http://localhost:3000/</code>.</p>
+
+    <h2 id="voorbeelden">4.4 Voorbeelden</h2>
+    <h3>Helios.js, ontwikkelomgeving (<code>.env</code>)</h3>
+    <p>Past bij de containers van 3.6. Kopieer <code>.env-template</code> naar <code>.env</code> (macOS: <code>cp .env-template .env</code>, Windows: <code>copy .env-template .env</code>) en vul in:</p>
+    <pre><code>DATABASE_URL="mysql://root:rootroot@localhost:3306/helios"
+JWT_ACCESS_TOKEN_SECRET=&lt;lange willekeurige tekst&gt;
+JWT_REFRESH_TOKEN_SECRET=&lt;andere lange willekeurige tekst&gt;
+PEGASUS_URL=http://localhost:4200
+MQTT_HOST=localhost
+
+# Logging: leeg = alleen in het venster van npm start (console). Met Seq (zie 4.5):
+# LOGGER_SERVER_URL=http://localhost:5341
+# LOGGER_LEVEL=debug
+
+# Google uit: lokaal inloggen met de testaccounts (zie 5.1)
+GOOGLE_CLIENT_ID=
+TRUST_PROXY=</code></pre>
+
+    <h3>Helios.js, productie (<code>helios.env</code>)</h3>
+    <p>Met het compose voorbeeld van 2.5; <code>DATABASE_URL</code>, <code>MQTT_HOST</code> en <code>TRUST_PROXY</code> staan daar in het compose bestand.</p>
+    <pre><code>JWT_ACCESS_TOKEN_SECRET=&lt;lange willekeurige tekst, anders dan ontwikkeling&gt;
+JWT_REFRESH_TOKEN_SECRET=&lt;andere lange willekeurige tekst&gt;
+PEGASUS_URL=https://&lt;pegasus domein&gt;
+LOGGER_LEVEL=info
+
+GOOGLE_CLIENT_ID=&lt;client id&gt;.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=&lt;client secret&gt;
+GOOGLE_CALLBACK_URL=https://&lt;api domein&gt;/Login/Google/callback
+GOOGLE_DOMAIN=gezc.org
+
+MQTT_USERNAME=helios
+MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
+
+    <h3>Pegasus, productie (<code>pegasus.config.json</code>)</h3>
+    <p>Alleen de adressen wijken af van de versie in de repository:</p>
+    <pre><code>{
+  "url": "https://&lt;api domein&gt;/",
+  "flarm_url": "https://&lt;flarm domein&gt;/",
+  "privacy_url": "https://www.gezc.org/contact/privacy-statement-gezc/",
+  ...
+}</code></pre>
+
+    <h2 id="logging">4.5 Logging</h2>
+    <p>Helios.js logt wat het doet: ieder verzoek, iedere wijziging, waarschuwingen en fouten. De berichten gaan naar:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Waar</th><th>Wanneer</th><th>Niveau</th></tr></thead>
+            <tbody>
+            <tr><td><strong>Console</strong>: het venster waarin Helios.js draait (<code>npm start</code>, of <code>docker logs helios</code>)</td><td>Altijd</td><td>vanaf <code>info</code></td></tr>
+            <tr><td><strong>Seq</strong></td><td>Als <code>LOGGER_SERVER_URL</code> gezet is</td><td><code>LOGGER_LEVEL</code></td></tr>
+            <tr><td><strong>Logbestand</strong> <code>helios-api.log</code></td><td>Als <code>LOGGER_FILE_DIR</code> gezet is (maximaal 2 bestanden van 10 MB)</td><td><code>LOGGER_FILE_LEVEL</code>, anders <code>LOGGER_LEVEL</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Ontwikkelen: de console</h3>
+    <p>
+        Zonder Seq komen de berichten in de console, het venster van <code>npm start</code> of de terminal van de editor.
+        Voor ontwikkelen is dat vaak het handigst: je ziet direct wat er gebeurt. De console toont alleen <code>info</code>,
+        waarschuwingen en fouten. Wil je ook de <code>debug</code> en <code>verbose</code> berichten zien (bijv. welke
+        functies met welke gegevens aangeroepen worden), gebruik dan Seq of het logbestand.
+    </p>
+
+    <h3>Seq</h3>
+    <p>
+        <a href="https://datalust.co/docs/an-overview-of-seq">Seq</a> verzamelt de logberichten en maakt ze doorzoekbaar
+        in de browser. Ieder bericht heeft eigenschappen waarop je kunt filteren: <code>Application</code>
+        (<code>Helios API</code>), <code>Instance</code> (<code>INSTANCE</code>), <code>Environment</code>
+        (<code>NODE_ENV</code>), het niveau en bij fouten de volledige foutmelding.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th></th><th>Ontwikkeling</th><th>Productie</th></tr></thead>
+            <tbody>
+            <tr><td>Container</td><td><code>helios-logging</code> uit de <code>docker-compose.yml</code> van Helios.js (zie 3.6)</td><td><code>seq</code> uit het compose voorbeeld (zie 2.5)</td></tr>
+            <tr><td>Openen</td><td><a href="http://localhost:5341">http://localhost:5341</a>, zonder inloggen</td><td>via Nginx Proxy Manager, inloggen als <code>admin</code> met <code>SEQ_ADMIN_PASSWORD</code>. Alleen intern beschikbaar maken (access list).</td></tr>
+            <tr><td><code>LOGGER_SERVER_URL</code></td><td><code>http://localhost:5341</code></td><td><code>http://seq:5341</code> (staat al in het compose voorbeeld)</td></tr>
+            <tr><td><code>LOGGER_LEVEL</code></td><td><code>debug</code> voor alle details</td><td><code>info</code></td></tr>
+            <tr><td><code>LOGGER_API_KEY</code></td><td>leeg</td><td>alleen als Seq een API key eist</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="let-op">
+        Seq eist bij de eerste start een beheerderswachtwoord (<code>SEQ_FIRSTRUN_ADMINPASSWORD</code>), of expliciet
+        geen inloggen (<code>SEQ_FIRSTRUN_NOAUTHENTICATION</code>, alleen voor ontwikkeling). Zonder een van beide start
+        Seq niet.
+    </div>
+    <p>Voorbeelden van zoekopdrachten in Seq:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Zoekopdracht</th><th>Toont</th></tr></thead>
+            <tbody>
+            <tr><td><code>@Level = 'error'</code></td><td>alleen fouten</td></tr>
+            <tr><td><code>@Level in ['error', 'warn']</code></td><td>fouten en waarschuwingen</td></tr>
+            <tr><td><code>@Message like '%LoginService%'</code></td><td>alles van het inloggen</td></tr>
+            <tr><td><code>@Message like '%geblokkeerd%'</code></td><td>geblokkeerde inlogpogingen</td></tr>
+            <tr><td><code>Application = 'Helios API' and Instance = 'Productie'</code></td><td>alleen Helios.js van de installatie met <code>INSTANCE=Productie</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Meer: <a href="https://datalust.co/docs/the-seq-query-language">zoeken in Seq</a>,
+        <a href="https://datalust.co/docs/getting-started?platform=docker">Seq met Docker</a>,
+        <a href="https://datalust.co/docs/api-keys">API keys</a>.
+    </p>
+
+    <h3>Minder of meer loggen</h3>
+    <ul>
+        <li><code>IGNORE_LOGGING</code> sluit functies uit die veel berichten geven, bijv. <code>*.GetObjects</code>.</li>
+        <li><code>LOGGING_SQL=true</code> logt ook alle database opdrachten.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

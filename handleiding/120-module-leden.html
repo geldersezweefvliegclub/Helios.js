@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Leden</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>12. Leden</h1>
+    <p>
+        De module Leden beheert alle personen in Helios: leden, jeugdleden, donateurs, DDWV-ers, gasten, maar ook
+        systeemaccounts voor koppelingen. Het lid record bevat de persoonsgegevens, het lidtype, de rollen, de
+        inloggegevens en een aantal voorkeuren. Omdat het om persoonsgegevens gaat, bevat de controller veel regels
+        over wie wat mag zien (privacy) en wie welk veld mag wijzigen.
+    </p>
+    <p>
+        In Pegasus wordt de module gebruikt door het scherm <em>Leden</em> (<code>schermen/leden</code>) en de
+        <em>lid-editor</em>, en daarnaast door bijna alle editors die een lid laten kiezen (starts, diensten,
+        transacties, progressie). Binnen Helios.js gebruiken o.a. de login module (inloggen, wachtwoord hash) en de
+        schedulers (<code>CronjobActorId</code>) de <code>LedenService</code>.
+    </p>
+
+    <h2 id="tabel">12.1 Tabel en DTO's</h2>
+    <p>
+        Tabel <code>ref_leden</code>, Prisma model <code>RefLid</code> in <code>prisma/schema/RefLid.prisma</code>.
+        Het model verwijst o.a. naar <code>ref_types</code> (<code>LIDTYPE_ID</code>, <code>STATUSTYPE_ID</code>),
+        naar andere leden (<code>BUDDY_ID</code>, <code>BUDDY_ID2</code>) en naar een zusterclub
+        (<code>ZUSTERCLUB_ID</code>). De rollen staan in <code>ROLLEN_ID</code> (komma gescheiden type ID's uit de
+        groep Rollen) en, tijdelijk nog, in losse booleans zoals <code>BEHEERDER</code> en <code>INSTRUCTEUR</code>.
+    </p>
+    <p>
+        Gegenereerde DTO's (zie <a href="080-opbouw.html#prisma">8.1</a>): <code>RefLidDto</code>,
+        <code>CreateRefLidDto</code>, <code>UpdateRefLidDto</code> en <code>ConnectRefLidDto</code>.
+        Eigen DTO's in <code>src/modules/leden</code>:
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObjectsRefLedenRequest</code></td><td>Query parameters van <code>GetObjects</code>: zoeken (<code>SELECTIE</code>), lidtypes (<code>TYPES</code>), alleen clubleden, en filters op rollen zoals instructeurs, lieristen of DDWV crew. <code>DDWV_BEPERKING</code> zet alleen de server.</td></tr>
+        <tr><td><code>GetObjectsRefLedenResponse</code></td><td>Eén lid in het antwoord van <code>GetObjects</code>, aangevuld met omschrijvingen (lidtype, status, zusterclub, buddies) en <code>PAX</code> (passagiersbevoegdheid).</td></tr>
+        <tr><td><code>VerjaardagenResponse</code></td><td>Eén jarige in het antwoord van <code>GetVerjaardagen</code>: naam, dag, maand en leeftijd.</td></tr>
+        <tr><td><code>NieuwLidNummerRequest</code></td><td>Query parameter <code>JAAR</code> voor <code>NieuwLidNummer</code>.</td></tr>
+        <tr><td><code>NieuwLidNummerResponse</code></td><td>Het nieuwe lidnummer (<code>LIDNR</code>).</td></tr>
+        <tr><td><code>UploadAvatarRequest</code></td><td>Het lid (<code>ID</code>) en de afbeelding als data-URI (<code>FILE</code>) voor <code>UploadAvatar</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">12.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Leden</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Leden"><code>http://localhost:3000/docs#/Leden</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Leden</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">12.3 Controller</h2>
+    <p>
+        <code>src/modules/leden/leden.controller.ts</code>, route <code>/Leden</code>. Over <code>heeftToegang</code> en
+        <code>heeftDataToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a> en
+        <a href="060-autorisatie.html#heeftdatatoegang">6.6</a>; over velden en privacy zie
+        <a href="060-autorisatie.html#velden">6.7</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Leden/<wbr>GetObject</code><br><code>Leden.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>: één lid ophalen, met privacy masker.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Leden/<wbr>GetObjects</code><br><code>Leden.<wbr>GetObjects</code></td><td>Standaard: een ledenlijst ophalen. Gewone leden zien alleen clubleden en DDWV-ers, een DDWV-er alleen DDWV-ers en DDWV crew; daarna het privacy masker.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Leden/<wbr>SaveObject</code><br><code>Leden.<wbr>AddObject</code></td><td>Standaard: een nieuw lid toevoegen; naam en lidtype zijn verplicht.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Leden/<wbr>SaveObject</code><br><code>Leden.<wbr>UpdateObject</code></td><td>Standaard: een lid wijzigen; welke velden meegaan hangt af van de rol van de gebruiker.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Leden/<wbr>DeleteObject</code><br><code>Leden.<wbr>DeleteObject</code></td><td>Standaard: een lid als verwijderd markeren.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Leden/<wbr>RemoveObject</code><br><code>Leden.<wbr>RemoveObject</code></td><td>Standaard: een (als verwijderd gemarkeerd) lid definitief verwijderen; jezelf verwijderen kan niet.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Leden/<wbr>RestoreObject</code><br><code>Leden.<wbr>RestoreObject</code></td><td>Standaard: een verwijderd lid herstellen.</td></tr>
+        <tr><td><code>privacyMask</code></td><td>publiek, geen endpoint</td><td>Schermt in het antwoord de velden af die de gebruiker niet mag zien (wachtwoord, inlognaam, medical, adres, enz.), afhankelijk van rol, privacy-instelling en of het om jezelf gaat.</td></tr>
+        <tr><td><code>GetVerjaardagen</code></td><td><code>GET /<wbr>Leden/<wbr>GetVerjaardagen</code><br><code>Leden.<wbr>GetVerjaardagen</code></td><td>De komende verjaardagen van clubleden. Een DDWV-er krijgt een lege lijst; met privacy aan zie je geen naam en leeftijd.</td></tr>
+        <tr><td><code>NieuwLidNummer</code></td><td><code>GET /<wbr>Leden/<wbr>nieuwLidNummer</code><br><code>Leden.<wbr>NieuwLidNummer</code></td><td>Stelt een nieuw, nog niet gebruikt lidnummer voor (jaar + volgnummer).</td></tr>
+        <tr><td><code>UploadAvatar</code></td><td><code>POST /<wbr>Leden/<wbr>UploadAvatar</code><br>geen <code>heeftToegang</code> (zie 12.5)</td><td>Slaat een profielfoto op voor een lid en geeft de URL terug.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Neemt bij toevoegen en wijzigen alleen de velden over die de gebruiker met zijn rol mag zetten (allowlist), bouwt de naam op, controleert en versleutelt het wachtwoord en zet datums goed.</td></tr>
+        <tr><td><code>heeftRol</code></td><td>privé</td><td>Bepaalt of het lid na deze wijziging een bepaalde rol heeft; gebruikt om te bepalen of de daginfo e-mail aan mag.</td></tr>
+        <tr><td><code>RollenBooleanEnCSV</code></td><td>privé</td><td>Verwerkt gewijzigde rollen en houdt <code>ROLLEN_ID</code> en de oude rol-booleans gelijk; controleert of de gebruiker die rollen mag wijzigen (tijdelijk, tot de booleans weg zijn).</td></tr>
+        <tr><td><code>magRolWijzigen</code></td><td>privé</td><td>Bepaalt wie welke rol mag toekennen of intrekken (bijv. instructeur: beheerder of CIMT).</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Eén lid ophalen mag voor jezelf, of als beheerder, instructeur, CIMT, beheerder DDWV of roostermaker.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Extra datacontrole voor <code>GetObjects</code>; leeg (de beperking staat in <code>GetObjects</code> zelf).</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Extra datacontrole voor <code>AddObject</code>; leeg (met TODO naar de PHP regel).</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Een ander lid wijzigen mag alleen een beheerder, beheerder DDWV, CIMT of roostermaker; jezelf mag altijd.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Extra datacontrole voor <code>DeleteObject</code>; leeg (met TODO naar de PHP regel).</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Extra datacontrole voor <code>RemoveObject</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Extra datacontrole voor <code>RestoreObject</code>; leeg (met TODO naar de PHP regel).</td></tr>
+        <tr><td><code>heeftDataToegangGetVerjaardagen</code></td><td>privé</td><td>Extra datacontrole voor <code>GetVerjaardagen</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangNieuwLidNummer</code></td><td>privé</td><td>Extra datacontrole voor <code>NieuwLidNummer</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangUploadAvatar</code></td><td>privé</td><td>Een avatar uploaden mag voor jezelf, of als beheerder of beheerder DDWV.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">12.4 Service</h2>
+    <p>
+        <code>src/modules/leden/leden.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. De service wordt
+        geëxporteerd en door andere modules gebruikt. Wijzigingen worden als event verstuurd voor audit en MQTT
+        (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén lid ophalen op ID; 404 als het niet bestaat.</td></tr>
+        <tr><td><code>GetObjectByInlognaam</code></td><td>Een actief lid ophalen op inlognaam, voor het lokale inloggen; 409 als de inlognaam dubbel voorkomt.</td></tr>
+        <tr><td><code>GetObjectByGmail</code></td><td>Een actief lid ophalen op Google gebruikersnaam, voor inloggen met Google; <code>null</code> als er geen is.</td></tr>
+        <tr><td><code>VervangWachtwoordHash</code></td><td>Vervangt na een geslaagde login een oude (PHP) wachtwoord hash door een bcrypt hash, zonder event en zonder de wijzigingsdatum aan te passen.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Leden ophalen met de standaard filters en de filters uit <code>GetObjectsRefLedenRequest</code>, inclusief omschrijvingen van de relaties.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een lid opslaan na controle op unieke <code>LIDNR</code>, <code>INLOGNAAM</code> en <code>GMAIL</code> en geldige rollen.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een lid wijzigen (ook gebruikt voor verwijderen en herstellen) met dezelfde controles; een DDWV-er zonder lidnummer krijgt automatisch een 90xxxx nummer.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een lid definitief verwijderen; kan alleen als het al als verwijderd gemarkeerd is.</td></tr>
+        <tr><td><code>GetVerjaardagen</code></td><td>De eerstvolgende verjaardagen van clubleden binnen 60 dagen, standaard maximaal 7.</td></tr>
+        <tr><td><code>NieuwLidNummer</code></td><td>Bepaalt het volgende vrije lidnummer (jaar + 2-cijferig volgnummer); 409 als het jaar vol is.</td></tr>
+        <tr><td><code>UploadAvatar</code></td><td>Controleert de afbeelding, slaat hem op in de avatar map (<code>AVATAR_DIR</code>) en zet de URL in <code>AVATAR</code> van het lid.</td></tr>
+        <tr><td><code>CronjobActorId</code></td><td>Bepaalt namens welk lid de schedulers hun wijzigingen in de audit vastleggen (<code>CRONJOB_ACTOR_ID</code> of een beheerder).</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>privé: maakt het antwoord van <code>GetObjects</code> met de omschrijvingen van lidtype, status, zusterclub en buddies, en <code>PAX</code> via <code>ProgressieService</code>.</td></tr>
+        <tr><td><code>checkUniek</code></td><td>privé: voorkomt dat <code>LIDNR</code>, <code>INLOGNAAM</code> of <code>GMAIL</code> dubbel voorkomt (409); lege waarden mogen wel.</td></tr>
+        <tr><td><code>controleerRollen</code></td><td>privé: alle ID's in <code>ROLLEN_ID</code> moeten bestaande rollen zijn (via <code>TypesService</code>); de rol Iedereen kan niet worden toegekend.</td></tr>
+        <tr><td><code>tijdstempelYmdHis</code></td><td>privé: maakt een tijdstempel (jjjjmmddhhmmss) voor een unieke bestandsnaam van de avatar.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">12.5 Bijzonderheden</h2>
+    <ul>
+        <li><code>normaliserenData</code> werkt met een allowlist: een veld dat niet genoemd is voor de rol van de
+            gebruiker wordt genegeerd. Zo kan een lid zichzelf geen rollen of een ander lidtype geven.</li>
+        <li>Rollen staan in deze overgangsperiode dubbel: in <code>ROLLEN_ID</code> en in de oude booleans.
+            <code>RollenBooleanEnCSV</code> houdt ze gelijk en kan weg zodra de booleans verwijderd zijn.</li>
+        <li>De route van <code>NieuwLidNummer</code> begint met een kleine letter (<code>/Leden/nieuwLidNummer</code>);
+            het recht heet <code>Leden.NieuwLidNummer</code>.</li>
+        <li><code>UploadAvatar</code> roept geen <code>heeftToegang</code> aan; alleen
+            <code>heeftDataToegangUploadAvatar</code> beperkt wie het mag. Het endpoint ontvangt
+            <code>multipart/form-data</code> (zoals Pegasus het stuurt) en geeft de URL als JSON string terug.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

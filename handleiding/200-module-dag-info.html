@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dag info</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>20. Dag info</h1>
+    <p>
+        De module <code>dag-info</code> legt per vliegdag de algemene gegevens vast: het vliegveld, de baan en de
+        startmethode (en eventueel een tweede veld, bijv. bij een kamp), het weer, het vliegbedrijf, incidenten, de
+        diensten, het verslag en bijzonderheden over het materieel. Per datum is er één actief record. De gegevens staan
+        in de tabel <code>oper_daginfo</code>. In Pegasus wordt de module gebruikt door het scherm Daginfo, de start
+        editor, de navigatie en het aanmeldscherm. De velden <code>DIENSTEN</code> zijn niet voor iedereen zichtbaar.
+    </p>
+
+    <h2 id="tabel">20.1 Tabel en DTO's</h2>
+    <p>
+        Tabel <code>oper_daginfo</code> (<code>@@map("oper_daginfo")</code>), Prisma model <code>OperDagInfo</code> in
+        <code>prisma/schema/OperDagInfo.prisma</code>. Het veld, de baan en de startmethode (<code>VELD_ID</code>,
+        <code>BAAN_ID</code>, <code>STARTMETHODE_ID</code> en de varianten met <code>2</code>) verwijzen naar
+        <code>ref_types</code>. Over de gegenereerde DTO's zie <a href="080-opbouw.html#prisma">8.1</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>OperDagInfoDto</code></td><td>Gegenereerd; het record zoals het in de tabel staat, antwoord van GetObject en SaveObject.</td></tr>
+        <tr><td><code>CreateOperDagInfoDto</code></td><td>Gegenereerd; body van <code>POST SaveObject</code>.</td></tr>
+        <tr><td><code>UpdateOperDagInfoDto</code></td><td>Gegenereerd; body van <code>PUT SaveObject</code>.</td></tr>
+        <tr><td><code>GetObjectOperDagInfoRequest</code></td><td>Query voor GetObject: een record opzoeken op <code>ID</code> of op <code>DATUM</code>.</td></tr>
+        <tr><td><code>GetObjectsOperDagInfoRequest</code></td><td>Query voor GetObjects; de standaard filters met datum (<code>DATUM</code>, <code>BEGIN_DATUM</code>, <code>EIND_DATUM</code>), zonder eigen velden.</td></tr>
+        <tr><td><code>GetObjectsOperDagInfoResponse</code></td><td>Een record uit GetObjects, aangevuld met code en omschrijving van veld, baan en startmethode (ook voor de tweede set).</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">20.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Daginfo</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Daginfo"><code>http://localhost:3000/docs#/Daginfo</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Daginfo</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">20.3 Controller</h2>
+    <p>
+        <code>src/modules/dag-info/dag-info.controller.ts</code>, route <code>/Daginfo</code>. Over
+        <code>heeftToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a>, over
+        <code>heeftDataToegang&lt;Endpoint&gt;()</code> zie <a href="060-autorisatie.html#heeftdatatoegang">6.6</a>; de
+        rechten staan in <code>ref_permissie</code> (<a href="060-autorisatie.html#permissies">6.4</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Daginfo/<wbr>GetObject</code><br><code>Daginfo.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>. Zoekt op <code>ID</code> of <code>DATUM</code>; <code>DIENSTEN</code> wordt afgeschermd voor wie het niet mag zien.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Daginfo/<wbr>GetObjects</code><br><code>Daginfo.<wbr>GetObjects</code></td><td>Standaard, zie 8.4. <code>DIENSTEN</code> wordt per record afgeschermd voor wie het niet mag zien.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Daginfo/<wbr>SaveObject</code><br><code>Daginfo.<wbr>AddObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Daginfo/<wbr>SaveObject</code><br><code>Daginfo.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Daginfo/<wbr>DeleteObject</code><br><code>Daginfo.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Daginfo/<wbr>RemoveObject</code><br><code>Daginfo.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Daginfo/<wbr>RestoreObject</code><br><code>Daginfo.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Gedeelde voorbereiding van AddObject en UpdateObject: verwijdert de velden die de client niet mag zetten en zet <code>DATUM</code> om naar een datum zonder tijd.</td></tr>
+        <tr><td><code>maskeerDienstenVoorGebruiker</code></td><td>privé</td><td>Maakt <code>DIENSTEN</code> leeg voor gebruikers die de diensten van die dag niet mogen zien (o.a. starttoren alleen vandaag, DDWV alleen op DDWV-dagen).</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Data-toegang voor GetObject; nu een lege placeholder.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Data-toegang voor GetObjects; nu een lege placeholder.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Data-toegang voor AddObject; nu een lege placeholder.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Data-toegang voor UpdateObject; nu een lege placeholder.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Data-toegang voor DeleteObject; nu een lege placeholder.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Data-toegang voor RemoveObject; nu een lege placeholder.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Data-toegang voor RestoreObject; nu een lege placeholder.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">20.4 Service</h2>
+    <p><code>src/modules/dag-info/dag-info.service.ts</code>, zie ook <a href="080-opbouw.html#service">8.5</a>.</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Haalt één record op, op <code>ID</code> of op <code>DATUM</code>; bij zoeken op datum tellen verwijderde records niet mee. Geeft 404 als er niets is.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Haalt een lijst op met de standaard filters en een datumbereik, inclusief veld, baan en startmethode.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Voegt een record toe, na controle dat er voor die datum nog geen actief record is, en stuurt het created event.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Wijzigt een record (ook verwijderen/terugzetten); bij een andere datum of terugzetten wordt de unieke datum opnieuw gecontroleerd. Stuurt het updated event.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Verwijdert een record definitief, alleen als het al als verwijderd gemarkeerd is, en stuurt het removed event.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de records om naar het antwoord formaat van GetObjects: datum zonder tijd en code/omschrijving van de gekoppelde types.</td></tr>
+        <tr><td><code>BestaandeDatum</code></td><td>Controleert dat een datum nog niet bij een ander actief record voorkomt; geeft anders 409.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">20.5 Bijzonderheden</h2>
+    <ul>
+        <li>De route is <code>/Daginfo</code> (kleine i), de module map heet <code>dag-info</code>.</li>
+        <li>Het afschermen van <code>DIENSTEN</code> gebeurt in de controller en vraagt via <code>RoosterService</code> en
+            <code>DienstenService</code> op of het een DDWV-dag is en of de gebruiker dienst heeft.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

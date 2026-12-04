@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Documenten</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>31. Documenten</h1>
+    <p>
+        De module Documenten beheert de lijst met documenten die van belang zijn voor de leden: links naar bestanden,
+        gegroepeerd en in een vaste volgorde, eventueel met lege regels en lijnen om de lijst op te maken. Een document
+        kan ook bij één lid horen (bijv. een kopie van het medical of brevet). De gegevens staan in de tabel
+        <code>documenten</code>; de groepen komen uit <code>ref_types</code>. Bij toevoegen of wijzigen kan een bestand
+        meegestuurd worden, dat Helios.js opslaat in de map <code>DOC_DIR</code> (zie
+        <a href="040-configuratie.html#helios">4.2</a>). Pegasus toont de documenten aan de leden.
+    </p>
+
+    <h2 id="tabel">31.1 Tabel en DTO's</h2>
+    <ul>
+        <li><strong>Tabel</strong> — <code>documenten</code> (<code>@@map</code>), model <code>HeliosDocument</code> in
+            <code>prisma/schema/Document.prisma</code>. Relaties: <code>DocumentGroep</code> (via
+            <code>GROEP_ID</code> naar <code>ref_types</code>) en <code>RefLid</code> (via <code>LID_ID</code>).</li>
+        <li><strong>Gegenereerde DTO's</strong> (<code>src/generated/nestjs-dto</code>, zie
+            <a href="080-opbouw.html#prisma">8.1</a>) — <code>HeliosDocumentDto</code> (antwoord van GetObject en
+            SaveObject), <code>CreateHeliosDocumentDto</code>, <code>UpdateHeliosDocumentDto</code>.</li>
+        <li><code>CreateHeliosDocumentRequest</code> en <code>UpdateHeliosDocumentRequest</code> — de gegenereerde
+            create/update DTO aangevuld met de upload velden <code>DOC_NAAM</code> (bestandsnaam),
+            <code>BASE64_DOC</code> (inhoud, base64) en <code>OVERSCHRIJVEN</code> (<code>false</code> = weigeren als
+            het bestand al bestaat). Deze velden zijn geen kolommen in de tabel; na het opslaan wordt <code>URL</code>
+            gevuld met de plek van het bestand.</li>
+        <li><code>GetObjectsHeliosDocumentenRequest</code> — zoekvelden van GetObjects: <code>LID_ID</code> (CSV lijst
+            van leden; zonder dit veld alleen documenten die niet bij een lid horen) en <code>GROEPEN</code> (CSV lijst
+            van groepen).</li>
+        <li><code>GetObjectsHeliosDocumentenResponse</code> — één record in het antwoord van GetObjects, aangevuld met
+            <code>GROEP</code>: de omschrijving van de groep.</li>
+    </ul>
+
+    <h2 id="swagger">31.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Documenten</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Documenten"><code>http://localhost:3000/docs#/Documenten</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Documenten</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">31.3 Controller</h2>
+    <p><code>src/modules/documenten/documenten.controller.ts</code> — de standaard endpoints. Alle rechten worden
+        gecontroleerd met <a href="060-autorisatie.html#heefttoegang">heeftToegang</a>; de
+        <a href="060-autorisatie.html#heeftdatatoegang">heeftDataToegang</a> methodes zijn nog leeg.</p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Documenten/<wbr>GetObject</code><br><code>Documenten.<wbr>GetObject</code></td><td>Standaard, zie 8.4. Haalt één document op.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Documenten/<wbr>GetObjects</code><br><code>Documenten.<wbr>GetObjects</code></td><td>Standaard, zie 8.4. Lijst van documenten, standaard gesorteerd op groep en volgorde.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Documenten/<wbr>SaveObject</code><br><code>Documenten.<wbr>AddObject</code></td><td>Standaard, zie 8.4. Voegt een document toe, eventueel met een meegestuurd bestand (413 boven 120 MB).</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Documenten/<wbr>SaveObject</code><br><code>Documenten.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4. Wijzigt een document, eventueel met een nieuw bestand.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Documenten/<wbr>DeleteObject</code><br><code>Documenten.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4. Markeert het document als verwijderd.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Documenten/<wbr>RemoveObject</code><br><code>Documenten.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4. Verwijdert een gemarkeerd document definitief (het bestand blijft staan).</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Documenten/<wbr>RestoreObject</code><br><code>Documenten.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4. Maakt het verwijderen ongedaan.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Gedeelde voorbereiding van toevoegen en wijzigen: haalt de velden weg die de client niet mag zetten, en de upload velden die geen kolom zijn.</td></tr>
+        <tr><td><code>bepaalUpload</code></td><td>privé</td><td>Haalt de upload velden uit het verzoek en bepaalt het publieke adres van de server, nodig voor de URL van het opgeslagen bestand. Geen bestand meegestuurd: geen upload.</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Plaats voor een extra controle op de data van GetObject; nu leeg.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Plaats voor een extra controle op de data van GetObjects; nu leeg.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Plaats voor een extra controle op de data van AddObject; nu leeg.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Plaats voor een extra controle op de data van UpdateObject; nu leeg.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Plaats voor een extra controle op de data van DeleteObject; nu leeg.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Plaats voor een extra controle op de data van RemoveObject; nu leeg.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Plaats voor een extra controle op de data van RestoreObject; nu leeg.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">31.4 Service</h2>
+    <p><code>src/modules/documenten/documenten.service.ts</code> — het werk met de tabel <code>documenten</code> en het
+        opslaan van bestanden (zie <a href="080-opbouw.html#service">8.5</a>).</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Haalt één document op; 404 als het niet bestaat.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Haalt een lijst documenten op, met filter op groepen en leden, sorteren en bladeren, inclusief de groep.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Slaat een nieuw document op, eventueel na het opslaan van het bestand, en meldt dit als database event. <code>TEKST</code> is verplicht, behalve bij een lege regel; een lege regel heeft nooit tekst of URL.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Wijzigt een document, eventueel met een nieuw bestand, en meldt dit als database event. Ook gebruikt voor markeren als verwijderd en herstellen.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Verwijdert een document definitief, alleen als het al als verwijderd gemarkeerd is (anders 405).</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de records voor het GetObjects antwoord om en voegt de omschrijving van de groep toe als <code>GROEP</code>.</td></tr>
+        <tr><td><code>opslaanDocument</code></td><td>Schrijft een meegestuurd bestand in <code>DOC_DIR</code> en geeft de publieke URL terug. Een document van een lid komt in een moeilijk te raden submap.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">31.5 Bijzonderheden</h2>
+    <ul>
+        <li>Het bestand wordt alleen opgeslagen als zowel <code>DOC_NAAM</code> als <code>BASE64_DOC</code> meegestuurd
+            zijn. Standaard wordt een bestaand bestand met dezelfde naam overschreven; met
+            <code>OVERSCHRIJVEN = false</code> geeft dat een 409.</li>
+        <li>Definitief verwijderen haalt alleen het record weg, niet het bestand in <code>DOC_DIR</code>.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

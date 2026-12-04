@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Progressie</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>23. Progressie</h1>
+    <p>
+        De module <code>progressie</code> legt vast welke competenties een lid behaald heeft in de opleiding, afgetekend
+        door een instructeur, met een score en eventueel een geldigheidsdatum. Een lid heeft per competentie één actief
+        record. De gegevens staan in de tabel <code>oper_progressie</code>; de competenties zelf komen uit
+        <code>ref_competenties</code> (module <code>competenties</code>) en de leerfasen uit <code>ref_types</code>.
+        In Pegasus wordt de module gebruikt door o.a. de progressie editor, de progressieboom, het dashboard, de start
+        editor, het reserverings- en aanmeldscherm en de onderdelen status, recency en PVB. De module
+        <code>leden</code> gebruikt <code>ProgressieService.HeeftCompetentie()</code> voor de PAX bevoegdheid.
+    </p>
+
+    <h2 id="tabel">23.1 Tabel en DTO's</h2>
+    <p>
+        Tabel <code>oper_progressie</code> (<code>@@map("oper_progressie")</code>), Prisma model
+        <code>OperProgressie</code> in <code>prisma/schema/OperProgressie.prisma</code>. <code>LID_ID</code> en
+        <code>INSTRUCTEUR_ID</code> verwijzen naar <code>ref_leden</code>, <code>COMPETENTIE_ID</code> naar
+        <code>ref_competenties</code>. Over de gegenereerde DTO's zie <a href="080-opbouw.html#prisma">8.1</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>OperProgressieDto</code></td><td>Gegenereerd; het record zoals het in de tabel staat.</td></tr>
+        <tr><td><code>CreateOperProgressieDto</code></td><td>Gegenereerd; body van <code>POST SaveObject</code>.</td></tr>
+        <tr><td><code>UpdateOperProgressieDto</code></td><td>Gegenereerd; body van <code>PUT SaveObject</code>.</td></tr>
+        <tr><td><code>GetObjectsOperProgressieRequest</code></td><td>Query voor GetObjects; de standaard filters plus <code>LID_ID</code>, <code>INSTRUCTEUR_ID</code> en <code>IN</code> (lijst competentie IDs).</td></tr>
+        <tr><td><code>GetObjectsOperProgressieResponse</code></td><td>Een record uit GetObjects, aangevuld met leerfase, omschrijving van de competentie, naam van het lid en van de instructeur.</td></tr>
+        <tr><td><code>ProgressieKaartResponse</code></td><td>Een competentie met (indien behaald) de progressie van het lid erop; gebruikt door ProgressieKaart en ProgressieBoom, met <code>children</code> voor de boom.</td></tr>
+        <tr><td><code>HeeftCompetentieRequest</code></td><td>Query voor HeeftCompetentie: de competentie en optioneel een lijst lid IDs.</td></tr>
+        <tr><td><code>HeeftCompetentieResponse</code></td><td>Antwoord van HeeftCompetentie: de lid IDs die de competentie hebben.</td></tr>
+        <tr><td><code>StartAantekeningenResponse</code></td><td>Staat in de controller; antwoord van StartAantekeningen met <code>lieren</code>, <code>slepen</code> en <code>zelfstart</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">23.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Progressie</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Progressie"><code>http://localhost:3000/docs#/Progressie</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Progressie</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">23.3 Controller</h2>
+    <p>
+        <code>src/modules/progressie/progressie.controller.ts</code>, route <code>/Progressie</code>. Over
+        <code>heeftToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a>, over
+        <code>heeftDataToegang&lt;Endpoint&gt;()</code> zie <a href="060-autorisatie.html#heeftdatatoegang">6.6</a>; de
+        rechten staan in <code>ref_permissie</code> (<a href="060-autorisatie.html#permissies">6.4</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Progressie/<wbr>GetObject</code><br><code>Progressie.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>. De data-toegang wordt pas na het ophalen gecontroleerd.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Progressie/<wbr>GetObjects</code><br><code>Progressie.<wbr>GetObjects</code></td><td>Standaard, zie 8.4. Zonder <code>LID_ID</code> wordt de eigen progressie opgehaald.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Progressie/<wbr>SaveObject</code><br><code>Progressie.<wbr>AddObject</code></td><td>Standaard, zie 8.4. <code>LID_ID</code> en <code>COMPETENTIE_ID</code> zijn verplicht, eigen progressie aftekenen mag niet (403); zonder instructeur is de ingelogde gebruiker de instructeur.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Progressie/<wbr>SaveObject</code><br><code>Progressie.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4. Eigen progressie wijzigen mag niet (403).</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Gedeelde voorbereiding van AddObject en UpdateObject: verwijdert <code>VERWIJDERD</code> en <code>LAATSTE_AANPASSING</code>.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Progressie/<wbr>DeleteObject</code><br><code>Progressie.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4. Eigen progressie verwijderen mag niet (403).</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Progressie/<wbr>RemoveObject</code><br><code>Progressie.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4. Eigen progressie verwijderen mag niet (403).</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Progressie/<wbr>RestoreObject</code><br><code>Progressie.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4. Eigen progressie terugzetten mag niet (403).</td></tr>
+        <tr><td><code>ProgressieKaart</code></td><td><code>GET /<wbr>Progressie/<wbr>ProgressieKaart</code><br><code>Progressie.<wbr>ProgressieKaart</code></td><td>Alle competenties per leerfase, met daarop de progressie van een lid (standaard de ingelogde gebruiker), als platte lijst.</td></tr>
+        <tr><td><code>ProgressieBoom</code></td><td><code>GET /<wbr>Progressie/<wbr>ProgressieBoom</code><br><code>Progressie.<wbr>ProgressieBoom</code></td><td>Dezelfde progressiekaart, maar als boom met per leerfase een bovenliggend knooppunt.</td></tr>
+        <tr><td><code>HeeftCompetentie</code></td><td><code>GET /<wbr>Progressie/<wbr>HeeftCompetentie</code><br><code>Progressie.<wbr>HeeftCompetentie</code></td><td>Geeft de lid IDs die een progressie record hebben voor een competentie.</td></tr>
+        <tr><td><code>StartAantekeningen</code></td><td><code>GET /<wbr>Progressie/<wbr>StartAantekeningen</code><br><code>Progressie.<wbr>StartAantekeningen</code></td><td>Geeft aan welke startmethodes (lieren, slepen, zelfstart) een lid mag uitvoeren, op basis van de bijbehorende competenties.</td></tr>
+        <tr><td><code>BouwProgressieKaart</code></td><td>privé</td><td>Stelt de platte progressiekaart van een lid samen; gebruikt door ProgressieKaart en ProgressieBoom.</td></tr>
+        <tr><td><code>isBeheerderInstructeurOfCIMT</code></td><td>privé</td><td>Geeft aan of de gebruiker beheerder, instructeur of CIMT is, en dus andermans progressie mag zien en schrijven.</td></tr>
+        <tr><td><code>controleerLidToegang</code></td><td>privé</td><td>De progressie van een lid mag alleen door het lid zelf of door beheerder, instructeur of CIMT bekeken worden; anders 401.</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Alleen het lid zelf of beheerder/instructeur/CIMT mag het record lezen.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>De eigen progressie mag altijd, die van een ander lid alleen voor beheerder/instructeur/CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Toevoegen alleen door beheerder, instructeur of CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Wijzigen alleen door beheerder, instructeur of CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Verwijderen alleen door beheerder, instructeur of CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Definitief verwijderen alleen door beheerder, instructeur of CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Terugzetten alleen door beheerder, instructeur of CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangProgressieKaart</code></td><td>privé</td><td>De eigen kaart mag altijd, die van een ander lid alleen voor beheerder/instructeur/CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangProgressieBoom</code></td><td>privé</td><td>De eigen boom mag altijd, die van een ander lid alleen voor beheerder/instructeur/CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangHeeftCompetentie</code></td><td>privé</td><td>Data-toegang voor HeeftCompetentie; nu een lege placeholder.</td></tr>
+        <tr><td><code>heeftDataToegangStartAantekeningen</code></td><td>privé</td><td>De eigen startaantekeningen mag altijd, die van een ander lid alleen voor beheerder/instructeur/CIMT.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">23.4 Service</h2>
+    <p><code>src/modules/progressie/progressie.service.ts</code>, zie ook <a href="080-opbouw.html#service">8.5</a>.</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Haalt één record op aan de hand van het <code>ID</code>; 404 als het niet bestaat.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Haalt een lijst op met de standaard filters, lid, instructeur en een lijst competenties.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Voegt een progressie record toe als het lid die competentie nog niet heeft (anders 409) en stuurt het created event.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Wijzigt een record (ook verwijderen/terugzetten), met dezelfde uniciteitscontrole, en stuurt het updated event.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Verwijdert een record definitief, alleen als het al als verwijderd gemarkeerd is, en stuurt het removed event.</td></tr>
+        <tr><td><code>HeeftCompetentie</code></td><td>Geeft de lid IDs die een actief progressie record voor een competentie hebben; ook bedoeld voor andere modules, zoals <code>LedenService</code>.</td></tr>
+        <tr><td><code>uniekeProgressie</code></td><td>Controleert dat een lid per competentie maar één actief record heeft; geeft anders 409.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de records om naar het antwoord formaat van GetObjects: datum zonder tijd, leerfase, competentie, lid en instructeur.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">23.5 Bijzonderheden</h2>
+    <ul>
+        <li>De competentie IDs voor lieren, slepen en zelfstart (272, 273, 274) staan als constanten in de controller.</li>
+        <li><code>ProgressieModule</code> en <code>LedenModule</code> gebruiken elkaar; daarom staat er aan beide kanten
+            een <code>forwardRef()</code>.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

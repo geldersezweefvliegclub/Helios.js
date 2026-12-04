@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Opzetten ontwikkelomgeving</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>3. Opzetten ontwikkelomgeving</h1>
+    <p>
+        Dit hoofdstuk gaat uit van een computer zonder ontwikkeltools. Na de stappen staan de tools op je computer en
+        heb je de code van Helios.js en Pegasus en draaien de database, phpMyAdmin en de MQTT broker in Docker. Hoofdstuk
+        4 legt uit wat je moet configureren, hoofdstuk 5 hoe je Helios.js en Pegasus lokaal start.
+    </p>
+
+    <h2 id="nodig">3.1 Wat heb je nodig</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead>
+            <tr><th>Tool</th><th>Waarvoor</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><strong>Git</strong></td><td>De code ophalen van GitHub en wijzigingen bijhouden.</td></tr>
+            <tr><td><strong>Node.js 24</strong></td><td>Helios.js en Pegasus draaien op Node.js. Gebruik versie <strong>24</strong>, dezelfde als de builds op GitHub en de Docker images. Met npm, dat bij Node.js zit, worden de bibliotheken geïnstalleerd.</td></tr>
+            <tr><td><strong>Docker Desktop</strong></td><td>De database (MariaDB) lokaal draaien, zonder die zelf te installeren.</td></tr>
+            <tr><td><strong>phpMyAdmin</strong></td><td>De inhoud van de database bekijken en aanpassen in de browser. Hoef je niet te installeren: draait net als de database in Docker (zie 3.6).</td></tr>
+            <tr><td><strong>WebStorm</strong> of <strong>Visual Studio Code</strong></td><td>De editor om de code in te schrijven. Kies er één: WebStorm (JetBrains) heeft meer ingebouwd, Visual Studio Code (Microsoft) is lichter en volledig gratis. WebStorm is gratis voor niet-commercieel gebruik.</td></tr>
+            <tr><td><strong>Postman</strong></td><td>De REST API van Helios.js testen zonder Pegasus: aanroepen samenstellen, versturen, bewaren en herhalen. Postman leest de API in vanuit Swagger (<code>/swagger.yaml</code>) en kan inloggen met Basic authentication of een bearer token. Zie <a href="080-opbouw.html#rest">8.7</a>. Gratis voor eigen gebruik; Swagger (<code>/docs</code>) is een alternatief zonder installatie.</td></tr>
+            <tr><td><strong>Google Chrome</strong></td><td>Pegasus testen, en nodig voor de automatische tests van Pegasus.</td></tr>
+            <tr><td><strong>GitHub account</strong></td><td>Om wijzigingen voor te stellen (pull request). Alleen code ophalen kan ook zonder.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="macos">3.2 Tools installeren op een MacBook (macOS)</h2>
+    <p>Op macOS installeer je alles met <a href="https://brew.sh">Homebrew</a>, een programma om software te installeren vanuit de Terminal.</p>
+    <ol class="stappen">
+        <li><strong>Terminal openen</strong> — <kbd>⌘</kbd> + <kbd>spatie</kbd>, typ <em>Terminal</em>, <kbd>Enter</kbd>.</li>
+        <li><strong>Homebrew installeren</strong> — plak de opdracht van <a href="https://brew.sh">brew.sh</a> in de Terminal:
+            <pre><code>/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"</code></pre>
+            Homebrew installeert daarbij ook de <em>Command Line Tools</em> van Apple (waaronder Git). Voer aan het einde
+            de twee regels uit die Homebrew toont onder <em>Next steps</em>, zodat <code>brew</code> gevonden wordt.</li>
+        <li><strong>Git en Node.js 24</strong>:
+            <pre><code>brew install git node@24
+echo 'export PATH="$(brew --prefix node@24)/bin:$PATH"' >> ~/.zshrc
+source ~/.zshrc</code></pre>
+            <code>node@24</code> zet Homebrew niet automatisch in het pad; de tweede regel doet dat.</li>
+        <li><strong>Docker Desktop, editor, Chrome en Postman</strong> (kies WebStorm, Visual Studio Code of beide):
+            <pre><code>brew install --cask docker-desktop google-chrome postman
+brew install --cask webstorm
+brew install --cask visual-studio-code</code></pre>
+            Start daarna <strong>Docker Desktop</strong> één keer vanuit Programma's en accepteer de voorwaarden.</li>
+        <li><strong>Controleren</strong>:
+            <pre><code>git --version
+node --version      # moet v24.x.x zijn
+npm --version
+docker --version</code></pre></li>
+    </ol>
+
+    <h2 id="windows">3.3 Tools installeren op Windows</h2>
+    <p>
+        Op Windows 10 en 11 installeer je de meeste tools met <a href="https://learn.microsoft.com/en-us/windows/package-manager/winget/">winget</a>,
+        dat standaard in Windows zit. Gebruik <strong>PowerShell</strong> (Start &rarr; typ <em>PowerShell</em>).
+    </p>
+    <ol class="stappen">
+        <li><strong>WSL 2</strong> (nodig voor Docker Desktop) — open PowerShell als administrator (rechtsklik &rarr;
+            <em>Als administrator uitvoeren</em>) en start daarna de computer opnieuw op:
+            <pre><code>wsl --install</code></pre>
+            Zie <a href="https://learn.microsoft.com/en-us/windows/wsl/install">WSL installeren</a>.</li>
+        <li><strong>Git, Docker Desktop, editor, Chrome en Postman</strong> (kies WebStorm, Visual Studio Code of beide):
+            <pre><code>winget install --id Git.Git -e
+winget install --id Docker.DockerDesktop -e
+winget install --id Google.Chrome -e
+winget install --id Postman.Postman -e
+winget install --id JetBrains.WebStorm -e
+winget install --id Microsoft.VisualStudioCode -e</code></pre>
+            Start daarna <strong>Docker Desktop</strong> één keer en accepteer de voorwaarden.</li>
+        <li><strong>Node.js 24</strong> — download op <a href="https://nodejs.org/en/download">nodejs.org/en/download</a>
+            de <strong>Windows Installer (.msi)</strong> van versie <strong>24</strong> (kies versie 24 in de lijst,
+            niet automatisch de nieuwste) en installeer met de standaard opties.</li>
+        <li><strong>Scripts toestaan</strong> — PowerShell blokkeert standaard scripts zoals <code>npm</code>. Eenmalig:
+            <pre><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></pre></li>
+        <li><strong>Regeleinden</strong> — de code gebruikt Linux/macOS regeleinden. Laat Git dat regelen:
+            <pre><code>git config --global core.autocrlf true</code></pre></li>
+        <li><strong>Controleren</strong> — open een <em>nieuw</em> PowerShell venster (zodat de nieuwe programma's
+            gevonden worden):
+            <pre><code>git --version
+node --version      # moet v24.x.x zijn
+npm --version
+docker --version</code></pre></li>
+    </ol>
+
+    <h2 id="git">3.4 Git en GitHub instellen</h2>
+    <ol class="stappen">
+        <li><strong>Naam en e-mail</strong> — Git zet deze bij iedere wijziging die je vastlegt (commit):
+            <pre><code>git config --global user.name "Voornaam Achternaam"
+git config --global user.email "jouw@email.nl"</code></pre></li>
+        <li><strong>GitHub account</strong> — maak een account op <a href="https://github.com">github.com</a>. Vraag
+            een beheerder om toegang tot de organisatie
+            <a href="https://github.com/geldersezweefvliegclub">geldersezweefvliegclub</a> als je rechtstreeks wilt
+            bijdragen; anders werk je met een <em>fork</em> (eigen kopie) en een pull request.</li>
+        <li><strong>Inloggen vanaf je computer</strong> — de eerste keer dat je iets naar GitHub stuurt, opent Git
+            een browservenster om in te loggen. Wie liever SSH gebruikt: zie
+            <a href="https://docs.github.com/en/authentication/connecting-to-github-with-ssh">verbinden met SSH</a>.
+            Meer uitleg: <a href="https://docs.github.com/en/get-started/getting-started-with-git/set-up-git">Git instellen</a>.</li>
+    </ol>
+
+    <h2 id="ophalen">3.5 De code ophalen</h2>
+    <p>Maak een map voor de projecten en haal Helios.js en Pegasus op (in de Terminal of PowerShell):</p>
+    <pre><code>mkdir Helios
+cd Helios
+git clone https://github.com/geldersezweefvliegclub/Helios.js.git
+git clone https://github.com/geldersezweefvliegclub/Pegasus.git</code></pre>
+    <p>Je hebt nu twee mappen, <code>Helios.js</code> en <code>Pegasus</code>. Open ze in je editor:</p>
+    <ul>
+        <li><strong>WebStorm</strong>: <em>File &rarr; Open</em> en kies de map. Open Helios.js en Pegasus elk in een
+            eigen venster.</li>
+        <li><strong>Visual Studio Code</strong>: <em>File &rarr; Open Folder</em> en kies de map, of vanuit de map
+            <code>code .</code></li>
+    </ul>
+    <p>De koppelingen (Flarm.js, helios-sync, ...) haal je op dezelfde manier op als je eraan wilt werken.</p>
+
+    <h2 id="docker">3.6 Docker containers starten</h2>
+    <p>
+        De database, phpMyAdmin, de MQTT broker en Seq draaien in Docker. De <code>docker-compose.yml</code> in de map
+        <code>Helios.js</code> start ze allemaal. Docker Desktop moet draaien. In de map <code>Helios.js</code>:
+    </p>
+    <pre><code>docker compose up -d</code></pre>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Container</th><th>Waarvoor</th><th>Adres</th></tr></thead>
+            <tbody>
+            <tr><td><code>helios-database</code></td><td>MariaDB, de database. Gebruiker <code>root</code>, wachtwoord <code>rootroot</code>, database <code>helios</code>.</td><td><code>localhost:3306</code></td></tr>
+            <tr><td><code>helios-phpmyadmin</code></td><td>phpMyAdmin: tabellen en gegevens bekijken, zoeken, aanpassen en SQL uitvoeren. Logt automatisch in als <code>root</code>.</td><td><a href="http://localhost:8090">http://localhost:8090</a></td></tr>
+            <tr><td><code>helios-mqtt</code></td><td>Mosquitto, de MQTT broker. Zonder wachtwoord, alleen voor ontwikkeling (configuratie in <code>docker/mosquitto/mosquitto.conf</code>).</td><td><code>localhost:1883</code></td></tr>
+            <tr><td><code>helios-logging</code></td><td>Seq, de logging van Helios.js bekijken en doorzoeken, zonder inloggen. Optioneel: zonder Seq staat de logging in de console (zie <a href="040-configuratie.html#logging">4.5</a>).</td><td><a href="http://localhost:5341">http://localhost:5341</a></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li>Stoppen: <code>docker compose stop</code>. De gegevens in de database blijven bewaard.</li>
+        <li>Opnieuw starten, bijvoorbeeld na het herstarten van de computer: <code>docker compose up -d</code>.</li>
+        <li>Geeft <code>docker compose up</code> de melding <code>port is already allocated</code>, dan gebruikt een ander
+            programma poort 3306, 8090, 1883 of 5341 al. Stop dat programma, of verander links van de dubbele punt de
+            poort in <code>docker-compose.yml</code> (bijv. <code>"8091:80"</code>).</li>
+        <li>Meer over phpMyAdmin: <a href="https://docs.phpmyadmin.net/">documentatie</a>.</li>
+    </ul>
+
+    <h2 id="werken">3.7 Wijzigingen maken en delen</h2>
+    <ol class="stappen">
+        <li><strong>Bijwerken</strong> voor je begint: <code>git pull</code>.</li>
+        <li><strong>Eigen branch</strong> voor iedere wijziging: <code>git switch -c mijn-wijziging</code>.</li>
+        <li><strong>Vastleggen en versturen</strong>:
+            <pre><code>git add .
+git commit -m "Korte omschrijving van de wijziging"
+git push -u origin mijn-wijziging</code></pre></li>
+        <li><strong>Pull request</strong> — GitHub toont een link om een pull request te maken. GitHub Actions bouwt
+            en test de wijziging automatisch (zie 2.3). Na goedkeuring wordt de wijziging samengevoegd in
+            <code>main</code> en gepubliceerd.</li>
+    </ol>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

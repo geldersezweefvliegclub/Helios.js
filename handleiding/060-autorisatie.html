@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Autorisatie</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>6. Autorisatie</h1>
+    <p>
+        Dit hoofdstuk legt uit hoe Helios.js bepaalt <em>wie</em> iemand is (inloggen) en <em>wat</em> hij mag
+        (autorisatie). Alle controles gebeuren in Helios.js; Pegasus verbergt alleen wat iemand toch niet mag.
+    </p>
+
+    <h2 id="overzicht">6.1 Overzicht</h2>
+    <p>Ieder verzoek aan Helios.js passeert dezelfde controles, in deze volgorde:</p>
+    <div class="stroom">
+        <span>1. Wie ben je?<br><small>token of inlognaam + wachtwoord</small></span><b>&rarr;</b>
+        <span>2. Mag je deze functie gebruiken?<br><small><code>heeftToegang</code> + permissietabel</small></span><b>&rarr;</b>
+        <span>3. Mag je deze gegevens?<br><small><code>heeftDataToegang</code></small></span><b>&rarr;</b>
+        <span>4. Welke velden?<br><small>wijzigen en privacy</small></span>
+    </div>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Stap</th><th>Vraag</th><th>Waar</th><th>Mislukt</th></tr></thead>
+            <tbody>
+            <tr><td>1. Authenticatie</td><td>Wie is de gebruiker?</td><td>guards en strategies in <code>src/modules/login</code></td><td>401</td></tr>
+            <tr><td>2. Toegang tot de functie</td><td>Mag deze rol dit endpoint gebruiken?</td><td><code>PermissieService.heeftToegang()</code> met de tabel <code>ref_permissie</code></td><td>401 "Geen toegang tot …"</td></tr>
+            <tr><td>3. Toegang tot de gegevens</td><td>Mag deze gebruiker <em>deze</em> gegevens zien of wijzigen?</td><td><code>heeftDataToegang&lt;Endpoint&gt;()</code> in de controller</td><td>401</td></tr>
+            <tr><td>4. Velden</td><td>Welke velden mag hij wijzigen, welke mag hij zien?</td><td><code>normaliserenData()</code> en bijv. <code>privacyMask()</code> in de controller</td><td>veld wordt genegeerd of afgeschermd</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        De stappen worden één voor één doorlopen, en een stap die mislukt <strong>stopt het verzoek direct</strong>.
+        Ontbreekt de permissie, dan gooit <code>heeftToegang</code> een fout (401) en houdt de verwerking daar op:
+        <code>heeftDataToegang</code> wordt dan <strong>nooit meer aangeroepen</strong>, en de service en de database
+        worden niet bereikt. Daardoor hoeft <code>heeftDataToegang</code> niet opnieuw te controleren of de rol het
+        endpoint mag gebruiken: als die functie draait, is dat al vastgesteld. Hij beperkt alleen verder welke gegevens
+        mogen, nooit ruimer.
+    </p>
+
+    <h2 id="inloggen">6.2 Inloggen: Google en lokaal</h2>
+    <p>Er zijn twee manieren om in te loggen. Welke iemand moet gebruiken, hangt af van het lidtype:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th></th><th>Google</th><th>Lokaal</th></tr></thead>
+            <tbody>
+            <tr><td>Voor wie</td><td>Clubleden met een Google account van de club: lidtype Student, Erelid, Lid, Jeugdlid, Private owner, Veteraan, met een ingevuld GMail veld</td><td>Donateurs, DDWV'ers, cursisten, systeem accounts en koppelingen</td></tr>
+            <tr><td>Hoe</td><td>Pegasus stuurt naar <code>/Login/Google</code>, de gebruiker logt in bij Google (met tweede factor), Google stuurt terug naar <code>/Login/Google/callback</code></td><td><code>Login/Login</code> met inlognaam en wachtwoord, of Basic authentication bij ieder verzoek (koppelingen)</td></tr>
+            <tr><td>Controle</td><td>Geverifieerd e-mailadres van het club domein (<code>GOOGLE_DOMAIN</code>), actief lid met dat GMail adres en een Google lidtype</td><td>Wachtwoord (bcrypt), blokkade na 5 mislukte pogingen (15 minuten, per IP adres + inlognaam)</td></tr>
+            <tr><td>Tweede factor</td><td>Via Google, af te dwingen in de Google Admin console</td><td>Geen; daarom strengere regels voor beheerrollen (zie onder)</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Na het inloggen werken beide hetzelfde:</p>
+    <ul>
+        <li>Helios.js geeft een <strong>access token</strong> (1 uur) en een <strong>refresh token</strong> (30 dagen, in een
+            httpOnly cookie). Ieder verzoek stuurt het access token mee (<code>Authorization: Bearer …</code>); is het
+            verlopen, dan haalt Pegasus met de cookie een nieuw op via <code>Login/refresh</code>.</li>
+        <li>In het token staat <em>hoe</em> iemand ingelogd is (<code>google</code> of <code>lokaal</code>). Een clublid
+            met een Google account wordt geweigerd als zijn token van een lokale login komt.</li>
+        <li>Een clublid met een Google account kan niet lokaal inloggen (403 "Clubleden loggen in met Google").</li>
+        <li>Is <code>GOOGLE_CLIENT_ID</code> leeg, dan staat Google uit en logt iedereen lokaal in, handig voor testen
+            (zie <a href="040-configuratie.html#helios">4.2</a>).</li>
+    </ul>
+    <h3>Extra regels voor lokale accounts met een beheerrol</h3>
+    <p>Als <strong>beheerrol</strong> gelden Beheerder, Beheerder DDWV, CIMT en Instructeur (<code>PermissieService.heeftBeheerRol()</code>).</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Account</th><th>Minimale wachtwoordlengte</th><th>Sessie (refresh token)</th></tr></thead>
+            <tbody>
+            <tr><td>Standaard</td><td>5</td><td>30 dagen</td></tr>
+            <tr><td>Lokaal account met beheerrol</td><td>12</td><td>1 dag</td></tr>
+            <tr><td>Rol Systeem koppeling</td><td>32</td><td>30 dagen</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="rollen">6.3 Rollen</h2>
+    <p>Wat iemand mag, hangt af van zijn <strong>rollen</strong>. Voor de controle (6.5) heeft een gebruiker:</p>
+    <ul>
+        <li>de rollen uit <code>ROLLEN_ID</code> (komma gescheiden ID's van types uit groep 27 <em>Rollen</em>), zoals
+            Beheerder (2700), CIMT (2701), Instructeur (2702), Rooster (2710), Systeem koppeling (2714);</li>
+        <li>zijn <strong>lidtype</strong> (types uit groep 6 <em>Lidmaatschap</em>, bijv. Lid 602, DDWV vlieger 625):
+            een recht kan ook aan een lidtype gegeven worden;</li>
+        <li>altijd de rol <strong>Iedereen</strong> (2750): wat Iedereen mag, mag iedere ingelogde gebruiker.</li>
+    </ul>
+    <div class="let-op">
+        <strong>Overgangssituatie:</strong> de rollen stonden vroeger als losse ja/nee velden in <code>ref_leden</code>
+        (<code>BEHEERDER</code>, <code>CIMT</code>, <code>INSTRUCTEUR</code>, ...). Die tellen nog mee, en bij het opslaan
+        van een lid houdt Helios.js <code>ROLLEN_ID</code> en de velden gelijk (<code>RolKolom</code> in
+        <code>src/core/enums/Rol.ts</code>). Zodra de velden verdwijnen is <code>ROLLEN_ID</code> de enige bron.
+    </div>
+    <p>
+        De <strong>beheerder</strong> heeft altijd toegang tot iedere functie. Wie welke rol mag toekennen, staat in
+        <code>magRolWijzigen()</code> in <code>leden.controller.ts</code>: de beheerder alles, CIMT de rol Instructeur,
+        Rooster de rollen voor de diensten (lierist, startleider, ...), Beheerder DDWV de rol DDWV-Crew.
+    </p>
+
+    <h2 id="permissies">6.4 De permissietabel (ref_permissie)</h2>
+    <p>
+        In de tabel <code>ref_permissie</code> staat welke rol (of welk lidtype) welke <strong>functie</strong> van
+        Helios.js mag gebruiken. Iedere regel is een combinatie van <code>ROL_ID</code> en <code>ENDPOINT</code>.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>ENDPOINT</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>Leden.UpdateObject</code></td><td>Eén functie: <code>&lt;controller&gt;.&lt;methode&gt;</code>, zoals in de URL <code>/Leden/SaveObject</code> &rarr; methode <code>UpdateObject</code>.</td></tr>
+            <tr><td><code>Leden.*</code></td><td>Alle functies van de module.</td></tr>
+            <tr><td><code>Diensten.AddObject.AndersLid</code></td><td>Een <em>extra functie</em>: geen eigen URL, maar een recht dat binnen een functie gecontroleerd wordt (hier: een dienst toewijzen aan een ander lid).</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li>Alle geldige waarden geeft <code>Permissie/GetEndpoints</code>. Helios.js zoekt ze zelf op bij het opstarten
+            (alle controller methodes met een route, plus de extra functies in <code>EXTRA_FUNCTIES</code>). Een
+            onbekend endpoint of een rol die geen rol of lidtype is, wordt geweigerd (400).</li>
+        <li>Beheren gaat in Pegasus onder <strong>Beheer &rarr; Toegangsrechten</strong> (alleen de beheerder): per rol
+            aanvinken welke functies, of per module "alle functies". Wat Iedereen mag, staat bij iedere rol aangevinkt
+            en grijs.</li>
+        <li>Helios.js houdt de rechten in het geheugen en laadt ze na iedere wijziging opnieuw: een wijziging werkt
+            direct, zonder herstart.</li>
+        <li>Een rol + endpoint kan maar één keer voorkomen, ook als het eerdere record verwijderd is. Opnieuw toekennen
+            = het oude record herstellen (het scherm Toegangsrechten doet dat automatisch).</li>
+        <li>Een nieuw recht in de code (bijv. voor een nieuw endpoint) leg je vast in een migratie, met
+            <code>INSERT IGNORE INTO ref_permissie (ROL_ID, ENDPOINT, VERWIJDERD, LAATSTE_AANPASSING) VALUES (2750, 'Module.Methode', 0, NOW(3));</code></li>
+    </ul>
+
+    <h2 id="heefttoegang">6.5 heeftToegang</h2>
+    <p>
+        Iedere controller methode begint met <code>heeftToegang</code>: mag de gebruiker deze functie gebruiken?
+    </p>
+    <pre><code>@HeliosUpdateObject(UpdateRefVliegtuigDto, RefVliegtuigDto)
+async UpdateObject(@CurrentUser() currentUser: RefLid, @Query('ID') id: number, @Body() data: UpdateRefVliegtuigDto)
+{
+   this.permissieService.heeftToegang(currentUser, 'Vliegtuigen.UpdateObject');   // 1. de functie
+   await this.heeftDataToegangUpdateObject(currentUser, id, data);                // 2. de gegevens
+   ...
+}</code></pre>
+    <p><code>PermissieService.heeftToegang(gebruiker, functie)</code> doet:</p>
+    <ol class="stappen">
+        <li>Is de gebruiker beheerder? Dan mag het altijd.</li>
+        <li>Verzamel de rollen van de gebruiker: <code>ROLLEN_ID</code>, de oude rol velden, zijn lidtype en Iedereen.</li>
+        <li>Zoek in de permissies de rollen bij <code>functie</code> (bijv. <code>Vliegtuigen.UpdateObject</code>) en
+            bij de module (<code>Vliegtuigen.*</code>).</li>
+        <li>Heeft de gebruiker een van die rollen, dan mag het. Anders: <strong>401 "Geen toegang tot Vliegtuigen.UpdateObject"</strong>.</li>
+    </ol>
+    <p>
+        <code>heeftToegang</code> kijkt alleen naar de functie, niet naar de gegevens: wie
+        <code>Vliegtuigen.UpdateObject</code> mag, mag in principe ieder vliegtuig wijzigen. Beperkingen op de gegevens
+        zelf horen in <code>heeftDataToegang</code>.
+    </p>
+
+    <h2 id="heeftdatatoegang">6.6 heeftDataToegang</h2>
+    <p>
+        Sommige regels hangen af van de gegevens: van <em>welk</em> record het gaat, of wat erin staat. Die staan niet in
+        de permissietabel, maar in de code. Iedere controller methode heeft daarvoor een eigen private methode
+        <code>heeftDataToegang&lt;Endpoint&gt;()</code>, die direct na <code>heeftToegang</code> wordt aangeroepen en bij
+        geen toegang een <strong>401</strong> geeft.
+    </p>
+    <pre><code>// een clubkist mag alleen door de beheerder aangepast worden
+private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data: UpdateRefVliegtuigDto): Promise&lt;void&gt;
+{
+   if (this.permissieService.isBeheerder(currentUser))
+      return;
+
+   const vliegtuig = await this.vliegtuigenService.GetObject(id);
+   if (vliegtuig.CLUBKIST || data.CLUBKIST === true)
+      throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
+}</code></pre>
+    <p>Voorbeelden van zulke regels:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Functie</th><th>Regel</th></tr></thead>
+            <tbody>
+            <tr><td><code>Vliegtuigen.UpdateObject</code></td><td>Een clubvliegtuig mag alleen de beheerder wijzigen, een privévliegtuig iedereen met toegang.</td></tr>
+            <tr><td><code>Leden.UpdateObject</code></td><td>Een ander lid wijzigen mag alleen de beheerder, beheerder DDWV, CIMT of roostermaker; jezelf altijd.</td></tr>
+            <tr><td><code>Diensten.AddObject</code></td><td>Een dienst voor een ander lid alleen voor beheerder DDWV, rooster, of wie het recht <code>Diensten.AddObject.AndersLid</code> heeft.</td></tr>
+            <tr><td><code>Permissie.AddObject</code></td><td>Alleen de beheerder.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Afspraken in de code:</p>
+    <ul>
+        <li>Iedere methode heeft een eigen <code>heeftDataToegang&lt;Endpoint&gt;()</code>, ook als er (nog) geen regel is: dan
+            is die leeg. Zo is altijd duidelijk waar een regel hoort.</li>
+        <li>Controles op rollen en rechten staan in de <strong>controller</strong>, nooit in de service. De service doet
+            alleen het werk met de database.</li>
+        <li>Iedere statuscode die een controller kan geven, staat ook in de API beschrijving (<code>@ApiResponse</code>).</li>
+    </ul>
+
+    <h2 id="velden">6.7 Velden en privacy</h2>
+    <p>Ook binnen een record kan het verschillen wat iemand mag:</p>
+    <ul>
+        <li><strong>Wijzigen</strong> — <code>normaliserenData()</code> in de controller neemt alleen de velden over die
+            de gebruiker mag wijzigen. Andere velden worden stil genegeerd, zonder foutmelding. Bijvoorbeeld bij een lid:
+            persoonsgegevens en wachtwoord door het lid zelf, de beheerder en de beheerder DDWV; lidnummer, lidmaatschap
+            en inlognaam door beheerder en beheerder DDWV; GMail en de meeste rollen alleen door de beheerder.</li>
+        <li><strong>Zien</strong> — een lid kan zijn gegevens afschermen (<code>PRIVACY</code>). <code>privacyMask()</code>
+            vervangt dan adres, telefoon, geboortedatum, foto e.d. Beheerders, instructeurs, CIMT en de starttoren zien
+            altijd alles.</li>
+        <li><strong>Altijd door de server gezet</strong> — velden zoals <code>ID</code>, <code>VERWIJDERD</code>,
+            <code>LAATSTE_AANPASSING</code> en "ingevoerd door" worden nooit uit het verzoek overgenomen.</li>
+    </ul>
+
+    <h2 id="pegasus">6.8 Pegasus</h2>
+    <p>
+        Pegasus verbergt wat iemand toch niet mag, zodat de gebruiker geen knoppen ziet die een foutmelding geven. Dat is
+        alleen gemak: <strong>de beveiliging zit in Helios.js</strong>. Wie Pegasus omzeilt, krijgt van Helios.js
+        dezelfde 401.
+    </p>
+    <ul>
+        <li><strong>Schermen</strong> — <code>schermRechten</code> in <code>src/app/services/shared/rol.guard.ts</code>:
+            per scherm welke rollen het mogen openen. Het menu en de router gebruiken dezelfde lijst.</li>
+        <li><strong>Velden</strong> — in de editors bepalen <code>isDisabled()</code> en <code>isVisible()</code> per veld
+            of het te wijzigen of zichtbaar is (bijv. in het profiel).</li>
+        <li>De rollen van de ingelogde gebruiker komen uit <code>Login/GetUserInfo</code>.</li>
+    </ul>
+    <div class="let-op">
+        Wijzig je een recht in Helios.js, controleer dan of Pegasus hetzelfde toont. Laat Pegasus iets zien wat Helios.js
+        weigert, dan krijgt de gebruiker pas bij het opslaan een foutmelding.
+    </div>
+
+    <h2 id="nieuw">6.9 Een nieuw endpoint beveiligen</h2>
+    <ol class="stappen">
+        <li>Begin de controller methode met <code>this.permissieService.heeftToegang(currentUser, '&lt;Module&gt;.&lt;Methode&gt;')</code>.</li>
+        <li>Roep direct daarna <code>this.heeftDataToegang&lt;Methode&gt;(currentUser, ...)</code> aan, en maak die private
+            methode, leeg als er geen regel op de gegevens is.</li>
+        <li>Neem alleen de velden over die de gebruiker mag wijzigen (<code>normaliserenData()</code>).</li>
+        <li>Zet iedere mogelijke statuscode in een <code>@ApiResponse</code>.</li>
+        <li>Ken het recht toe: in een migratie (zie 6.4) als het voor iedereen moet werken, of via het scherm
+            Toegangsrechten.</li>
+        <li>Laat Pegasus de knoppen en velden alleen tonen aan wie het mag (6.8).</li>
+    </ol>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

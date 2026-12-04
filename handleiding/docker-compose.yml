@@ -1,0 +1,161 @@
+# Voorbeeld docker-compose voor Helios: database, MQTT broker, Helios.js, Pegasus, Seq en Nginx Proxy Manager.
+# Zie handleiding/beginnen.html voor uitleg.
+#
+# Benodigd naast dit bestand:
+#   .env                     waarden voor dit bestand (wachtwoorden database, zie onderaan)
+#   helios.env               instellingen van Helios.js, gebaseerd op .env-template van Helios.js
+#   pegasus/www/             de gebouwde Pegasus (inhoud van dist/pegasus/browser na "npm run build")
+#   pegasus/www/assets/pegasus.config.json   met "url": "https://<api domein>/"
+#   pegasus/nginx.conf       nginx configuratie van Pegasus (nginx/conf.d/default.conf uit de Pegasus repository)
+#   mosquitto/mosquitto.conf configuratie van de MQTT broker
+#
+# Starten:  docker compose up -d
+# Bijwerken naar een nieuwe versie:  docker compose pull && docker compose up -d
+
+services:
+
+  # ---------- database ----------
+  mariadb:
+    image: mariadb:11
+    container_name: helios-mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: helios
+      MARIADB_USER: helios
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      TZ: Europe/Amsterdam
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -u root -p$$MARIADB_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  # ---------- MQTT broker: Helios.js meldt hier iedere wijziging (topic gezc/helios) ----------
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: helios-mosquitto
+    restart: unless-stopped
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+    networks:
+      - backend
+
+  # ---------- database bijwerken naar de nieuwste versie (draait één keer en stopt) ----------
+  helios-migrate:
+    image: gezc/helios:migrate
+    container_name: helios-migrate
+    restart: "no"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql://helios:${MARIADB_PASSWORD}@mariadb:3306/helios
+    networks:
+      - backend
+
+  # ---------- Helios.js: de applicatieserver ----------
+  helios:
+    image: gezc/helios:app
+    container_name: helios
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      helios-migrate:
+        condition: service_completed_successfully
+    # alle instellingen (JWT, Google, MQTT, PEGASUS_URL, ...), zie .env-template van Helios.js
+    env_file:
+      - helios.env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: mysql://helios:${MARIADB_PASSWORD}@mariadb:3306/helios
+      MQTT_HOST: mosquitto
+      LOGGER_SERVER_URL: http://seq:5341        # logging naar Seq, zie hieronder
+      TRUST_PROXY: "1"                        # alleen bereikbaar via Nginx Proxy Manager
+      DOC_DIR: /data/documenten
+      AVATAR_DIR: /data/avatars
+    volumes:
+      - helios_data:/data                     # geuploade documenten en avatars
+    networks:
+      - backend
+      - proxy
+    # geen "ports": Helios.js is alleen via de proxy bereikbaar
+
+  # ---------- Pegasus: de web app (statische bestanden) ----------
+  pegasus:
+    image: nginx:stable
+    container_name: pegasus
+    restart: unless-stopped
+    volumes:
+      - ./pegasus/www:/usr/share/nginx/html:ro
+      - ./pegasus/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - proxy
+
+  # ---------- Seq: logging van Helios.js bekijken en doorzoeken ----------
+  # Beheer via de proxy (alleen intern / met een access list), bij de eerste start inloggen als admin met SEQ_ADMIN_PASSWORD
+  seq:
+    image: datalust/seq:latest
+    container_name: seq
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: Y
+      SEQ_FIRSTRUN_ADMINPASSWORD: ${SEQ_ADMIN_PASSWORD}
+    volumes:
+      - seq_data:/data
+    networks:
+      - backend
+      - proxy
+
+  # ---------- Nginx Proxy Manager: https naar buiten ----------
+  # Beheer op http://<server>:81. Maak twee proxy hosts met een Let's Encrypt certificaat:
+  #   <pegasus domein>  ->  http://pegasus:80
+  #   <api domein>      ->  http://helios:3000
+  proxy:
+    image: jc21/nginx-proxy-manager:latest
+    container_name: proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "81:81"
+    volumes:
+      - proxy_data:/data
+      - proxy_letsencrypt:/etc/letsencrypt
+    networks:
+      - proxy
+
+  # ---------- koppelingen (optioneel), elk met eigen instellingen, zie de repository ----------
+  # helios-sync:
+  #   image: gezc/helios_sync:latest
+  #   networks: [backend, proxy]
+  # helios2email:
+  #   image: gezc/helios2email:latest
+  #   networks: [backend, proxy]
+  # flarm:
+  #   image: gezc/flarm.js:latest
+  #   networks: [backend, proxy]
+
+volumes:
+  mariadb_data:
+  mosquitto_data:
+  seq_data:
+  helios_data:
+  proxy_data:
+  proxy_letsencrypt:
+
+networks:
+  backend:          # database, MQTT, Seq en Helios.js
+  proxy:            # Nginx Proxy Manager, Pegasus en Helios.js
+
+# ---------- .env (naast dit bestand) ----------
+# MARIADB_PASSWORD=<lang willekeurig wachtwoord>
+# MARIADB_ROOT_PASSWORD=<ander lang willekeurig wachtwoord>
+# SEQ_ADMIN_PASSWORD=<wachtwoord voor de beheerder van Seq>

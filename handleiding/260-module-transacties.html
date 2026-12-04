@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Transacties</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>26. Transacties</h1>
+    <p>
+        Een transactie is een financiële boeking op een lid: bijvoorbeeld strippen of starts op een DDWV vliegdag, met
+        het bedrag en het strippensaldo voor en na de boeking. De gegevens staan in de tabel
+        <code>oper_transacties</code>. In Pegasus wordt de module gebruikt door het transacties-grid en de
+        transactie-editor. Externe systemen (zoals Mollie of e-boekhouden) koppelen via een systeemaccount en
+        <code>EXT_REF</code>; de module Facturen (<a href="270-module-facturen.html">hoofdstuk 27</a>) leest de transacties
+        om DDWV-facturen te maken.
+    </p>
+
+    <h2 id="tabel">26.1 Tabel en DTO's</h2>
+    <p>
+        Het Prisma model <code>OperTransactie</code> staat in <code>prisma/schema/OperTransactie.prisma</code> en is
+        gekoppeld aan de tabel <code>oper_transacties</code> (<code>@@map</code>). Een transactie verwijst naar het lid
+        (<code>LID_ID</code>), de invoerder (<code>INGEVOERD_ID</code>) en het type transactie
+        (<code>TYPE_ID</code>, ref_types). Zie <a href="080-opbouw.html#prisma">8.1</a> voor de gegenereerde DTO's.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>OperTransactieDto</code></td><td>Gegenereerd; een transactie zoals die in de database staat. Basis voor <code>TransactieResponse</code>.</td></tr>
+        <tr><td><code>CreateOperTransactieDto</code></td><td>Gegenereerd; de invoer voor een nieuwe transactie (<code>POST SaveObject</code>).</td></tr>
+        <tr><td><code>UpdateOperTransactieDto</code></td><td>Gegenereerd; de invoer voor het wijzigen van een transactie (<code>PUT SaveObject</code>).</td></tr>
+        <tr><td><code>TransactieResponse</code></td><td>Eigen DTO; een transactie zoals de API die teruggeeft: gelijk aan <code>OperTransactieDto</code>, maar <code>BEDRAG</code>, <code>SALDO_VOOR</code> en <code>SALDO_NA</code> als getal in plaats van Decimal-tekst.</td></tr>
+        <tr><td><code>GetObjectsOperTransactiesRequest</code></td><td>Eigen DTO; de zoekparameters van GetObjects: lid (<code>LID_ID</code>), externe referentie (<code>EXT_REF</code>) en DDWV vliegdag (<code>VLIEGDAG</code>), plus de datumfilters van <code>GetObjectsDateRequest</code>.</td></tr>
+        <tr><td><code>GetObjectsOperTransactiesResponse</code></td><td>Eigen DTO; een record in de lijst van GetObjects: <code>TransactieResponse</code> aangevuld met de naam van het lid, de naam van de invoerder en de omschrijving van het type.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">26.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Transacties</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Transacties"><code>http://localhost:3000/docs#/Transacties</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Transacties</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">26.3 Controller</h2>
+    <p>
+        <code>src/modules/transacties/transacties.controller.ts</code> bevat alleen de standaard endpoints
+        (<a href="080-opbouw.html#controller">8.4</a>). Iedere endpoint roept
+        <a href="060-autorisatie.html#heefttoegang"><code>heeftToegang</code></a> aan met de naam van het recht
+        (<a href="060-autorisatie.html#permissies">ref_permissie</a>) en de bijbehorende
+        <a href="060-autorisatie.html#heeftdatatoegang"><code>heeftDataToegang&lt;Endpoint&gt;()</code></a>. Anders dan bij de
+        meeste modules bevatten de datacontroles hier echte regels: alleen de beheerder en de beheerder DDWV hebben
+        volledige toegang.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Transacties/<wbr>GetObject</code><br><code>Transacties.<wbr>GetObject</code></td><td>Standaard, zie 8.4: één transactie ophalen. De datacontrole gebeurt na het ophalen, omdat die het lid van de transactie nodig heeft.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Transacties/<wbr>GetObjects</code><br><code>Transacties.<wbr>GetObjects</code></td><td>Standaard, zie 8.4: een lijst transacties ophalen. Zonder volledige toegang krijgt de gebruiker alleen zijn eigen transacties.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Transacties/<wbr>SaveObject</code><br><code>Transacties.<wbr>AddObject</code></td><td>Standaard, zie 8.4: een nieuwe transactie aanmaken.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Transacties/<wbr>SaveObject</code><br><code>Transacties.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4: een transactie wijzigen.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Transacties/<wbr>DeleteObject</code><br><code>Transacties.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4: een transactie als verwijderd markeren.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Transacties/<wbr>RemoveObject</code><br><code>Transacties.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4: een gemarkeerde transactie definitief verwijderen.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Transacties/<wbr>RestoreObject</code><br><code>Transacties.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4: het verwijderen van een transactie ongedaan maken.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Gedeelde voorbereiding van AddObject en UpdateObject: haalt velden weg die de server bepaalt, zet bij een nieuwe transactie de invoerder op de ingelogde gebruiker en zet <code>VLIEGDAG</code> om naar een datum. <code>BETAALD</code> en <code>BETAAL_URL</code> mogen alleen door een systeemaccount gezet worden.</td></tr>
+        <tr><td><code>heeftVolleToegang</code></td><td>privé</td><td>Hulpmethode: bepaalt of de gebruiker beheerder of beheerder DDWV is en dus alle transacties mag zien en beheren.</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Zonder volledige toegang mag een lid alleen een eigen transactie opvragen; anders 401.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Lege plaatshouder; de beperking tot eigen transacties gebeurt in GetObjects zelf.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Alleen beheerder en beheerder DDWV mogen transacties aanmaken; anders 401.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Alleen beheerder en beheerder DDWV mogen transacties wijzigen; anders 401.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Alleen beheerder en beheerder DDWV mogen transacties als verwijderd markeren; anders 401.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Alleen de beheerder mag een transactie definitief verwijderen; anders 401.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Alleen beheerder en beheerder DDWV mogen een verwijderde transactie herstellen; anders 401.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">26.4 Service</h2>
+    <p>
+        <code>src/modules/transacties/transacties.service.ts</code> werkt alleen met de tabel
+        <code>oper_transacties</code> (zie <a href="080-opbouw.html#service">8.5</a>). Wijzigingen worden als event verstuurd
+        voor audit en MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén transactie ophalen op ID; geeft een 404 als die niet bestaat.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Een lijst transacties ophalen met de zoekfilters, eventueel beperkt tot één lid (bepaald door de controller).</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een nieuwe transactie opslaan.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een bestaande transactie wijzigen; wordt ook gebruikt voor (on)verwijderen via de <code>VERWIJDERD</code> vlag.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een transactie definitief verwijderen, alleen als die eerst als verwijderd gemarkeerd is.</td></tr>
+        <tr><td><code>MaakTransactieResponse</code></td><td>Zet een transactie om naar <code>TransactieResponse</code>: bedragen als getal en <code>VLIEGDAG</code> als kalenderdatum. Wordt ook door de controller gebruikt.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Privé; zet de opgehaalde records met hun relaties om naar de lijstvorm van <code>GetObjectsOperTransactiesResponse</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">26.5 Bijzonderheden</h2>
+    <ul>
+        <li>GetObjects kent, net als PHP, geen standaard periode: zonder datumfilter komen alle transacties terug. Standaard gesorteerd op ID en maximaal 5000 records.</li>
+        <li>Het aanmaken van transacties is strenger dan in PHP: een gewoon lid mag geen transactie voor zichzelf aanmaken. RemoveObject en RestoreObject bestonden niet in PHP.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

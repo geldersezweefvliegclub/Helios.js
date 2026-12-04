@@ -1,0 +1,423 @@
+/* Gedeelde opmaak van de Helios handleiding */
+:root {
+    --primary: rgb(37, 65, 121);      /* blauw van Pegasus */
+    --secondary: rgb(213, 172, 73);   /* geel van Pegasus */
+    --tekst: #212529;
+    --grijs: #6c757d;
+    --rand: #dee2e6;
+    --vlak: #f4f6fa;
+    --achtergrond: #ffffff;
+    --zijbalk-breedte: 260px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 16px;
+}
+
+body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--tekst);
+    background: var(--achtergrond);
+    line-height: 1.55;
+}
+
+a {
+    color: var(--primary);
+}
+
+/* ---------- kop ---------- */
+header {
+    background: var(--primary);
+    color: #fff;
+    padding: 18px 16px;
+    border-bottom: 4px solid var(--secondary);
+}
+
+header a {
+    color: #fff;
+    text-decoration: none;
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+/* ---------- indeling: zijbalk links, inhoud rechts ---------- */
+.pagina {
+    display: grid;
+    grid-template-columns: var(--zijbalk-breedte) minmax(0, 1fr);
+}
+
+#zijbalk {
+    border-right: 1px solid var(--rand);
+    padding: 20px 12px 20px 16px;
+}
+
+#zijbalk nav {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+}
+
+#zijbalk summary {
+    display: none;            /* alleen op een smal scherm, zie onderaan */
+}
+
+#zijbalk .start {
+    display: block;
+    font-weight: 700;
+    text-decoration: none;
+    margin-bottom: 12px;
+}
+
+#zijbalk ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+#zijbalk .hoofdstuk > a {
+    display: block;
+    font-weight: 700;
+    text-decoration: none;
+    padding: 6px 8px;
+    border-radius: 4px;
+    margin-top: 6px;
+}
+
+#zijbalk .paragrafen a {
+    display: block;
+    text-decoration: none;
+    color: var(--tekst);
+    font-size: 0.92rem;
+    padding: 3px 8px 3px 20px;
+    border-left: 3px solid transparent;
+}
+
+#zijbalk details.modules > summary {
+    display: list-item;
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--primary);
+    padding: 6px 8px;
+    margin-top: 6px;
+}
+
+#zijbalk details.modules ol {
+    margin-left: 8px;
+}
+
+#zijbalk .groep {
+    color: var(--grijs);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 8px 8px 2px;
+}
+
+#zijbalk a:hover {
+    background: var(--vlak);
+}
+
+#zijbalk .hoofdstuk.actief > a {
+    background: var(--vlak);
+}
+
+#zijbalk .paragrafen a.actief {
+    border-left-color: var(--secondary);
+    color: var(--primary);
+    font-weight: 600;
+}
+
+main {
+    padding: 8px 32px 40px;
+    min-width: 0;
+}
+
+/* ---------- koppen ---------- */
+h1 {
+    color: var(--primary);
+    margin: 20px 0 8px;
+    font-size: 1.9rem;
+}
+
+h2 {
+    color: var(--primary);
+    margin-top: 40px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid var(--rand);
+}
+
+h3 {
+    color: var(--primary);
+    margin: 24px 0 6px;
+    font-size: 1.05rem;
+}
+
+.kaart h3, .laag h3 {
+    margin: 0 0 4px;
+}
+
+/* ---------- onderdelen ---------- */
+.hoofdstukken {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+
+.hoofdstukken li {
+    border: 1px solid var(--rand);
+    border-left: 4px solid var(--secondary);
+    border-radius: 6px;
+    padding: 12px 16px;
+}
+
+.hoofdstukken a {
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.hoofdstukken a:hover {
+    text-decoration: underline;
+}
+
+.omschrijving {
+    display: block;
+    color: var(--grijs);
+    font-size: 0.95rem;
+}
+
+.lagen {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0;
+}
+
+.laag {
+    border: 1px solid var(--rand);
+    border-radius: 8px;
+    padding: 12px 16px;
+}
+
+.laag.pegasus {
+    border-left: 6px solid var(--secondary);
+}
+
+.laag.helios {
+    border-left: 6px solid var(--primary);
+    background: var(--vlak);
+}
+
+.laag.koppelingen {
+    border-left: 6px solid var(--grijs);
+}
+
+.pijl {
+    text-align: center;
+    color: var(--grijs);
+    font-size: 0.85rem;
+}
+
+.kaarten {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+    margin: 12px 0;
+}
+
+.kaart {
+    border: 1px solid var(--rand);
+    border-top: 4px solid var(--secondary);
+    border-radius: 6px;
+    padding: 12px 16px;
+}
+
+.kaart p {
+    margin: 0;
+}
+
+.kaart ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
+    font-size: 0.95rem;
+}
+
+figure {
+    margin: 16px 0;
+}
+
+figure img {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--rand);
+    border-radius: 8px;
+}
+
+figcaption {
+    color: var(--grijs);
+    font-size: 0.9rem;
+    margin-top: 6px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 12px 0;
+    font-size: 0.95rem;
+}
+
+th, td {
+    text-align: left;
+    vertical-align: top;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--rand);
+}
+
+th {
+    background: var(--primary);
+    color: #fff;
+}
+
+/* lange namen (bestanden, endpoints, functies) mogen in een tabelcel afbreken, anders wordt de tabel te breed.
+   In de module hoofdstukken staat een <wbr> na iedere / en . zodat het liefst daar afgebroken wordt */
+td code {
+    overflow-wrap: break-word;
+}
+
+/* functietabellen in de module hoofdstukken: vaste kolombreedtes, zodat lange namen binnen de kolom afbreken */
+table.functies {
+    table-layout: fixed;
+}
+
+table.functies.drie th:nth-child(1) { width: 24%; }
+table.functies.drie th:nth-child(2) { width: 30%; }
+table.functies.twee th:nth-child(1) { width: 32%; }
+
+td ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+}
+
+.tabel-scroll {
+    overflow-x: auto;
+}
+
+code {
+    background: var(--vlak);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 0.9em;
+}
+
+pre {
+    background: #1e2433;
+    color: #e6e9f0;
+    padding: 16px;
+    border-radius: 8px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+pre code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+}
+
+/* code in de blauwe kop van een tabel: lichte rand in plaats van een grijs vlak, zodat de witte tekst leesbaar blijft */
+th code {
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+}
+
+.stroom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.stroom span {
+    border: 1px solid var(--rand);
+    border-left: 4px solid var(--secondary);
+    border-radius: 6px;
+    padding: 6px 12px;
+    background: #fff;
+}
+
+.stroom b {
+    color: var(--grijs);
+}
+
+.let-op {
+    border-left: 4px solid var(--secondary);
+    background: #fdf6e3;
+    padding: 10px 14px;
+    border-radius: 4px;
+    margin: 12px 0;
+}
+
+.download {
+    display: inline-block;
+    background: var(--primary);
+    color: #fff;
+    text-decoration: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-weight: 600;
+    margin: 8px 0;
+}
+
+.download:hover {
+    background: #1c3260;
+}
+
+ol.stappen li {
+    margin-bottom: 8px;
+}
+
+footer {
+    color: var(--grijs);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--rand);
+    margin-top: 40px;
+    padding-top: 12px;
+}
+
+/* ---------- smal scherm: inhoudsopgave boven de tekst, in- en uitklapbaar ---------- */
+@media (max-width: 800px) {
+    .pagina {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #zijbalk {
+        border-right: none;
+        border-bottom: 1px solid var(--rand);
+        padding: 8px 16px;
+    }
+
+    #zijbalk nav {
+        position: static;
+        max-height: none;
+    }
+
+    #zijbalk summary {
+        display: list-item;
+        cursor: pointer;
+        font-weight: 700;
+        color: var(--primary);
+        padding: 6px 0;
+    }
+
+    main {
+        padding: 0 16px 32px;
+    }
+}

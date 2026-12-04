@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rooster</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>18. Rooster</h1>
+    <p>
+        De module rooster beheert de roosterdagen: per datum één record dat aangeeft of er clubbedrijf, DDWV of
+        winterwerk is, met opmerkingen. De tabel is <code>oper_rooster</code>. De roostermaker en beheerders werken het
+        rooster bij in Pegasus. Andere modules gebruiken het rooster om te bepalen of een dag een DDWV dag is
+        (<a href="150-module-startlijst.html">startlijst</a>, <a href="160-module-aanwezig-leden.html">aanwezig leden</a>) en
+        <a href="190-module-diensten.html">diensten</a> hangen aan een roosterdag. Een scheduler maakt de roosterdagen twee
+        jaar vooruit aan en verwijdert oude dagen.
+    </p>
+
+    <h2 id="tabel">18.1 Tabel en DTO's</h2>
+    <p>
+        Tabel <code>oper_rooster</code> (<code>@@map("oper_rooster")</code>), model <code>OperRooster</code> in
+        <code>prisma/schema/OperRooster.prisma</code>. De gegenereerde DTO's (zie <a href="080-opbouw.html#prisma">8.1</a>):
+        <code>operRooster.dto.ts</code>, <code>create-operRooster.dto.ts</code>, <code>update-operRooster.dto.ts</code> en
+        <code>connect-operRooster.dto.ts</code>.
+    </p>
+    <p>Eigen DTO's in <code>src/modules/rooster</code>:</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Bestand</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObjectsOperRoosterRequest.<wbr>ts</code></td><td>Zoekparameters van <code>GetObjects</code>; alleen de standaard datum filters, nog geen eigen velden.</td></tr>
+        <tr><td><code>GetObjectsOperRoosterResponse.<wbr>ts</code></td><td>Een roosterdag in het <code>GetObjects</code> antwoord; nog geen extra velden.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">18.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Rooster</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Rooster"><code>http://localhost:3000/docs#/Rooster</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Rooster</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">18.3 Controller</h2>
+    <p>
+        <code>src/modules/rooster/rooster.controller.ts</code>, route <code>/Rooster</code>. Rechten via
+        <a href="060-autorisatie.html#heefttoegang">heeftToegang</a> en
+        <a href="060-autorisatie.html#heeftdatatoegang">heeftDataToegang</a>, rechten in
+        <a href="060-autorisatie.html#permissies">ref_permissie</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Rooster/<wbr>GetObject</code><br><code>Rooster.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Rooster/<wbr>GetObjects</code><br><code>Rooster.<wbr>GetObjects</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Rooster/<wbr>SaveObject</code><br><code>Rooster.<wbr>AddObject</code></td><td>Standaard, zie 8.4. Zonder de juiste rol wordt alleen een standaard roosterdag aangemaakt; de service bepaalt dan de vlaggen.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Rooster/<wbr>SaveObject</code><br><code>Rooster.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Rooster/<wbr>DeleteObject</code><br><code>Rooster.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Rooster/<wbr>RemoveObject</code><br><code>Rooster.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Rooster/<wbr>RestoreObject</code><br><code>Rooster.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Klaarzetten van de invoer voor toevoegen en wijzigen: niet instelbare velden weghalen en de datum in het juiste formaat zetten.</td></tr>
+        <tr><td><code>magVeldenInvullen</code></td><td>privé</td><td>Mag de gebruiker bij toevoegen zelf opmerkingen en de vlaggen DDWV, clubbedrijf en winterwerk invullen (beheerder, beheerder DDWV, roostermaker).</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Controle voor <code>UpdateObject</code>: alleen beheerder, beheerder DDWV, roostermaker of CIMT.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Controle voor <code>DeleteObject</code>: alleen beheerder, beheerder DDWV of roostermaker.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Controle voor <code>RestoreObject</code>: alleen beheerder, beheerder DDWV of roostermaker.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">18.4 Service</h2>
+    <p>
+        <code>src/modules/rooster/rooster.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. Iedere wijziging
+        stuurt een event voor audit en MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén roosterdag ophalen op ID.</td></tr>
+        <tr><td><code>GetObjectByDatum</code></td><td>De actieve roosterdag van een datum, of niets. Gebruikt voor de uniciteit en door andere modules.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Roosterdagen zoeken met de standaard filters.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een roosterdag toevoegen; per datum maar één (anders 409). Niet meegegeven vlaggen worden afgeleid van de datum.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een roosterdag wijzigen, met dezelfde regel van één actieve roosterdag per datum.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een als verwijderd gemarkeerde roosterdag definitief verwijderen.</td></tr>
+        <tr><td><code>isClubBedrijf</code></td><td>Standaard clubbedrijf: zaterdag en zondag in het clubseizoen.</td></tr>
+        <tr><td><code>isDDWV</code></td><td>Standaard DDWV: doordeweekse dagen binnen het DDWV seizoen uit de configuratie (<code>ddwv.<wbr>START</code> t/m <code>ddwv.<wbr>EIND</code>).</td></tr>
+        <tr><td><code>isWinterWerk</code></td><td>Standaard winterwerk: zaterdag buiten het clubseizoen.</td></tr>
+        <tr><td><code>inClubSeizoen</code></td><td>Valt de datum in het clubseizoen (1 maart tot 1 november).</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de datum van de records in het formaat van het antwoord.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="scheduler">18.5 Scheduler</h2>
+    <p>
+        <code>src/modules/rooster/rooster.scheduler.ts</code> draait dagelijks (standaard 05:00). Hij maakt de ontbrekende
+        roosterdagen aan tot <code>ROOSTER_DAGEN_VOORUIT</code> (730) dagen vooruit en verwijdert daarna de roosterdagen
+        ouder dan <code>MAANDEN_BEWAREN</code> (12) maanden. Instellingen: zie <a href="040-configuratie.html#helios">4.2</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>onApplicationBootstrap</code></td><td>Voert de taak ook uit bij het opstarten, na een korte wachttijd zodat de diensten scheduler eerst oude diensten opruimt.</td></tr>
+        <tr><td><code>handleCron</code></td><td>Start de taak op het tijdstip van de cron expressie.</td></tr>
+        <tr><td><code>Uitvoeren</code></td><td>Bepaalt het lid voor de audit, maakt eerst ontbrekende dagen aan en verwijdert daarna oude dagen; logt fouten.</td></tr>
+        <tr><td><code>VerwijderRooster</code></td><td>Verwijdert oude roosterdagen definitief. Verwijzen er nog diensten naar een dag, dan wacht hij en probeert het een beperkt aantal keer opnieuw.</td></tr>
+        <tr><td><code>MaakRooster</code></td><td>Maakt voor iedere ontbrekende dag van vandaag tot het einde van de periode een roosterdag aan.</td></tr>
+        <tr><td><code>isActief</code></td><td>Staat de scheduler aan (<code>ROOSTER_SCHEDULER</code>).</td></tr>
+        <tr><td><code>dagenVooruit</code></td><td>Hoeveel dagen vooruit het rooster wordt aangemaakt.</td></tr>
+        <tr><td><code>maandenBewaren</code></td><td>Hoeveel maanden oude roosterdagen bewaard blijven.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">18.6 Bijzonderheden</h2>
+    <ul>
+        <li>Per datum bestaat maar één actieve roosterdag. Dat geldt bij toevoegen, wijzigen en herstellen.</li>
+        <li>De <a href="190-module-diensten.html">diensten</a> maken zelf een roosterdag aan als die nog niet bestaat.</li>
+        <li>De diensten scheduler (04:00) loopt bewust vóór de rooster scheduler (05:00): een roosterdag kan pas weg
+            als er geen diensten meer naar verwijzen.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

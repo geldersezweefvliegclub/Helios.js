@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Startlijst</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>15. Startlijst</h1>
+    <p>
+        De module startlijst beheert alle starts (vluchten): vliegtuig, vlieger, inzittende, startmethode, start- en
+        landingstijd. Daarnaast levert hij de afgeleide overzichten: het logboek van een lid en van een vliegtuig, de
+        jaartotalen, de vliegdagen en de recency (vliegcurrency) van een vlieger. De tabel is
+        <code>oper_startlijst</code>. De starttoren voert de starts in via Pegasus; Flarm.js vult start- en
+        landingstijden automatisch aan. Andere modules gebruiken de service voor gegevens over vluchten van vandaag
+        (aanwezig leden en vliegtuigen).
+    </p>
+
+    <h2 id="tabel">15.1 Tabel en DTO's</h2>
+    <p>
+        Tabel <code>oper_startlijst</code> (<code>@@map("oper_startlijst")</code>), model <code>OperStartlijst</code> in
+        <code>prisma/schema/OperStartlijst.prisma</code>. De gegenereerde DTO's (zie
+        <a href="080-opbouw.html#prisma">8.1</a>) staan in <code>src/generated/nestjs-dto</code>:
+        <code>operStartlijst.dto.ts</code>, <code>create-operStartlijst.dto.ts</code>,
+        <code>update-operStartlijst.dto.ts</code> en <code>connect-operStartlijst.dto.ts</code>.
+    </p>
+    <p>Eigen DTO's in <code>src/modules/startlijst</code>:</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Bestand</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObjectsOperStartlijstRequest.<wbr>ts</code></td><td>Zoekparameters van <code>GetObjects</code>, o.a. lid, vliegtuig, startmethode, open starts, DDWV en vrije zoektekst.</td></tr>
+        <tr><td><code>GetObjectsOperStartlijstResponse.<wbr>ts</code></td><td>Een start met de extra velden van de vroegere <code>startlijst_view</code>: registratie, namen, startmethode, veld, baan, duur en DDWV.</td></tr>
+        <tr><td><code>GetLogboekRequest.<wbr>ts</code> / <code>GetLogboekResponse.<wbr>ts</code></td><td>Parameters en regel van het logboek van een lid.</td></tr>
+        <tr><td><code>GetLogboekTotalenRequest.<wbr>ts</code> / <code>GetLogboekTotalenResponse.<wbr>ts</code></td><td>Parameters en antwoord van de jaartotalen van een lid: starts per startmethode, per vliegtuig en het jaartotaal.</td></tr>
+        <tr><td><code>GetVliegtuigLogboekRequest.<wbr>ts</code> / <code>GetVliegtuigLogboekResponse.<wbr>ts</code></td><td>Parameters (<code>ID</code> = vliegtuig) en regel (één gevlogen dag) van het logboek van een vliegtuig.</td></tr>
+        <tr><td><code>GetVliegtuigLogboekTotalenRequest.<wbr>ts</code> / <code>GetVliegtuigLogboekTotalenResponse.<wbr>ts</code></td><td>Parameters en antwoord van de maandtotalen van een vliegtuig over een jaar.</td></tr>
+        <tr><td><code>GetVliegDagenRequest.<wbr>ts</code> / <code>GetVliegDagenResponse.<wbr>ts</code></td><td>Parameters en regel van de lijst vliegdagen (datum, aantal starts, vliegtijd).</td></tr>
+        <tr><td><code>RecencyResponse.<wbr>ts</code></td><td>De recency van een vlieger: starts en uren over verschillende periodes, barometer, startmethodes en checkstarts.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">15.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Startlijst</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Startlijst"><code>http://localhost:3000/docs#/Startlijst</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Startlijst</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">15.3 Controller</h2>
+    <p>
+        <code>src/modules/startlijst/startlijst.controller.ts</code>, route <code>/Startlijst</code>. Rechten worden
+        gecontroleerd met <a href="060-autorisatie.html#heefttoegang">heeftToegang</a> en
+        <a href="060-autorisatie.html#heeftdatatoegang">heeftDataToegang</a>; de naam van het recht staat in
+        <a href="060-autorisatie.html#permissies">ref_permissie</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Startlijst/<wbr>GetObject</code><br><code>Startlijst.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>. Zonder volledige toegang op die datum alleen een eigen start.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Startlijst/<wbr>GetObjects</code><br><code>Startlijst.<wbr>GetObjects</code></td><td>Standaard, zie 8.4. De lijst wordt per rol beperkt (zie <code>BeperkingGetObjects</code>).</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Startlijst/<wbr>SaveObject</code><br><code>Startlijst.<wbr>AddObject</code></td><td>Standaard, zie 8.4. Meldt na het opslaan vliegtuig, vlieger en inzittende aan als aanwezig.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Startlijst/<wbr>SaveObject</code><br><code>Startlijst.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4. Meldt na het opslaan ook aan als aanwezig.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Startlijst/<wbr>DeleteObject</code><br><code>Startlijst.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Startlijst/<wbr>RemoveObject</code><br><code>Startlijst.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Startlijst/<wbr>RestoreObject</code><br><code>Startlijst.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>GetRecency</code></td><td><code>GET /<wbr>Startlijst/<wbr>GetRecency</code><br><code>Startlijst.<wbr>GetRecency</code></td><td>Recency (vliegcurrency) van een vlieger op een peildatum.</td></tr>
+        <tr><td><code>GetRecencyClubZonderInstructie</code></td><td><code>GET /<wbr>Startlijst/<wbr>GetRecencyClubZonderInstructie</code><br><code>Startlijst.<wbr>GetRecencyClubZonderInstructie</code></td><td>Als <code>GetRecency</code>, maar alleen vluchten op clubkisten en zonder gegeven instructie.</td></tr>
+        <tr><td><code>GetLogboek</code></td><td><code>GET /<wbr>Startlijst/<wbr>GetLogboek</code><br><code>Startlijst.<wbr>GetLogboek</code></td><td>Logboek van een lid, standaard het ingelogde lid.</td></tr>
+        <tr><td><code>GetVliegtuigLogboek</code></td><td><code>GET /<wbr>Startlijst/<wbr>GetVliegtuigLogboek</code><br><code>Startlijst.<wbr>GetVliegtuigLogboek</code></td><td>Logboek van een vliegtuig: per gevlogen dag het aantal starts en de vliegtijd.</td></tr>
+        <tr><td><code>GetVliegtuigLogboekTotalen</code></td><td><code>GET /<wbr>Startlijst/<wbr>GetVliegtuigLogboekTotalen</code><br><code>Startlijst.<wbr>GetVliegtuigLogboekTotalen</code></td><td>Totalen per maand van een vliegtuig over een jaar.</td></tr>
+        <tr><td><code>GetLogboekTotalen</code></td><td><code>GET /<wbr>Startlijst/<wbr>GetLogboekTotalen</code><br><code>Startlijst.<wbr>GetLogboekTotalen</code></td><td>Jaartotalen van een lid, standaard het ingelogde lid en het huidige jaar.</td></tr>
+        <tr><td><code>GetVliegDagen</code></td><td><code>GET /<wbr>Startlijst/<wbr>GetVliegDagen</code><br><code>Startlijst.<wbr>GetVliegDagen</code></td><td>Lijst van vliegdagen met per dag het aantal starts en de vliegtijd; per rol beperkt (zie <code>BeperkingGetVliegDagen</code>).</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Klaarzetten van de invoer voor toevoegen en wijzigen: velden die de client niet mag zetten weghalen (o.a. <code>CHECKSTART</code> voor gewone leden) en datum en tijden in het juiste formaat zetten.</td></tr>
+        <tr><td><code>controleerVliegtuigLogboekToegang</code></td><td>privé</td><td>Bepaalt of de gebruiker het logboek van een vliegtuig mag zien: clubkisten en bepaalde rollen altijd, een privékist alleen als je er recent zelf op gevlogen hebt.</td></tr>
+        <tr><td><code>heeftVolleToegang</code></td><td>privé</td><td>Heeft de gebruiker toegang tot alle startlijst gegevens (beheerder, CIMT en, behalve bij wijzigen, instructeur).</td></tr>
+        <tr><td><code>heeftVolleToegangOpDatum</code></td><td>privé</td><td>Heeft de gebruiker volledige toegang tot de startlijst van één datum (bijv. starttoren vandaag, DDWV rollen op DDWV dagen).</td></tr>
+        <tr><td><code>controleerEigenStart</code></td><td>privé</td><td>Zonder volledige toegang op de datum mag alleen een start waarop je zelf vlieger of inzittende bent; anders 401.</td></tr>
+        <tr><td><code>controleerLogboekToegang</code></td><td>privé</td><td>Bepaalt of de gebruiker het logboek (of de totalen) van een ander lid mag opvragen.</td></tr>
+        <tr><td><code>alleenDDWVVanAnderLid</code></td><td>privé</td><td>Bepaalt of een beheerder DDWV van een ander lid alleen de vluchten op DDWV dagen te zien krijgt.</td></tr>
+        <tr><td><code>BeperkingGetObjects</code></td><td>privé</td><td>Stelt per rol vast welk deel van de startlijst de gebruiker in <code>GetObjects</code> ziet (eigen vluchten, DDWV dagen, starttoren alleen vandaag).</td></tr>
+        <tr><td><code>BeperkingGetVliegDagen</code></td><td>privé</td><td>Stelt per rol vast welke vliegdagen de gebruiker in <code>GetVliegDagen</code> ziet.</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Controle voor <code>GetObject</code>: alleen een eigen start, tenzij volledige toegang op die datum. Wordt aangeroepen na het ophalen van het record.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Lege placeholder; de lijst wordt beperkt in plaats van een 401 te geven.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Controle voor <code>AddObject</code>: zonder volledige toegang op die datum alleen een start waarop je zelf vlieger of inzittende bent.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Controle voor <code>UpdateObject</code>: alleen de eigen start wijzigen en jezelf er niet af halen; de starttoren alleen voor vandaag.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Controle voor <code>DeleteObject</code>: alleen een eigen start, tenzij volledige toegang op die datum.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Controle voor <code>RestoreObject</code>: zelfde regel als bij verwijderen.</td></tr>
+        <tr><td><code>heeftDataToegangGetRecency</code></td><td>privé</td><td>Controle voor <code>GetRecency</code>: de recency van een ander lid alleen met volledige toegang of als rapporteur.</td></tr>
+        <tr><td><code>heeftDataToegangGetLogboek</code></td><td>privé</td><td>Controle voor <code>GetLogboek</code>, via <code>controleerLogboekToegang</code>.</td></tr>
+        <tr><td><code>heeftDataToegangGetVliegtuigLogboek</code></td><td>privé</td><td>Controle voor <code>GetVliegtuigLogboek</code>, via <code>controleerVliegtuigLogboekToegang</code>.</td></tr>
+        <tr><td><code>heeftDataToegangGetVliegtuigLogboekTotalen</code></td><td>privé</td><td>Controle voor <code>GetVliegtuigLogboekTotalen</code>, via <code>controleerVliegtuigLogboekToegang</code>.</td></tr>
+        <tr><td><code>heeftDataToegangGetRecencyClubZonderInstructie</code></td><td>privé</td><td>Controle voor <code>GetRecencyClubZonderInstructie</code>: zelfde regel als <code>GetRecency</code>.</td></tr>
+        <tr><td><code>heeftDataToegangGetLogboekTotalen</code></td><td>privé</td><td>Controle voor <code>GetLogboekTotalen</code>, via <code>controleerLogboekToegang</code>.</td></tr>
+        <tr><td><code>heeftDataToegangGetVliegDagen</code></td><td>privé</td><td>Lege placeholder; de lijst wordt beperkt in plaats van een 401 te geven.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">15.4 Service</h2>
+    <p>
+        <code>src/modules/startlijst/startlijst.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. Iedere
+        wijziging stuurt een event voor audit en MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén start ophalen op ID (de ruwe tabel, zonder extra velden).</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Starts zoeken met filters en de beperking uit de controller, aangevuld met de extra velden van de vroegere view.</td></tr>
+        <tr><td><code>DDWVDatums</code></td><td>De datums waarop DDWV gepland staat (daginfo of rooster).</td></tr>
+        <tr><td><code>GetLogboek</code></td><td>Het logboek van een lid; zonder datumfilter het volledige logboek.</td></tr>
+        <tr><td><code>GetVliegtuigLogboek</code></td><td>Per gevlogen dag van een vliegtuig het aantal starts, lier- en sleepstarts en de vliegtijd.</td></tr>
+        <tr><td><code>GetVliegtuigLogboekTotalen</code></td><td>Maandtotalen van een vliegtuig, altijd twaalf maanden, plus het jaartotaal.</td></tr>
+        <tr><td><code>GetLogboekTotalen</code></td><td>Jaartotalen van een lid: starts per startmethode, per vliegtuig en het totaal, inclusief instructievluchten voor een instructeur.</td></tr>
+        <tr><td><code>GetVliegDagen</code></td><td>Lijst van dagen waarop gevlogen is, met aantal starts en vliegtijd, sorteerbaar.</td></tr>
+        <tr><td><code>HeeftRecentGevlogen</code></td><td>Heeft een lid in de afgelopen zes maanden als vlieger op dit vliegtuig gevlogen (voor de toegang tot het vliegtuiglogboek).</td></tr>
+        <tr><td><code>LidVliegt</code></td><td>Is een lid op een datum op dit moment in de lucht (een start zonder landingstijd). Gebruikt door aanwezig leden.</td></tr>
+        <tr><td><code>VliegtuigVliegt</code></td><td>Is een vliegtuig op een datum op dit moment in de lucht. Gebruikt door aanwezig vliegtuigen.</td></tr>
+        <tr><td><code>LidVliegtijd</code></td><td>Totale vliegtijd van een lid als vlieger op een datum, in minuten.</td></tr>
+        <tr><td><code>LidStarts</code></td><td>Aantal starts van een lid als vlieger op een datum.</td></tr>
+        <tr><td><code>GetStatusBarometers</code></td><td>De barometer (rood/geel/groen) voor meerdere leden tegelijk, voor de lijst aanwezige leden.</td></tr>
+        <tr><td><code>GetRecency</code></td><td>Berekent de recency van een vlieger: starts en uren per periode, barometer, startmethodes en checkstarts.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een start toevoegen na controle van tijden en instructievlucht; kent het dagnummer toe.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een start wijzigen met dezelfde controles; een nieuwe datum geeft een nieuw dagnummer.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een als verwijderd gemarkeerde start definitief verwijderen.</td></tr>
+        <tr><td><code>AanmeldenNaOpslaan</code></td><td>Na het opslaan van een start het vliegtuig, en zodra er een starttijd is ook vlieger en inzittende, aanmelden als aanwezig. Een fout hierbij wordt alleen gelogd.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de records met hun relaties om naar de vorm van het <code>GetObjects</code> antwoord.</td></tr>
+        <tr><td><code>VliegDagenSortering</code></td><td>Maakt van de <code>SORT</code> parameter van <code>GetVliegDagen</code> een sorteerfunctie; een onbekende kolom geeft 400.</td></tr>
+        <tr><td><code>AanmeldenVliegerEnInzittende</code></td><td>Meldt vlieger en inzittende van een start aan als aanwezig, met de regels voor andere leden, veld "elders" en DDWV dagen.</td></tr>
+        <tr><td><code>moetAangemeldWorden</code></td><td>Bepaalt op lidtype of een lid automatisch vanuit de startlijst aangemeld wordt.</td></tr>
+        <tr><td><code>BeperkingWhere</code></td><td>Zet de beperking uit de controller om naar een database filter.</td></tr>
+        <tr><td><code>CombineerNaam</code></td><td>Combineert de naam van het lid met de vrij ingevulde naam voor het logboek.</td></tr>
+        <tr><td><code>FormatteerUren</code></td><td>Minuten weergeven als <code>H:MM</code>.</td></tr>
+        <tr><td><code>FormatteerDatumDMY</code></td><td>Datum weergeven als <code>dd-mm-jjjj</code> (lijst van checkstarts).</td></tr>
+        <tr><td><code>BerekenDuurMinutes</code></td><td>Vliegduur van een start in minuten; zonder landingstijd tot nu (vandaag) of eventueel tot zonsondergang.</td></tr>
+        <tr><td><code>BerekenDuurString</code></td><td>Vliegduur als <code>HH:mm</code> tekst voor het <code>DUUR</code> veld.</td></tr>
+        <tr><td><code>MinutenSindsMiddernacht</code></td><td>Zet een tijd om naar minuten sinds middernacht.</td></tr>
+        <tr><td><code>NieuwDagNummer</code></td><td>Bepaalt het volgnummer van een nieuwe start op die dag.</td></tr>
+        <tr><td><code>ValideerStartLandingTijden</code></td><td>Controleert dat er geen landingstijd is zonder starttijd en dat de landing na de start ligt.</td></tr>
+        <tr><td><code>ValideerInstructieVlucht</code></td><td>Een eenzitter is nooit een instructievlucht en een instructievlucht vereist een instructeur als inzittende.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">15.5 Bijzonderheden</h2>
+    <ul>
+        <li><code>GetObjects</code> en <code>GetVliegDagen</code> geven geen 401 aan gebruikers met minder rechten,
+            maar een kleinere lijst. Die beperking wordt in de controller bepaald en door de service toegepast.</li>
+        <li>Een instructeur mag alleen vluchten invoeren of wijzigen waarop hij zelf vlieger of inzittende is;
+            lezen mag wel voor alle vluchten. Dit wijkt bewust af van de PHP versie.</li>
+        <li>Opslaan van een start meldt automatisch vliegtuig en leden aan bij
+            <a href="170-module-aanwezig-vliegtuigen.html">aanwezig vliegtuigen</a> en
+            <a href="160-module-aanwezig-leden.html">aanwezig leden</a>.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Competenties</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>14. Competenties</h1>
+    <p>
+        De module Competenties beheert de opleidingsonderdelen uit de syllabus: wat een vlieger moet kunnen. Iedere
+        competentie hoort bij een leerfase (een type uit de groep Opleidingsblok, bijv. EVO of VVO) en kan een
+        bovenliggende competentie hebben, zodat er per leerfase een boom ontstaat. In de progressie van een lid
+        wordt per competentie vastgelegd of die behaald is.
+    </p>
+    <p>
+        In Pegasus wordt de module gebruikt door het scherm <em>Competenties</em> (<code>schermen/competenties</code>),
+        de <em>competentie-editor</em> en de progressieboom. Binnen Helios.js gebruikt de module Progressie de
+        <code>CompetentiesService</code>.
+    </p>
+
+    <h2 id="tabel">14.1 Tabel en DTO's</h2>
+    <p>
+        Tabel <code>ref_competenties</code>, Prisma model <code>RefCompetentie</code> in
+        <code>prisma/schema/RefCompetentie.prisma</code>. Belangrijke velden: <code>LEERFASE_ID</code> (type),
+        <code>OUDER_ID</code> (bovenliggende competentie), <code>VOLGORDE</code>, <code>BLOK</code> en
+        <code>OMSCHRIJVING</code>.
+    </p>
+    <p>
+        Gegenereerde DTO's (zie <a href="080-opbouw.html#prisma">8.1</a>): <code>RefCompetentieDto</code>,
+        <code>CreateRefCompetentieDto</code>, <code>UpdateRefCompetentieDto</code> en
+        <code>ConnectRefCompetentieDto</code>. Eigen DTO's in <code>src/modules/competenties</code>:
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObjectsRefCompetentiesRequest</code></td><td>Query parameters van <code>GetObjects</code>; voegt het filter <code>LEERFASE_ID</code> toe.</td></tr>
+        <tr><td><code>GetObjectsRefCompetentiesResponse</code></td><td>Eén competentie in het antwoord van <code>GetObjects</code>, aangevuld met de omschrijving van de leerfase (<code>LEERFASE</code>).</td></tr>
+        <tr><td><code>CompetentiesBoomResponse</code></td><td>Een competentie met zijn onderliggende competenties (<code>children</code>), voor <code>CompetentiesBoom</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">14.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Competenties</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Competenties"><code>http://localhost:3000/docs#/Competenties</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Competenties</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">14.3 Controller</h2>
+    <p>
+        <code>src/modules/competenties/competenties.controller.ts</code>, route <code>/Competenties</code>. Over
+        <code>heeftToegang</code> en <code>heeftDataToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a>
+        en <a href="060-autorisatie.html#heeftdatatoegang">6.6</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Competenties/<wbr>GetObject</code><br><code>Competenties.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>: één competentie ophalen.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Competenties/<wbr>GetObjects</code><br><code>Competenties.<wbr>GetObjects</code></td><td>Standaard: competenties ophalen, eventueel van één leerfase.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Competenties/<wbr>SaveObject</code><br><code>Competenties.<wbr>AddObject</code></td><td>Standaard: een nieuwe competentie toevoegen.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Competenties/<wbr>SaveObject</code><br><code>Competenties.<wbr>UpdateObject</code></td><td>Standaard: een competentie wijzigen.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Competenties/<wbr>DeleteObject</code><br><code>Competenties.<wbr>DeleteObject</code></td><td>Standaard: een competentie als verwijderd markeren.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Competenties/<wbr>RemoveObject</code><br><code>Competenties.<wbr>RemoveObject</code></td><td>Standaard: een (als verwijderd gemarkeerde) competentie definitief verwijderen.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Competenties/<wbr>RestoreObject</code><br><code>Competenties.<wbr>RestoreObject</code></td><td>Standaard: een verwijderde competentie herstellen.</td></tr>
+        <tr><td><code>CompetentiesBoom</code></td><td><code>GET /<wbr>Competenties/<wbr>CompetentiesBoom</code><br><code>Competenties.<wbr>CompetentiesBoom</code></td><td>Alle competenties als boom: per opleidingsblok één boom met het blok als wortel, voor de progressiekaart.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Haalt bij toevoegen en wijzigen de velden weg die de client niet mag zetten (<code>ID</code>, <code>VERWIJDERD</code>, <code>LAATSTE_AANPASSING</code>).</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Extra datacontrole voor <code>GetObject</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Extra datacontrole voor <code>GetObjects</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Extra datacontrole voor <code>AddObject</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Extra datacontrole voor <code>UpdateObject</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Extra datacontrole voor <code>DeleteObject</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Extra datacontrole voor <code>RemoveObject</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Extra datacontrole voor <code>RestoreObject</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangCompetentiesBoom</code></td><td>privé</td><td>Extra datacontrole voor <code>CompetentiesBoom</code>; leeg.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">14.4 Service</h2>
+    <p>
+        <code>src/modules/competenties/competenties.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. De
+        service wordt geëxporteerd. Wijzigingen worden als event verstuurd voor audit en MQTT
+        (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén competentie ophalen op ID; 404 als hij niet bestaat.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Competenties ophalen met de standaard filters en het filter op leerfase, standaard gesorteerd op <code>VOLGORDE</code>.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een competentie opslaan en het event "aangemaakt" versturen.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een competentie wijzigen (ook gebruikt voor verwijderen en herstellen).</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een competentie definitief verwijderen; kan alleen als hij al als verwijderd gemarkeerd is.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>privé: maakt het antwoord van <code>GetObjects</code> met de omschrijving van de leerfase.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="bijzonderheden">14.5 Bijzonderheden</h2>
+    <ul>
+        <li><code>CompetentiesBoom</code> haalt de opleidingsblokken op via <code>TypesService</code> en maakt per blok
+            een kunstmatige wortel (<code>ID = -1</code>) waar alle competenties zonder ouder onder komen te hangen.
+            De boom zelf wordt gebouwd met de helper <code>Boom.bouwBoom</code>.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

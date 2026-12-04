@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Diensten</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>19. Diensten</h1>
+    <p>
+        De module diensten beheert wie op welke dag welke dienst heeft (startleider, lierist, instructeur, ...), of het
+        lid aanwezig of afwezig was en of de dienst is uitbetaald. De tabel is <code>oper_diensten</code>; iedere dienst
+        hoort bij een roosterdag uit het <a href="180-module-rooster.html">rooster</a>. De roostermaker deelt de diensten in
+        via Pegasus. De <a href="150-module-startlijst.html">startlijst</a> en
+        <a href="160-module-aanwezig-leden.html">aanwezig leden</a> gebruiken de diensten om te bepalen wat DDWV crew mag
+        zien en wijzigen. Een scheduler ruimt oude diensten op.
+    </p>
+
+    <h2 id="tabel">19.1 Tabel en DTO's</h2>
+    <p>
+        Tabel <code>oper_diensten</code> (<code>@@map("oper_diensten")</code>), model <code>OperDienst</code> in
+        <code>prisma/schema/OperDienst.prisma</code>. De gegenereerde DTO's (zie <a href="080-opbouw.html#prisma">8.1</a>):
+        <code>operDienst.dto.ts</code>, <code>create-operDienst.dto.ts</code>, <code>update-operDienst.dto.ts</code> en
+        <code>connect-operDienst.dto.ts</code>.
+    </p>
+    <p>Eigen DTO's in <code>src/modules/diensten</code>:</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Bestand</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObjectsOperDienstenRequest.<wbr>ts</code></td><td>Zoekparameters van <code>GetObjects</code>, o.a. lid, aanwezig en afwezig.</td></tr>
+        <tr><td><code>GetOperDienstenResponse.<wbr>ts</code></td><td>Een dienst met de omschrijving van het type dienst, de naam van het lid en van wie de dienst invoerde. De constructor zet een database record om naar deze vorm.</td></tr>
+        <tr><td><code>TotaalDienstenRequest.<wbr>ts</code></td><td>Parameters van <code>TotaalDiensten</code>: jaar en optioneel lid.</td></tr>
+        <tr><td><code>TotaalDienstenResponse.<wbr>ts</code></td><td>Een regel van <code>TotaalDiensten</code>: aantal diensten van een lid in een maand, of het jaartotaal (<code>MAAND</code> leeg).</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">19.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>Diensten</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/Diensten"><code>http://localhost:3000/docs#/Diensten</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/Diensten</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">19.3 Controller</h2>
+    <p>
+        <code>src/modules/diensten/diensten.controller.ts</code>, route <code>/Diensten</code>. Rechten via
+        <a href="060-autorisatie.html#heefttoegang">heeftToegang</a> en
+        <a href="060-autorisatie.html#heeftdatatoegang">heeftDataToegang</a>, rechten in
+        <a href="060-autorisatie.html#permissies">ref_permissie</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Diensten/<wbr>GetObject</code><br><code>Diensten.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>. <code>UITBETAALD</code> alleen voor beheerders.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Diensten/<wbr>GetObjects</code><br><code>Diensten.<wbr>GetObjects</code></td><td>Standaard, zie 8.4. Een DDWV lid ziet alleen diensten op DDWV dagen.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Diensten/<wbr>SaveObject</code><br><code>Diensten.<wbr>AddObject</code></td><td>Standaard, zie 8.4. Zonder <code>LID_ID</code> wordt de gebruiker zelf ingeroosterd; een ander lid inroosteren vraagt beheerder DDWV, roostermaker of het recht <code>Diensten.<wbr>AddObject.<wbr>AndersLid</code>. DDWV leden mogen niet.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Diensten/<wbr>SaveObject</code><br><code>Diensten.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4. Controle via <code>controleerSchrijfrechten</code>; "ingevoerd door" wordt de gebruiker.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>Diensten/<wbr>DeleteObject</code><br><code>Diensten.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4. Controle via <code>controleerSchrijfrechten</code>.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Diensten/<wbr>RemoveObject</code><br><code>Diensten.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Diensten/<wbr>RestoreObject</code><br><code>Diensten.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>TotaalDiensten</code></td><td><code>GET /<wbr>Diensten/<wbr>TotaalDiensten</code><br><code>Diensten.<wbr>TotaalDiensten</code></td><td>Aantal diensten per lid per maand in een jaar, alleen op clubbedrijf dagen, met een jaartotaal per lid.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Klaarzetten van de invoer voor toevoegen en wijzigen: niet instelbare velden weghalen en de datum in het juiste formaat zetten.</td></tr>
+        <tr><td><code>bepaalToegestaneDatums</code></td><td>privé</td><td>Voor een DDWV lid de DDWV dagen binnen de gevraagde periode; voor anderen geen beperking.</td></tr>
+        <tr><td><code>maskeerUitbetaaldVoorGebruiker</code></td><td>privé</td><td>Haalt het veld <code>UITBETAALD</code> uit het antwoord voor iedereen behalve beheerder en beheerder DDWV.</td></tr>
+        <tr><td><code>controleerSchrijfrechten</code></td><td>privé</td><td>Wie mag een dienst wijzigen of verwijderen: nooit een DDWV lid, altijd beheerders en roostermaker, anderen alleen de eigen dienst en dicht bij de datum alleen binnen 4 uur na de laatste wijziging.</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Lege placeholder; de regels staan in <code>AddObject</code> zelf.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Lege placeholder; de regels staan in <code>controleerSchrijfrechten</code>.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Lege placeholder; de regels staan in <code>controleerSchrijfrechten</code>.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangTotaalDiensten</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">19.4 Service</h2>
+    <p>
+        <code>src/modules/diensten/diensten.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. Iedere wijziging
+        stuurt een event voor audit en MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén dienst ophalen op ID.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Diensten zoeken met filters, eventueel beperkt tot de toegestane datums uit de controller.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een dienst toevoegen: koppelt de roosterdag en controleert dat het type dienst die dag nog vrij is.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een dienst wijzigen met dezelfde koppeling en controle.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een als verwijderd gemarkeerde dienst definitief verwijderen.</td></tr>
+        <tr><td><code>TotaalDiensten</code></td><td>Telt de diensten per lid per maand op clubbedrijf dagen, met na ieder lid een jaartotaal.</td></tr>
+        <tr><td><code>LidHeeftDienst</code></td><td>Heeft een lid op een datum een dienst. Gebruikt voor de toegang van DDWV crew.</td></tr>
+        <tr><td><code>LidDienstDatums</code></td><td>Alle datums waarop een lid een dienst heeft. Gebruikt voor de vliegdagen die DDWV crew mag zien.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de records met hun relaties om naar de vorm van het antwoord.</td></tr>
+        <tr><td><code>vindOfMaakRooster</code></td><td>Zoekt de roosterdag van een datum en maakt die aan als hij nog niet bestaat, zodat de client geen <code>ROOSTER_ID</code> hoeft te kennen.</td></tr>
+        <tr><td><code>uniekeDienst</code></td><td>Een type dienst mag maar één keer per datum voorkomen; anders 409.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="scheduler">19.5 Scheduler</h2>
+    <p>
+        <code>src/modules/diensten/diensten.scheduler.ts</code> verwijdert dagelijks (standaard 04:00, vóór de rooster
+        scheduler) de diensten die ouder zijn dan <code>MAANDEN_BEWAREN</code> (12) maanden. Instellingen: zie
+        <a href="040-configuratie.html#helios">4.2</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>onApplicationBootstrap</code></td><td>Voert het opruimen direct uit bij het opstarten, tenzij uitgeschakeld.</td></tr>
+        <tr><td><code>handleCron</code></td><td>Start het opruimen op het tijdstip van de cron expressie.</td></tr>
+        <tr><td><code>Uitvoeren</code></td><td>Bepaalt het lid voor de audit en roept het opruimen aan; vangt fouten af en logt ze.</td></tr>
+        <tr><td><code>VerwijderDiensten</code></td><td>Verwijdert de oude diensten definitief, per dag met een pauze ertussen.</td></tr>
+        <tr><td><code>isActief</code></td><td>Staat de scheduler aan (<code>DIENSTEN_SCHEDULER</code>).</td></tr>
+        <tr><td><code>maandenBewaren</code></td><td>Hoeveel maanden oude diensten bewaard blijven.</td></tr>
+        </tbody>
+    </table></div>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

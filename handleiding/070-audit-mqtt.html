@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Audit en MQTT</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>7. Audit en MQTT</h1>
+    <p>
+        Iedere wijziging in de database wordt op twee manieren vastgelegd en doorgegeven: in de <strong>audit</strong>
+        (wie heeft wat gewijzigd) en als <strong>MQTT bericht</strong> (zodat andere applicaties direct kunnen reageren).
+    </p>
+
+    <h2 id="werking">7.1 Hoe het werkt</h2>
+    <p>
+        Na iedere wijziging stuurt de service van de module een <em>event</em> binnen Helios.js. Twee onderdelen luisteren
+        naar die events: de audit en de MQTT publicatie.
+    </p>
+    <div class="stroom">
+        <span>Service wijzigt de database<br><small>bijv. <code>VliegtuigenService.UpdateObject</code></small></span><b>&rarr;</b>
+        <span>event<br><small><code>db.created</code> / <code>db.updated</code> / <code>db.removed</code></small></span><b>&rarr;</b>
+        <span>audit record<br><small>tabel <code>audit</code></small></span><b>+</b>
+        <span>MQTT bericht<br><small>topic <code>gezc/helios</code></small></span>
+    </div>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Event</th><th>Bij</th><th>Meegestuurd</th></tr></thead>
+            <tbody>
+            <tr><td><code>db.created</code></td><td><code>AddObject</code></td><td>module, ID, de invoer, het resultaat, wie</td></tr>
+            <tr><td><code>db.updated</code></td><td><code>UpdateObject</code>, ook <code>DeleteObject</code> en <code>RestoreObject</code> (die zetten <code>VERWIJDERD</code>)</td><td>module, ID, het record ervoor, de wijziging, het resultaat, wie</td></tr>
+            <tr><td><code>db.removed</code></td><td><code>RemoveObject</code> (definitief verwijderen)</td><td>module, ID, het record ervoor, wie</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li>Iedere wijziging gaat via de service van de eigen tabel (zie <a href="080-opbouw.html#modules">8.3</a>); daardoor
+            wordt geen wijziging overgeslagen.</li>
+        <li>Mislukt het vastleggen in de audit of het versturen via MQTT, dan wordt dat gelogd, maar de wijziging zelf
+            gaat gewoon door.</li>
+    </ul>
+
+    <h2 id="audit">7.2 Audit</h2>
+    <p>
+        <strong>Iedere wijziging aan de database maakt een audit record aan</strong> in de tabel <code>audit</code>.
+        Daarmee is altijd na te gaan wie wat wanneer heeft gewijzigd, en wat er eerst stond.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Veld</th><th>Inhoud</th></tr></thead>
+            <tbody>
+            <tr><td><code>DATUM</code></td><td>Wanneer.</td></tr>
+            <tr><td><code>LID_ID</code></td><td>Wie: de ingelogde gebruiker, of bij automatische taken het lid uit <code>CRONJOB_ACTOR_ID</code> (anders een beheerder).</td></tr>
+            <tr><td><code>TABEL_NAAM</code></td><td>Welke module, met de naam van de service, bijv. <code>VliegtuigenService</code>.</td></tr>
+            <tr><td><code>OBJECT_ID</code></td><td>Het ID van het gewijzigde record.</td></tr>
+            <tr><td><code>ACTIE</code></td><td><code>Toevoegen</code>, <code>Aanpassen</code> (ook markeren als verwijderd en herstellen) of <code>Verwijderd</code> (definitief).</td></tr>
+            <tr><td><code>VOOR</code></td><td>Het record vóór de wijziging (JSON).</td></tr>
+            <tr><td><code>DATA</code></td><td>De wijziging zoals die gevraagd werd (JSON).</td></tr>
+            <tr><td><code>RESULTAAT</code></td><td>Het record na de wijziging (JSON).</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li><strong>Bekijken</strong> — in Pegasus onder <strong>Beheer &rarr; Audit</strong>. De beheerder ziet alles,
+            een ander lid alleen zijn eigen wijzigingen.</li>
+        <li><strong>Bewaren</strong> — audit records ouder dan <code>AUDIT_MAANDEN_BEWAREN</code> (standaard 6 maanden)
+            worden iedere nacht verwijderd (zie <a href="040-configuratie.html#helios">4.2</a>).</li>
+        <li><strong>Uitzonderen</strong> — onderdelen met veel wijzigingen die niet interessant zijn, kunnen buiten de audit
+            gehouden worden met <code>LOGGING_EXCLUDE_AUDIT</code>, bijv. <code>Aanwezig*</code>.</li>
+    </ul>
+
+    <h2 id="mqtt">7.3 MQTT berichten</h2>
+    <p>
+        <strong>Iedere aanpassing (toevoegen, wijzigen, verwijderen) stuurt ook een MQTT bericht</strong> naar de MQTT
+        broker, op het topic <code>gezc/helios</code>. Het bericht bevat de database actie, de tabel van de module, de
+        originele gegevens, de aanpassing en het resultaat.
+    </p>
+    <pre><code>{
+  "type": "aanpassen",
+  "table": "ref_vliegtuigen",
+  "data": {
+    "voor":      [ { "ID": 9004, "REGISTRATIE": "PH-9004", "INZETBAAR": true,  ... } ],
+    "data":        { "INZETBAAR": false },
+    "resultaat": [ { "ID": 9004, "REGISTRATIE": "PH-9004", "INZETBAAR": false, ... } ],
+    "record_id": 9004
+  },
+  "timestamp": "2026-12-04T10:15:00.000Z"
+}</code></pre>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Veld</th><th>Inhoud</th></tr></thead>
+            <tbody>
+            <tr><td><code>type</code></td><td>De database actie, zie de tabel hieronder.</td></tr>
+            <tr><td><code>table</code></td><td>De module, met de naam van de tabel in de database, bijv. <code>ref_vliegtuigen</code>, <code>oper_startlijst</code>, <code>ref_leden</code>.</td></tr>
+            <tr><td><code>data.voor</code></td><td>De originele gegevens: het record vóór de aanpassing.</td></tr>
+            <tr><td><code>data.data</code></td><td>De aanpassing: wat er gevraagd werd.</td></tr>
+            <tr><td><code>data.resultaat</code></td><td>Het resultaat: het record na de aanpassing.</td></tr>
+            <tr><td><code>data.record_id</code></td><td>Het ID van het record.</td></tr>
+            <tr><td><code>timestamp</code></td><td>Wanneer het bericht verstuurd is (UTC).</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Welke delen gevuld zijn, hangt af van de actie:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th><code>type</code></th><th>Bij</th><th><code>voor</code></th><th><code>data</code></th><th><code>resultaat</code></th></tr></thead>
+            <tbody>
+            <tr><td><code>toevoegen</code></td><td>nieuw record (<code>AddObject</code>)</td><td>—</td><td>de invoer</td><td>het nieuwe record</td></tr>
+            <tr><td><code>aanpassen</code></td><td>wijzigen (<code>UpdateObject</code>)</td><td>het oude record</td><td>de wijziging</td><td>het nieuwe record</td></tr>
+            <tr><td><code>verwijderd</code></td><td>markeren als verwijderd (<code>DeleteObject</code>)</td><td>het oude record</td><td>—</td><td>—</td></tr>
+            <tr><td><code>herstel</code></td><td>verwijderen ongedaan maken (<code>RestoreObject</code>)</td><td>—</td><td>—</td><td>het herstelde record</td></tr>
+            <tr><td><code>elimineer</code></td><td>definitief verwijderen (<code>RemoveObject</code>)</td><td>het verwijderde record</td><td>—</td><td>—</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="let-op">
+        Wachtwoorden en tokens (<code>WACHTWOORD</code>, <code>REFRESH_TOKEN</code>, <code>INGEVOERD_WACHTWOORD</code>)
+        staan nooit in een MQTT bericht: Helios.js maakt ze leeg, want iedere abonnee kan meelezen. Persoonsgegevens
+        staan er wel in. Bescherm de broker daarom met een wachtwoord (zie <a href="020-beginnen.html#extern">2.6</a>).
+    </div>
+    <p>
+        Staat MQTT uit (<code>MQTT_HOST</code> leeg), dan worden er geen berichten verstuurd; de audit werkt gewoon. De
+        instellingen staan in <a href="040-configuratie.html#helios">4.2</a>.
+    </p>
+
+    <h2 id="abonneren">7.4 Abonneren vanuit een andere applicatie</h2>
+    <p>
+        Externe applicaties kunnen zich abonneren op het topic <code>gezc/helios</code> en krijgen dan iedere wijziging
+        direct binnen, zonder Helios.js steeds te hoeven bevragen. Zo werken de koppelingen:
+    </p>
+    <ul>
+        <li><strong>helios-sync</strong> — past bij een wijziging van een lid het Google account en de groepen aan, en
+            werkt e-Boekhouden en Glidernet bij.</li>
+        <li><strong>helios2chat</strong> — plaatst berichten in Google Chat.</li>
+    </ul>
+    <p>Meelezen op je eigen computer, met de MQTT broker uit de ontwikkelomgeving (zie <a href="030-ontwikkelen.html#docker">3.6</a>):</p>
+    <pre><code>docker exec -it helios-mqtt mosquitto_sub -t 'gezc/helios' -v</code></pre>
+    <p>In een eigen Node.js applicatie, met het pakket <code>mqtt</code>:</p>
+    <pre><code>const mqtt = require('mqtt');
+const client = mqtt.connect('mqtt://localhost:1883', { username: '...', password: '...' });
+
+client.on('connect', () =&gt; client.subscribe('gezc/helios'));
+client.on('message', (topic, bericht) =&gt; {
+   const { type, table, data } = JSON.parse(bericht.toString());
+   if (table === 'ref_leden' &amp;&amp; type === 'aanpassen') {
+      console.log('lid gewijzigd', data.record_id, data.resultaat[0]);
+   }
+});</code></pre>
+    <ul>
+        <li>Filter op <code>table</code> en <code>type</code>: alle wijzigingen van alle modules komen op hetzelfde topic.</li>
+        <li>Berichten worden niet bewaard (QoS 0, geen <em>retained</em> berichten). Een applicatie die niet verbonden is,
+            mist de wijzigingen in die tijd. Haal na het (opnieuw) verbinden de actuele gegevens op via de REST API.</li>
+        <li>Is het bericht niet genoeg, vraag dan het volledige record op via de REST API met <code>data.record_id</code>.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

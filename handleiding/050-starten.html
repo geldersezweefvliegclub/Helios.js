@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Starten</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>5. Starten</h1>
+    <p>
+        Helios.js en Pegasus lokaal starten. Hiervoor zijn de tools geïnstalleerd, is de code opgehaald en draaien de
+        Docker containers (hoofdstuk 3), en zijn de instellingen gemaakt (hoofdstuk 4).
+    </p>
+
+    <h2 id="helios">5.1 Helios.js lokaal starten</h2>
+    <p>Alle opdrachten in de map <code>Helios.js</code>.</p>
+    <ol class="stappen">
+        <li><strong>Docker containers</strong> — de database, phpMyAdmin en de MQTT broker draaien
+            (<code>docker compose up -d</code>, zie <a href="030-ontwikkelen.html#docker">3.6</a>).</li>
+        <li><strong>Instellingen</strong> — maak de <code>.env</code> zoals in
+            <a href="040-configuratie.html#voorbeelden">4.4</a> (ontwikkelomgeving). De <code>.env</code> gaat nooit naar
+            GitHub.</li>
+        <li><strong>Bibliotheken installeren en de database klaarzetten</strong>:
+            <pre><code>npm ci
+npx prisma generate
+npx prisma migrate deploy</code></pre>
+            <code>prisma generate</code> maakt de code voor de database toegang (en de API beschrijving),
+            <code>prisma migrate deploy</code> maakt de tabellen in de database.</li>
+        <li><strong>Testgegevens laden</strong> — een nieuwe database is leeg. Het script
+            <code>prisma/testdata/testdata.sql</code> vult de keuzelijsten (types), de toegangsrechten, de competenties,
+            8 vliegtuigen (5 clubvliegtuigen, 1 sleepvliegtuig, 2 privé) en 22 dummy leden:
+            <pre><code># macOS
+docker exec -i helios-database mariadb -uroot -prootroot helios &lt; prisma/testdata/testdata.sql
+
+# Windows (PowerShell)
+Get-Content prisma/testdata/testdata.sql | docker exec -i helios-database mariadb -uroot -prootroot helios</code></pre>
+            Inloggen met de voornaam als inlognaam en <code>Helios-&lt;inlognaam&gt;-2026</code> als wachtwoord, ook
+            te vinden in het veld <em>Opmerkingen</em> van het lid. Dit werkt alleen als <code>GOOGLE_CLIENT_ID</code>
+            in de <code>.env</code> leeg is (zie <a href="040-configuratie.html#helios">4.2</a>), anders moeten de clubleden
+            met Google inloggen:
+            <div class="tabel-scroll">
+                <table>
+                    <thead><tr><th>Rol</th><th>Inlognaam</th><th>Wachtwoord</th></tr></thead>
+                    <tbody>
+                    <tr><td>Beheerder</td><td><code>bart</code></td><td><code>Helios-bart-2026</code></td></tr>
+                    <tr><td>DDWV beheerder</td><td><code>diana</code></td><td><code>Helios-diana-2026</code></td></tr>
+                    <tr><td>CIMT</td><td><code>carla</code></td><td><code>Helios-carla-2026</code></td></tr>
+                    <tr><td>Instructeur</td><td><code>ivo</code>, <code>inge</code></td><td><code>Helios-ivo-2026</code>, ...</td></tr>
+                    <tr><td>Roostermaker</td><td><code>rob</code></td><td><code>Helios-rob-2026</code></td></tr>
+                    <tr><td>Lierist</td><td><code>lars</code>, <code>lotte</code></td><td></td></tr>
+                    <tr><td>Startleider</td><td><code>sander</code>, <code>sophie</code></td><td></td></tr>
+                    <tr><td>LIO</td><td><code>luuk</code></td><td></td></tr>
+                    <tr><td>Lid</td><td><code>anna</code>, <code>bram</code>, <code>eva</code>, <code>femke</code>, <code>gijs</code>, <code>hanna</code></td><td></td></tr>
+                    <tr><td>Donateur</td><td><code>daan</code>, <code>mila</code></td><td></td></tr>
+                    <tr><td>DDWV vlieger</td><td><code>thijs</code>, <code>noor</code>, <code>jesse</code></td><td></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            Alleen voor de ontwikkelomgeving: nooit op een productie database uitvoeren.
+            <br>Zijn de types, toegangsrechten of competenties van de club veranderd, dan maakt
+            <code>npm run testdata:maak</code> het script opnieuw, met de referentiegegevens uit de database van
+            <code>DATABASE_URL</code>. De dummy vliegtuigen en leden staan in <code>prisma/testdata/maak-testdata.cjs</code>.</li>
+        <li><strong>Starten</strong>:
+            <pre><code>npm start</code></pre>
+            Helios.js draait op <a href="http://localhost:3000">http://localhost:3000</a> en herstart vanzelf als je
+            de code aanpast. De beschrijving van alle endpoints (Swagger) staat op
+            <a href="http://localhost:3000/docs">http://localhost:3000/docs</a>. In WebStorm kun je ook het
+            npm script <em>start</em> starten vanuit het <em>npm</em> venster.</li>
+        <li><strong>Tests</strong>:
+            <pre><code>npm test</code></pre>
+            Op Windows werkt dit script alleen in <em>Git Bash</em> (geïnstalleerd met Git) of WSL, niet in
+            PowerShell: het zet een instelling op de Linux/macOS manier.</li>
+    </ol>
+    <div class="let-op">
+        Is de database na een <code>git pull</code> veranderd (nieuwe migratie), voer dan opnieuw
+        <code>npx prisma generate</code> en <code>npx prisma migrate deploy</code> uit.
+    </div>
+
+    <h2 id="pegasus">5.2 Pegasus lokaal starten</h2>
+    <p>Alle opdrachten in de map <code>Pegasus</code>. Helios.js moet draaien.</p>
+    <ol class="stappen">
+        <li><strong>Bibliotheken installeren</strong>:
+            <pre><code>npm ci</code></pre></li>
+        <li><strong>Instellingen</strong> — <code>src/assets/pegasus.config.json</code> verwijst al naar de lokale
+            Helios.js (<code>"url": "http://localhost:3000/"</code>). Pas niets aan; de instellingen staan in
+            <a href="040-configuratie.html#pegasus">4.3</a>.</li>
+        <li><strong>Starten</strong>:
+            <pre><code>npm start</code></pre>
+            Open <a href="http://localhost:4200">http://localhost:4200</a>. Wijzigingen in de code zie je meteen in de
+            browser. Log in via <em>Donateur of DDWV'er</em> (of direct het formulier, als Google niet is ingesteld)
+            met een testaccount uit stap 4 van 5.1, bijvoorbeeld <code>bart</code> / <code>Helios-bart-2026</code> (beheerder).</li>
+        <li><strong>Tests</strong> (gebruikt Chrome):
+            <pre><code>npm test</code></pre></li>
+    </ol>
+
+    <h2 id="problemen">5.3 Veelvoorkomende problemen</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead>
+            <tr><th>Melding</th><th>Oplossing</th></tr>
+            </thead>
+            <tbody>
+            <tr><td><code>Can't reach database server at localhost:3306</code></td><td>Docker Desktop draait niet of de database is niet gestart: start Docker Desktop en <code>docker compose up -d</code> (zie 3.6).</td></tr>
+            <tr><td><code>JWT_ACCESS_TOKEN_SECRET ontbreekt</code></td><td>De <code>.env</code> ontbreekt of is niet ingevuld, zie 4.4.</td></tr>
+            <tr><td><code>port 3000 / 4200 is already in use</code></td><td>Helios.js of Pegasus draait al (bijv. in een ander venster of in de editor). Stop die eerst.</td></tr>
+            <tr><td>Pegasus: "De server is niet bereikbaar"</td><td>Helios.js draait niet, of <code>PEGASUS_URL</code> in <code>.env</code> is niet <code>http://localhost:4200</code> (CORS).</td></tr>
+            <tr><td><code>node: command not found</code> of verkeerde versie</td><td>Open een nieuw venster. macOS: controleer de <code>PATH</code> regel van stap 3 in 3.2.</td></tr>
+            <tr><td>Windows: <code>npm.ps1 cannot be loaded</code></td><td>Scripts toestaan, zie stap 4 van 3.3.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Aanwezig leden</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>16. Aanwezig leden</h1>
+    <p>
+        De module aanwezig leden houdt bij welke leden zich voor een vliegdag hebben aangemeld, wanneer ze aankwamen en
+        vertrokken en met welk vliegtuigtype ze willen vliegen. De tabel is <code>oper_aanwezig_leden</code>. Leden
+        melden zich aan en af via Pegasus; de starttoren beheert de lijst tijdens de vliegdag. De
+        <a href="150-module-startlijst.html">startlijst</a> meldt leden automatisch aan zodra ze een start maken, en het
+        inloggen gebruikt <code>IsAangemeld</code>. Een scheduler ruimt oude aanmeldingen op.
+    </p>
+
+    <h2 id="tabel">16.1 Tabel en DTO's</h2>
+    <p>
+        Tabel <code>oper_aanwezig_leden</code> (<code>@@map("oper_aanwezig_leden")</code>), model
+        <code>OperAanwezigLid</code> in <code>prisma/schema/OperAanwezigLid.prisma</code>. De gegenereerde DTO's (zie
+        <a href="080-opbouw.html#prisma">8.1</a>): <code>operAanwezigLid.dto.ts</code>,
+        <code>create-operAanwezigLid.dto.ts</code>, <code>update-operAanwezigLid.dto.ts</code> en
+        <code>connect-operAanwezigLid.dto.ts</code>.
+    </p>
+    <p>Eigen DTO's in <code>src/modules/aanwezig-leden</code>:</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Bestand</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObjectsOperAanwezigLedenRequest.<wbr>ts</code></td><td>Zoekparameters van <code>GetObjects</code>, o.a. leden (<code>IN</code>), lidtypes, niet vertrokken en vliegveld.</td></tr>
+        <tr><td><code>GetObjectsOperAanwezigLedenResponse.<wbr>ts</code></td><td>Een aanmelding met gegevens van het lid, gewenste vliegtuigtypes, vliegtijd, starts, of het lid nu vliegt en de barometer.</td></tr>
+        <tr><td><code>AanmeldenRequest.<wbr>ts</code></td><td>Invoer voor <code>Aanmelden</code>: lid, datum en optioneel tijdstip, vliegtuigtype, overland vliegtuig en opmerkingen.</td></tr>
+        <tr><td><code>AfmeldenRequest.<wbr>ts</code></td><td>Invoer voor <code>Afmelden</code>: lid, optioneel de aanmelding (<code>ID</code>) en vertrektijd.</td></tr>
+        <tr><td><code>AanwezigLedenSamenvattingResponse.<wbr>ts</code></td><td>Samenvatting van een vliegdag: aantallen per vliegstatus en functie, gevraagde types en overland vliegtuigen.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="swagger">16.2 Swagger</h2>
+    <p>
+        De endpoints van deze module staan in de Swagger pagina onder <strong>AanwezigLeden</strong>. Daar zie je per endpoint
+        de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/AanwezigLeden"><code>http://localhost:3000/docs#/AanwezigLeden</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/AanwezigLeden</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">16.3 Controller</h2>
+    <p>
+        <code>src/modules/aanwezig-leden/aanwezig-leden.controller.ts</code>, route <code>/AanwezigLeden</code>. Rechten via
+        <a href="060-autorisatie.html#heefttoegang">heeftToegang</a> en
+        <a href="060-autorisatie.html#heeftdatatoegang">heeftDataToegang</a>, rechten in
+        <a href="060-autorisatie.html#permissies">ref_permissie</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td><code>GET /<wbr>AanwezigLeden/<wbr>GetObject</code><br><code>AanwezigLeden.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>AanwezigLeden/<wbr>GetObjects</code><br><code>AanwezigLeden.<wbr>GetObjects</code></td><td>Standaard, zie 8.4. Het antwoord gaat door <code>PrivacyMask</code>.</td></tr>
+        <tr><td><code>AddObject</code></td><td><code>POST /<wbr>AanwezigLeden/<wbr>SaveObject</code><br><code>AanwezigLeden.<wbr>AddObject</code></td><td>Standaard, zie 8.4. <code>DATUM</code> en <code>LID_ID</code> zijn verplicht.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>AanwezigLeden/<wbr>SaveObject</code><br><code>AanwezigLeden.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>DeleteObject</code></td><td><code>DELETE /<wbr>AanwezigLeden/<wbr>DeleteObject</code><br><code>AanwezigLeden.<wbr>DeleteObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>AanwezigLeden/<wbr>RemoveObject</code><br><code>AanwezigLeden.<wbr>RemoveObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>AanwezigLeden/<wbr>RestoreObject</code><br><code>AanwezigLeden.<wbr>RestoreObject</code></td><td>Standaard, zie 8.4.</td></tr>
+        <tr><td><code>Aanmelden</code></td><td><code>POST /<wbr>AanwezigLeden/<wbr>Aanmelden</code><br><code>AanwezigLeden.<wbr>Aanmelden</code></td><td>Een lid aanmelden voor een vliegdag; bestaat de aanmelding al, dan wordt die bijgewerkt.</td></tr>
+        <tr><td><code>Afmelden</code></td><td><code>POST /<wbr>AanwezigLeden/<wbr>Afmelden</code><br><code>AanwezigLeden.<wbr>Afmelden</code></td><td>Een aangemeld lid afmelden (vertrektijd zetten).</td></tr>
+        <tr><td><code>Samenvatting</code></td><td><code>GET /<wbr>AanwezigLeden/<wbr>Samenvatting</code><br><code>AanwezigLeden.<wbr>Samenvatting</code></td><td>Samenvatting van de aanmeldingen van een vliegdag, standaard vandaag.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Klaarzetten van de invoer voor toevoegen en wijzigen: niet instelbare velden weghalen en datum en tijden in het juiste formaat zetten.</td></tr>
+        <tr><td><code>PrivacyMask</code></td><td>privé</td><td>Schermt gegevens af: de barometer alleen voor beheerder, instructeur en CIMT; een DDWV lid ziet van niet-DDWV leden geen persoonsgegevens.</td></tr>
+        <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Controle voor <code>AddObject</code>: alleen een eigen aanmelding, tenzij volledige toegang op die datum.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Controle voor <code>UpdateObject</code>: alleen de eigen aanmelding, en die niet verplaatsen naar een ander lid of andere datum.</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Controle voor <code>DeleteObject</code>: alleen de eigen aanmelding, tenzij volledige toegang op die datum.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangAanmelden</code></td><td>privé</td><td>Controle voor <code>Aanmelden</code>: alleen jezelf, tenzij volledige toegang op die datum.</td></tr>
+        <tr><td><code>heeftDataToegangAfmelden</code></td><td>privé</td><td>Controle voor <code>Afmelden</code>: alleen jezelf, tenzij volledige toegang op die datum.</td></tr>
+        <tr><td><code>heeftDataToegangSamenvatting</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>controleerEigenAanmelding</code></td><td>privé</td><td>Een aanmelding van een ander lid mag alleen met volledige toegang op die datum; anders 401.</td></tr>
+        <tr><td><code>heeftVolleToegangOpDatum</code></td><td>privé</td><td>Heeft de gebruiker volledige toegang tot de aanmeldingen van een datum (beheerder, instructeur, CIMT, starttoren vandaag, DDWV rollen op DDWV dagen).</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">16.4 Service</h2>
+    <p>
+        <code>src/modules/aanwezig-leden/aanwezig-leden.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>.
+        Iedere wijziging stuurt een event voor audit en MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetObject</code></td><td>Eén aanmelding ophalen op ID.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Aanmeldingen zoeken met filters, aangevuld met gegevens van lid, vliegtuig en vluchten van die dag.</td></tr>
+        <tr><td><code>AddObject</code></td><td>Een aanmelding toevoegen.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een aanmelding wijzigen.</td></tr>
+        <tr><td><code>RemoveObject</code></td><td>Een als verwijderd gemarkeerde aanmelding definitief verwijderen.</td></tr>
+        <tr><td><code>IsAangemeld</code></td><td>Is de gebruiker vandaag aangemeld. Gebruikt bij het inloggen.</td></tr>
+        <tr><td><code>Aanmelden</code></td><td>Maakt een nieuwe aanmelding (achteraan de lijst) of werkt de bestaande bij, bijv. een extra gewenst vliegtuigtype of opnieuw aanwezig na vertrek.</td></tr>
+        <tr><td><code>Afmelden</code></td><td>Zet de vertrektijd van een bestaande aanmelding; zonder aanmelding 409.</td></tr>
+        <tr><td><code>Samenvatting</code></td><td>Telt de aanmeldingen van een dag per vliegstatus en functie, de gevraagde clubtypes en de overland clubkisten.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de records om naar het <code>GetObjects</code> antwoord, met vliegtuigtypes, barometer en vluchtgegevens uit de startlijst.</td></tr>
+        <tr><td><code>BestaandeAanmelding</code></td><td>Zoekt de actieve aanmelding van een lid op een datum.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="scheduler">16.5 Scheduler</h2>
+    <p>
+        <code>src/modules/aanwezig-leden/aanwezig-leden.scheduler.ts</code> verwijdert dagelijks (standaard 04:30) de
+        aanmeldingen die ouder zijn dan <code>AANWEZIG_LEDEN_MAANDEN_BEWAREN</code> (6) maanden. Instellingen: zie
+        <a href="040-configuratie.html#helios">4.2</a>.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>onApplicationBootstrap</code></td><td>Voert het opruimen direct uit bij het opstarten, tenzij uitgeschakeld.</td></tr>
+        <tr><td><code>handleCron</code></td><td>Start het opruimen op het tijdstip van de cron expressie.</td></tr>
+        <tr><td><code>Uitvoeren</code></td><td>Bepaalt het lid voor de audit en roept het opruimen aan; vangt fouten af en logt ze.</td></tr>
+        <tr><td><code>VerwijderAanwezigLeden</code></td><td>Verwijdert de oude aanmeldingen definitief, dag voor dag met een pauze ertussen.</td></tr>
+        <tr><td><code>isActief</code></td><td>Staat de scheduler aan (<code>AANWEZIG_LEDEN_SCHEDULER</code>).</td></tr>
+        <tr><td><code>maandenBewaren</code></td><td>Hoeveel maanden aanmeldingen bewaard blijven.</td></tr>
+        </tbody>
+    </table></div>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Helios handleiding</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>Helios handleiding</h1>
+    <p>
+        Deze handleiding beschrijft de werking, de instellingen en het beheer van Helios (Helios.js en Pegasus).
+        Kies hieronder een hoofdstuk, of gebruik de inhoudsopgave links.
+    </p>
+
+    <!-- Nieuw hoofdstuk: maak een html bestand in deze directory (met de opbouw van een bestaande pagina), zet het
+         in HOOFDSTUKKEN in navigatie.js en voeg hier een <li> toe. De bestandsnaam begint met een volgnummer in
+         stappen van 10 (hoofdstuk 9 = 090-...), zodat de bestanden in dezelfde volgorde staan als in de handleiding.
+         Een tussengevoegd hoofdstuk krijgt een nummer ertussen (bijv. 085-...). -->
+    <ul class="hoofdstukken">
+        <li>
+            <a href="010-functioneel.html">1. Functionele beschrijving</a>
+            <span class="omschrijving">Wat Helios op hoofdlijnen doet: opbouw, gebruikers, functies en automatische taken</span>
+        </li>
+        <li>
+            <a href="020-beginnen.html">2. Hoe te beginnen</a>
+            <span class="omschrijving">Logische opbouw, de onderdelen, GitHub en Docker Hub, installeren met docker compose</span>
+        </li>
+        <li>
+            <a href="030-ontwikkelen.html">3. Opzetten ontwikkelomgeving</a>
+            <span class="omschrijving">Tools installeren op macOS en Windows, code ophalen van GitHub, Docker containers (database, phpMyAdmin, MQTT)</span>
+        </li>
+        <li>
+            <a href="040-configuratie.html">4. Configuratie</a>
+            <span class="omschrijving">Alle instellingen van Helios.js (.env) en Pegasus (pegasus.config.json), met voorbeelden voor ontwikkeling en productie</span>
+        </li>
+        <li>
+            <a href="050-starten.html">5. Starten</a>
+            <span class="omschrijving">Helios.js en Pegasus lokaal starten, testgegevens laden, veelvoorkomende problemen</span>
+        </li>
+        <li>
+            <a href="060-autorisatie.html">6. Autorisatie</a>
+            <span class="omschrijving">Inloggen met Google en lokaal, rollen, de permissietabel, heeftToegang en heeftDataToegang</span>
+        </li>
+        <li>
+            <a href="070-audit-mqtt.html">7. Audit en MQTT</a>
+            <span class="omschrijving">Iedere wijziging in de audit en als MQTT bericht, de inhoud van een bericht, abonneren vanuit een andere applicatie</span>
+        </li>
+        <li>
+            <a href="080-opbouw.html">8. Opbouw van de code</a>
+            <span class="omschrijving">Modules, de taak van de controller en de service, van verzoek tot database, datamodel en migraties</span>
+        </li>
+    </ul>
+
+    <h2 id="modules">Modules</h2>
+    <p>Hoofdstuk 9 en verder beschrijven iedere module van Helios.js: de tabel, en per functie in de controller en de service de bedoeling. Voor de details lees je de source.</p>
+    <h3>Referentietabellen</h3>
+    <p class="omschrijving">Keuzelijsten en toegangsrechten die de rest van Helios gebruikt.</p>
+    <ul class="hoofdstukken">
+        <li><a href="090-module-types-groepen.html">9. Typegroepen</a></li>
+        <li><a href="100-module-types.html">10. Types</a></li>
+        <li><a href="110-module-authorisatie.html">11. Toegangsrechten (authorisatie)</a></li>
+    </ul>
+    <h3>Operationele referentietabellen</h3>
+    <p class="omschrijving">Leden, vliegtuigen en competenties: de vaste gegevens van de club.</p>
+    <ul class="hoofdstukken">
+        <li><a href="120-module-leden.html">12. Leden</a></li>
+        <li><a href="130-module-vliegtuigen.html">13. Vliegtuigen</a></li>
+        <li><a href="140-module-competenties.html">14. Competenties</a></li>
+    </ul>
+    <h3>Operationele data</h3>
+    <p class="omschrijving">De gegevens van iedere dag: starts, aanmeldingen, rooster, opleiding, financiën en beheer.</p>
+    <ul class="hoofdstukken">
+        <li><a href="150-module-startlijst.html">15. Startlijst</a></li>
+        <li><a href="160-module-aanwezig-leden.html">16. Aanwezig leden</a></li>
+        <li><a href="170-module-aanwezig-vliegtuigen.html">17. Aanwezig vliegtuigen</a></li>
+        <li><a href="180-module-rooster.html">18. Rooster</a></li>
+        <li><a href="190-module-diensten.html">19. Diensten</a></li>
+        <li><a href="200-module-dag-info.html">20. Dag info</a></li>
+        <li><a href="210-module-dag-rapporten.html">21. Dagrapporten</a></li>
+        <li><a href="220-module-reservering.html">22. Reservering</a></li>
+        <li><a href="230-module-progressie.html">23. Progressie</a></li>
+        <li><a href="240-module-tracks.html">24. Tracks</a></li>
+        <li><a href="250-module-journaal.html">25. Journaal</a></li>
+        <li><a href="260-module-transacties.html">26. Transacties</a></li>
+        <li><a href="270-module-facturen.html">27. Facturen</a></li>
+        <li><a href="280-module-brandstof.html">28. Brandstof</a></li>
+        <li><a href="290-module-winterwerk.html">29. Winterwerk</a></li>
+        <li><a href="300-module-agenda.html">30. Agenda</a></li>
+        <li><a href="310-module-documenten.html">31. Documenten</a></li>
+        <li><a href="320-module-audit.html">32. Audit</a></li>
+        <li><a href="330-module-login.html">33. Login</a></li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>
