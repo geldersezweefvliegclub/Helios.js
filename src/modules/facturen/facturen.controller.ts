@@ -44,7 +44,6 @@ export class FacturenController  extends HeliosController
       @Query('ID') id: number): Promise<FactuurResponse>
    {
       this.logger.verbose(`FacturenController.GetObject(${safeStringify({currentUser, id})})`);
-      // TODO: PHP vereist hier isBeheerder() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Facturen.GetObject');
       this.heeftDataToegangGetObject(currentUser);
       const obj = await this.FacturenService.GetObject(id);
@@ -57,7 +56,6 @@ export class FacturenController  extends HeliosController
       @Query() queryParams: GetObjectsOperFacturenRequest): Promise<IHeliosGetObjectsResponse<GetObjectsOperFacturenResponse>>
    {
       this.logger.verbose(`FacturenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
-      // TODO: PHP vereist hier isBeheerder() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Facturen.GetObjects');
       this.heeftDataToegangGetObjects(currentUser);
       return await this.FacturenService.GetObjects(queryParams);
@@ -71,7 +69,6 @@ export class FacturenController  extends HeliosController
       @Body() data: CreateOperFactuurDto): Promise<FactuurResponse>
    {
       this.logger.verbose(`FacturenController.AddObject(${safeStringify({currentUser, data})})`);
-      // TODO: PHP vereist hier isBeheerder() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Facturen.AddObject');
       this.heeftDataToegangAddObject(currentUser);
       bodyHeeftData(data);
@@ -90,7 +87,6 @@ export class FacturenController  extends HeliosController
    {
       id = id ?? data.ID;
       this.logger.verbose(`FacturenController.UpdateObject(${safeStringify({currentUser, id, data})})`);
-      // TODO: PHP vereist hier isBeheerder() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Facturen.UpdateObject');
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
@@ -108,7 +104,6 @@ export class FacturenController  extends HeliosController
       @Query('ID') id: number): Promise<void>
    {
       this.logger.verbose(`FacturenController.DeleteObject(${safeStringify({currentUser, id})})`);
-      // TODO: PHP vereist hier isBeheerder() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Facturen.DeleteObject');
       this.heeftDataToegangDeleteObject(currentUser);
 
@@ -167,7 +162,6 @@ export class FacturenController  extends HeliosController
       @Query() queryParams: NogTeFacturerenRequest): Promise<IHeliosGetObjectsResponse<NogTeFacturerenResponse>>
    {
       this.logger.verbose(`FacturenController.NogTeFactureren(${safeStringify({currentUser, queryParams})})`);
-      // TODO: PHP vereist hier isBeheerder() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Facturen.NogTeFactureren');
       this.heeftDataToegangNogTeFactureren(currentUser);
       return await this.FacturenService.NogTeFactureren(queryParams.JAAR, queryParams.HASH);
@@ -190,7 +184,6 @@ export class FacturenController  extends HeliosController
       @Body() data: AanmakenFacturenRequest): Promise<FactuurResponse[]>
    {
       this.logger.verbose(`FacturenController.AanmakenFacturen(${safeStringify({currentUser, data})})`);
-      // TODO: PHP vereist hier isBeheerder() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Facturen.AanmakenFacturen');
       this.heeftDataToegangAanmakenFacturen(currentUser);
       bodyHeeftData(data);
@@ -212,7 +205,6 @@ export class FacturenController  extends HeliosController
       @Body() data: UploadFactuurRequest): Promise<void>
    {
       this.logger.verbose(`FacturenController.UploadFactuur(${safeStringify({currentUser, data})})`);
-      // TODO: PHP vereist hier isBeheerder() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Facturen.UploadFactuur');
       this.heeftDataToegangUploadFactuur(currentUser);
       bodyHeeftData(data);
@@ -233,7 +225,6 @@ export class FacturenController  extends HeliosController
       @Body() data: UploadTransactieFactuurRequest): Promise<void>
    {
       this.logger.verbose(`FacturenController.UploadTransactieFactuur(${safeStringify({currentUser, data})})`);
-      // TODO: PHP vereist hier isBeheerder() || isBeheerderDDWV() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Facturen.UploadTransactieFactuur');
       this.heeftDataToegangUploadTransactieFactuur(currentUser);
       bodyHeeftData(data);

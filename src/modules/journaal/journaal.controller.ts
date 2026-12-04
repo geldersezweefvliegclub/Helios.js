@@ -78,7 +78,6 @@ export class JournaalController extends HeliosController
    {
       id = id ?? data.ID;
       this.logger.verbose(`JournaalController.UpdateObject(${safeStringify({currentUser, id, data})})`);
-      // TODO: PHP vereist hier isBeheerder() || isCIMT() || isTechnicus() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Journaal.UpdateObject');
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
@@ -93,7 +92,6 @@ export class JournaalController extends HeliosController
       @Query('ID') id: number): Promise<void>
    {
       this.logger.verbose(`JournaalController.DeleteObject(${safeStringify({currentUser, id})})`);
-      // TODO: PHP vereist hier isBeheerder() || isCIMT() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Journaal.DeleteObject');
       this.heeftDataToegangDeleteObject(currentUser);
 
@@ -120,7 +118,6 @@ export class JournaalController extends HeliosController
       @Query('ID') id: number): Promise<void>
    {
       this.logger.verbose(`JournaalController.RestoreObject(${safeStringify({currentUser, id})})`);
-      // TODO: PHP vereist hier isBeheerder() (401 anders, let op: beperkter dan Delete - geen isCIMT()) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Journaal.RestoreObject');
       this.heeftDataToegangRestoreObject(currentUser);
 

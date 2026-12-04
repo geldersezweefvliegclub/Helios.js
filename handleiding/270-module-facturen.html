@@ -129,7 +129,7 @@
         <li>Een factuur met een <code>FACTUUR_NUMMER</code> is al geüpload naar de boekhouding en kan niet meer als verwijderd gemarkeerd worden.</li>
         <li>De upload endpoints wachten niet op de boekhouding: 202 betekent alleen dat het bericht op de MQTT bus staat.</li>
         <li>Uploaden van DDWV-transacties neemt alleen transacties mee met een bedrag en zonder <code>EXT_REF</code>.</li>
-        <li>In de controller staan nog TODO-opmerkingen over de rolbeperking uit PHP (beheerder, bij UploadTransactieFactuur ook beheerder DDWV). Die beperking hoort in de <a href="060-autorisatie.html#permissies">permissietabel</a>.</li>
+        <li>Facturen zijn alleen voor de beheerder: de <a href="060-autorisatie.html#permissies">permissietabel</a> geeft geen enkel Facturen endpoint aan een andere rol, behalve <code>UploadTransactieFactuur</code> aan de beheerder DDWV. Dat is gelijk aan PHP.</li>
     </ul>
 
     <footer>Helios — GeZC</footer>

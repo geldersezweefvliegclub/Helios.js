@@ -102,7 +102,7 @@
     <h2 id="bijzonderheden">25.5 Bijzonderheden</h2>
     <ul>
         <li>Anders dan in de PHP versie is <code>STATUS_ID</code> bij het aanmaken niet verplicht; de standaardwaarde is "Gemeld".</li>
-        <li>In de controller staan nog TODO-opmerkingen over de rolbeperking uit PHP bij UpdateObject (beheerder, CIMT, technicus), DeleteObject (beheerder, CIMT) en RestoreObject (alleen beheerder). Die beperking hoort in de <a href="060-autorisatie.html#permissies">permissietabel</a>.</li>
+        <li>Wie een melding mag wijzigen, verwijderen of herstellen staat in de <a href="060-autorisatie.html#permissies">permissietabel</a>: <code>UpdateObject</code> CIMT, instructeur en technicus; <code>DeleteObject</code> alleen de technicus (niet CIMT of instructeur); <code>RestoreObject</code> niemand. De beheerder mag altijd. Een melding toevoegen en lezen mag ieder lid.</li>
     </ul>
 
     <footer>Helios — GeZC</footer>
