@@ -65,4 +65,21 @@ describe('LedenService controle ROLLEN_ID', () =>
       await service.UpdateObject(10, {ROLLEN_ID: null}, 1);
       expect(typesService.GetObjects).not.toHaveBeenCalled();
    });
+
+   it('een gegeven lidnummer mag niet gewijzigd of leeg gemaakt worden (debiteurnummer e-Boekhouden)', async () =>
+   {
+      expect(await status(service.UpdateObject(10, {LIDNR: '456'}, 1))).toBe(HttpStatus.BAD_REQUEST);
+      expect(await status(service.UpdateObject(10, {LIDNR: null}, 1))).toBe(HttpStatus.BAD_REQUEST);
+      expect(dbService.refLid.update).not.toHaveBeenCalled();
+
+      // hetzelfde lidnummer meesturen (Pegasus stuurt het hele record) of weglaten mag wel
+      expect(await status(service.UpdateObject(10, {LIDNR: '123', WOONPLAATS: 'Teststad'}, 1))).toBe(200);
+      expect(await status(service.UpdateObject(10, {WOONPLAATS: 'Teststad'}, 1))).toBe(200);
+   });
+
+   it('een leeg lidnummer mag gevuld worden', async () =>
+   {
+      dbService.refLid.findUnique.mockResolvedValueOnce({...dbLid, LIDNR: null});
+      expect(await status(service.UpdateObject(10, {LIDNR: '202601'}, 1))).toBe(200);
+   });
 });

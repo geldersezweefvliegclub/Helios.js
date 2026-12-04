@@ -309,7 +309,7 @@ export class LedenController extends HeliosController
       return jarigen;
    }
 
-   @Get("nieuwLidNummer")
+   @Get("NieuwLidNummer")
    @ApiBasicAuth()
    @UseGuards(AuthGuard(['jwt', 'basic-auth']))
    @ApiOperation({summary: 'Genereer een nieuw, uniek lidnummer (jaar + 2-cijferig volgnummer).'})

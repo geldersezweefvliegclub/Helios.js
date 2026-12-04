@@ -83,7 +83,7 @@
         <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Leden/<wbr>RestoreObject</code><br><code>Leden.<wbr>RestoreObject</code></td><td>Standaard: een verwijderd lid herstellen.</td></tr>
         <tr><td><code>privacyMask</code></td><td>publiek, geen endpoint</td><td>Schermt in het antwoord de velden af die de gebruiker niet mag zien (wachtwoord, inlognaam, medical, adres, enz.), afhankelijk van rol, privacy-instelling en of het om jezelf gaat.</td></tr>
         <tr><td><code>GetVerjaardagen</code></td><td><code>GET /<wbr>Leden/<wbr>GetVerjaardagen</code><br><code>Leden.<wbr>GetVerjaardagen</code></td><td>De komende verjaardagen van clubleden. Een DDWV-er krijgt een lege lijst; met privacy aan zie je geen naam en leeftijd.</td></tr>
-        <tr><td><code>NieuwLidNummer</code></td><td><code>GET /<wbr>Leden/<wbr>nieuwLidNummer</code><br><code>Leden.<wbr>NieuwLidNummer</code></td><td>Stelt een nieuw, nog niet gebruikt lidnummer voor (jaar + volgnummer).</td></tr>
+        <tr><td><code>NieuwLidNummer</code></td><td><code>GET /<wbr>Leden/<wbr>NieuwLidNummer</code><br><code>Leden.<wbr>NieuwLidNummer</code></td><td>Stelt een nieuw, nog niet gebruikt lidnummer voor (jaar + volgnummer). Pegasus gebruikt het voor de knop <em>Nieuw lidnummer</em> bij het lidnummer in de lid editor.</td></tr>
         <tr><td><code>UploadAvatar</code></td><td><code>POST /<wbr>Leden/<wbr>UploadAvatar</code><br><code>Leden.<wbr>UploadAvatar</code></td><td>Slaat een profielfoto op voor een lid en geeft de URL terug.</td></tr>
         <tr><td><code>normaliserenData</code></td><td>privé</td><td>Neemt bij toevoegen en wijzigen alleen de velden over die de gebruiker met zijn rol mag zetten (allowlist), bouwt de naam op, controleert en versleutelt het wachtwoord en zet datums goed.</td></tr>
         <tr><td><code>heeftRol</code></td><td>privé</td><td>Bepaalt of het lid na deze wijziging een bepaalde rol heeft; gebruikt om te bepalen of de daginfo e-mail aan mag.</td></tr>
@@ -117,7 +117,7 @@
         <tr><td><code>VervangWachtwoordHash</code></td><td>Vervangt na een geslaagde login een oude (PHP) wachtwoord hash door een bcrypt hash, zonder event en zonder de wijzigingsdatum aan te passen.</td></tr>
         <tr><td><code>GetObjects</code></td><td>Leden ophalen met de standaard filters en de filters uit <code>GetObjectsRefLedenRequest</code>, inclusief omschrijvingen van de relaties.</td></tr>
         <tr><td><code>AddObject</code></td><td>Een lid opslaan na controle op unieke <code>LIDNR</code>, <code>INLOGNAAM</code> en <code>GMAIL</code> en geldige rollen.</td></tr>
-        <tr><td><code>UpdateObject</code></td><td>Een lid wijzigen (ook gebruikt voor verwijderen en herstellen) met dezelfde controles; een DDWV-er zonder lidnummer krijgt automatisch een 90xxxx nummer.</td></tr>
+        <tr><td><code>UpdateObject</code></td><td>Een lid wijzigen (ook gebruikt voor verwijderen en herstellen) met dezelfde controles; een gegeven lidnummer mag niet meer wijzigen, en een DDWV-er zonder lidnummer krijgt automatisch een 90xxxx nummer.</td></tr>
         <tr><td><code>RemoveObject</code></td><td>Een lid definitief verwijderen; kan alleen als het al als verwijderd gemarkeerd is.</td></tr>
         <tr><td><code>GetVerjaardagen</code></td><td>De eerstvolgende verjaardagen van clubleden binnen 60 dagen, standaard maximaal 7.</td></tr>
         <tr><td><code>NieuwLidNummer</code></td><td>Bepaalt het volgende vrije lidnummer (jaar + 2-cijferig volgnummer); 409 als het jaar vol is.</td></tr>
@@ -131,13 +131,27 @@
     </table></div>
 
     <h2 id="bijzonderheden">12.5 Bijzonderheden</h2>
+    <div class="let-op">
+        <strong>Het lidnummer (<code>LIDNR</code>) is het debiteurnummer in de boekhouding (e-Boekhouden).</strong>
+        helios-sync zoekt een lid in e-Boekhouden op met dit nummer; een lid zonder lidnummer wordt niet
+        gesynchroniseerd. Het nummer moet daarom <strong>uniek</strong> zijn (Helios.js controleert dat bij toevoegen
+        en wijzigen, anders <code>409</code>) en mag, eenmaal gegeven, <strong>NOOIT gewijzigd worden</strong>: een
+        gewijzigd nummer is in e-Boekhouden een andere debiteur, waardoor facturen en betalingen niet meer bij het
+        juiste lid horen. Ook een nummer van een vertrokken (verwijderd) lid wordt niet opnieuw uitgegeven.
+        Helios.js dwingt dit af: <code>UpdateObject</code> weigert een ander of leeg lidnummer als het lid er al een
+        heeft (<code>400</code>); een leeg lidnummer vullen mag wel. In Pegasus is het veld dan alleen-lezen.
+    </div>
     <ul>
         <li><code>normaliserenData</code> werkt met een allowlist: een veld dat niet genoemd is voor de rol van de
             gebruiker wordt genegeerd. Zo kan een lid zichzelf geen rollen of een ander lidtype geven.</li>
         <li>Rollen staan in deze overgangsperiode dubbel: in <code>ROLLEN_ID</code> en in de oude booleans.
             <code>RollenBooleanEnCSV</code> houdt ze gelijk en kan weg zodra de booleans verwijderd zijn.</li>
-        <li>De route van <code>NieuwLidNummer</code> begint met een kleine letter (<code>/Leden/nieuwLidNummer</code>);
-            het recht heet <code>Leden.NieuwLidNummer</code>.</li>
+        <li>Lidnummers: clubleden (ook donateurs en cursisten) krijgen een nummer van jaar + volgnummer. In de lid editor
+            van Pegasus staat bij een leeg lidnummer in plaats van het invoerveld de knop <em>Nieuw lidnummer</em>, die
+            <code>NieuwLidNummer</code> aanroept;
+            het nummer wordt pas bij opslaan bewaard. De knop is er alleen voor wie het lidnummer mag wijzigen
+            (beheerder en beheerder DDWV). DDWV'ers krijgen automatisch een <code>90xxxx</code> nummer bij
+            <code>UpdateObject</code>. Is het lidnummer leeg en is er geen knop, dan verbergt Pegasus het veld.</li>
         <li><code>UploadAvatar</code> staat in de permissietabel voor Iedereen (iedereen mag zijn eigen avatar
             uploaden); <code>heeftDataToegangUploadAvatar</code> beperkt de avatar van een ander lid tot de beheerder en
             de beheerder DDWV. Het endpoint ontvangt <code>multipart/form-data</code> (zoals Pegasus het stuurt) en

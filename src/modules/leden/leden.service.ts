@@ -218,6 +218,12 @@ export class LedenService extends IHeliosService
    {
       this.logger.verbose(`LedenService.UpdateObject(${safeStringify({id, data})})`);
       const db = await this.GetObject(id);
+
+      // het lidnummer is het debiteurnummer in e-Boekhouden: een eenmaal gegeven lidnummer mag nooit meer wijzigen
+      // (ook niet leeg gemaakt worden). Een leeg lidnummer vullen mag wel
+      if (db.LIDNR && data.LIDNR !== undefined && data.LIDNR !== db.LIDNR)
+         throw new HttpException(`Lidnummer ${db.LIDNR} mag niet gewijzigd worden`, HttpStatus.BAD_REQUEST);
+
       await this.checkUniek('LIDNR', data.LIDNR as string | null | undefined, id);
       await this.checkUniek('INLOGNAAM', data.INLOGNAAM as string | null | undefined, id);
       await this.checkUniek('GMAIL', data.GMAIL as string | null | undefined, id);
