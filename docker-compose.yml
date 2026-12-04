@@ -10,6 +10,30 @@ services:
       MYSQL_DATABASE: helios
     ports:
       - "3306:3306"
+  # de inhoud van de database bekijken en aanpassen in de browser: http://localhost:8090
+  # logt automatisch in als root, alleen voor de ontwikkelomgeving
+  helios-phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: helios-phpmyadmin
+    depends_on:
+      - helios-database
+    environment:
+      PMA_HOST: helios-database
+      PMA_USER: root
+      PMA_PASSWORD: rootroot
+      UPLOAD_LIMIT: 500M
+    ports:
+      - "8090:80"
+  # MQTT broker: Helios.js meldt hier iedere wijziging (topic gezc/helios), zet MQTT_HOST=localhost in .env
+  helios-mqtt:
+    image: eclipse-mosquitto:2
+    container_name: helios-mqtt
+    volumes:
+      - ./docker/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    ports:
+      - "1883:1883"
+  # Seq: logging van Helios.js bekijken en doorzoeken op http://localhost:5341, zet LOGGER_SERVER_URL=http://localhost:5341 in .env
+  # zonder inloggen, alleen voor de ontwikkelomgeving (Seq eist anders bij de eerste start een beheerderswachtwoord)
   helios-logging:
     image: datalust/seq:latest
     container_name: helios-logging
@@ -17,3 +41,9 @@ services:
       - "5341:80"
     environment:
       ACCEPT_EULA: Y
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    volumes:
+      - helios-logging-data:/data
+
+volumes:
+  helios-logging-data:
