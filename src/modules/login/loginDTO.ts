@@ -34,6 +34,7 @@ export class UserInfoRollen {
    @ApiProperty({type: Boolean}) isStarttoren: boolean;
    @ApiProperty({type: Boolean}) isRapporteur: boolean;
    @ApiProperty({type: Boolean}) isDDWVCrew: boolean;
+   @ApiProperty({type: Boolean}) isTechnicus: boolean;
    @ApiProperty({type: Boolean}) isAangemeld: boolean;
    @ApiProperty({type: Boolean}) isClubVlieger: boolean;
    @ApiProperty({type: Boolean}) isDDWV: boolean;

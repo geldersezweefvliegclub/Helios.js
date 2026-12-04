@@ -299,7 +299,8 @@ export class LoginService
                 isInstructeur: this.permissieService.isInstructeur(currentUser),
                 isStarttoren: this.permissieService.isStarttoren(currentUser),
                 isRapporteur: this.permissieService.isRapporteur(currentUser),
-                isDDWVCrew: this.permissieService.isDDWVCrew(currentUser)
+                isDDWVCrew: this.permissieService.isDDWVCrew(currentUser),
+                isTechnicus: this.permissieService.isTechnicus(currentUser)
             },
             LidData: currentUser
         };

@@ -64,7 +64,7 @@ export class VliegtuigenController extends HeliosController
    {
       this.logger.verbose(`VliegtuigenController.AddObject(${safeStringify({currentUser, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Vliegtuigen.AddObject');
-      this.heeftDataToegangAddObject(currentUser);
+      this.heeftDataToegangAddObject(currentUser, data);
       bodyHeeftData(data);
 
       const insert = await this.normaliserenData(data) as Prisma.RefVliegtuigUncheckedCreateInput;
@@ -175,17 +175,20 @@ export class VliegtuigenController extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/AddObject
-   private heeftDataToegangAddObject(_currentUser: RefLid): void
+   private heeftDataToegangAddObject(currentUser: RefLid, data: CreateRefVliegtuigDto): void
    {
-      // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
+      // een clubkist aanmaken mag alleen de beheerder of een technicus, zelfde regel als heeftDataToegangUpdateObject
+      if (data.CLUBKIST === true && !this.permissieService.isBeheerder(currentUser) && !this.permissieService.isTechnicus(currentUser))
+         throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/UpdateObject
    private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data: UpdateRefVliegtuigDto): Promise<void>
    {
-      // een clubkist mag alleen door de beheerder aangepast worden, zie UpdateObject() in class.Vliegtuigen.inc.php.
-      // Anders dan PHP geldt dat ook voor het omzetten van een privékist naar een clubkist
-      if (this.permissieService.isBeheerder(currentUser))
+      // een clubkist mag alleen door de beheerder of een technicus aangepast worden, zie UpdateObject() in
+      // class.Vliegtuigen.inc.php (daar alleen de beheerder). Dat geldt ook voor het omzetten van een privékist naar
+      // een clubkist
+      if (this.permissieService.isBeheerder(currentUser) || this.permissieService.isTechnicus(currentUser))
          return;
 
       const vliegtuig = await this.vliegtuigenService.GetObject(id);

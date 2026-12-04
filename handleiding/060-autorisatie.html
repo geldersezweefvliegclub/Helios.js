@@ -168,10 +168,10 @@ async UpdateObject(@CurrentUser() currentUser: RefLid, @Query('ID') id: number, 
         <code>heeftDataToegang&lt;Endpoint&gt;()</code>, die direct na <code>heeftToegang</code> wordt aangeroepen en bij
         geen toegang een <strong>401</strong> geeft.
     </p>
-    <pre><code>// een clubkist mag alleen door de beheerder aangepast worden
+    <pre><code>// een clubkist mag alleen door de beheerder of een technicus aangepast worden
 private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data: UpdateRefVliegtuigDto): Promise&lt;void&gt;
 {
-   if (this.permissieService.isBeheerder(currentUser))
+   if (this.permissieService.isBeheerder(currentUser) || this.permissieService.isTechnicus(currentUser))
       return;
 
    const vliegtuig = await this.vliegtuigenService.GetObject(id);
@@ -183,7 +183,7 @@ private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data
         <table>
             <thead><tr><th>Functie</th><th>Regel</th></tr></thead>
             <tbody>
-            <tr><td><code>Vliegtuigen.UpdateObject</code></td><td>Een clubvliegtuig mag alleen de beheerder wijzigen, een privévliegtuig iedereen met toegang.</td></tr>
+            <tr><td><code>Vliegtuigen.AddObject</code>, <code>Vliegtuigen.UpdateObject</code></td><td>Een clubvliegtuig aanmaken of wijzigen, of een vliegtuig clubvliegtuig maken, mag alleen de beheerder of een technicus; een privévliegtuig iedereen met toegang.</td></tr>
             <tr><td><code>Leden.UpdateObject</code></td><td>Een ander lid wijzigen mag alleen de beheerder, beheerder DDWV, CIMT of roostermaker; jezelf altijd.</td></tr>
             <tr><td><code>Diensten.AddObject</code></td><td>Een dienst voor een ander lid alleen voor beheerder DDWV, rooster, of wie het recht <code>Diensten.AddObject.AndersLid</code> heeft.</td></tr>
             <tr><td><code>Permissie.AddObject</code></td><td>Alleen de beheerder.</td></tr>

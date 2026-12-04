@@ -76,8 +76,8 @@
         <tr><td><code>normaliserenData</code></td><td>privé</td><td>Haalt bij toevoegen en wijzigen de niet-instelbare velden weg en controleert de registratie (spaties weg, 4 tot 8 tekens, formaat zoals <code>PH-123</code>).</td></tr>
         <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Extra datacontrole voor <code>GetObject</code>; leeg.</td></tr>
         <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Extra datacontrole voor <code>GetObjects</code>; leeg.</td></tr>
-        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Extra datacontrole voor <code>AddObject</code>; leeg.</td></tr>
-        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Een clubkist wijzigen, of een vliegtuig tot clubkist maken, mag alleen de beheerder.</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Een nieuw vliegtuig als clubkist aanmaken (<code>CLUBKIST = true</code>) mag alleen de beheerder of een technicus.</td></tr>
+        <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Een clubkist wijzigen, of een vliegtuig tot clubkist maken (<code>CLUBKIST</code>), mag alleen de beheerder of een technicus (rol of vinkje <code>TECHNICUS</code>).</td></tr>
         <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Alleen de beheerder mag een vliegtuig verwijderen.</td></tr>
         <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Alleen de beheerder mag een vliegtuig definitief verwijderen.</td></tr>
         <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Alleen de beheerder mag een vliegtuig herstellen.</td></tr>
