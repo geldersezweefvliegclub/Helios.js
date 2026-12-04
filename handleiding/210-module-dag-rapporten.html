@@ -37,7 +37,7 @@
         <tr><td><code>OperDagRapportDto</code></td><td>Gegenereerd; het record zoals het in de tabel staat.</td></tr>
         <tr><td><code>CreateOperDagRapportDto</code></td><td>Gegenereerd; body van <code>POST SaveObject</code>.</td></tr>
         <tr><td><code>UpdateOperDagRapportDto</code></td><td>Gegenereerd; body van <code>PUT SaveObject</code>.</td></tr>
-        <tr><td><code>GetObjectsOperDagRapportenRequest</code></td><td>Query voor GetObjects; de standaard filters met datum, zonder eigen velden.</td></tr>
+        <tr><td><code>GetObjectsOperDagRapportenRequest</code></td><td>Query voor GetObjects; de <a href="080-opbouw.html#getobjects">standaard filters</a> met datum, zonder eigen velden.</td></tr>
         <tr><td><code>GetObjectsOperDagRapportenResponse</code></td><td>Een record uit GetObjects, aangevuld met de naam van de invoerder (<code>INGEVOERD</code>) en code/omschrijving van het vliegveld.</td></tr>
         </tbody>
     </table></div>
@@ -88,7 +88,7 @@
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
         <tr><td><code>GetObject</code></td><td>Haalt één record op aan de hand van het <code>ID</code>; 404 als het niet bestaat.</td></tr>
-        <tr><td><code>GetObjects</code></td><td>Haalt een lijst op met de standaard filters en een datumbereik, eventueel beperkt tot een lijst toegestane datums die de controller meegeeft.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Haalt een lijst op met de <a href="080-opbouw.html#getobjects">standaard filters</a> en een datumbereik, eventueel beperkt tot een lijst toegestane datums die de controller meegeeft.</td></tr>
         <tr><td><code>AddObject</code></td><td>Voegt een dagrapport toe en stuurt het created event.</td></tr>
         <tr><td><code>UpdateObject</code></td><td>Wijzigt een dagrapport (ook verwijderen/terugzetten) en stuurt het updated event.</td></tr>
         <tr><td><code>RemoveObject</code></td><td>Verwijdert een record definitief, alleen als het al als verwijderd gemarkeerd is, en stuurt het removed event.</td></tr>

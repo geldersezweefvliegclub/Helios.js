@@ -37,7 +37,7 @@
         <tr><td><code>OperReserveringDto</code></td><td>Gegenereerd; het record zoals het in de tabel staat.</td></tr>
         <tr><td><code>CreateOperReserveringDto</code></td><td>Gegenereerd; body van <code>POST SaveObject</code>.</td></tr>
         <tr><td><code>UpdateOperReserveringDto</code></td><td>Gegenereerd; body van <code>PUT SaveObject</code>.</td></tr>
-        <tr><td><code>GetObjectsOperReserveringRequest</code></td><td>Query voor GetObjects; de standaard filters met datum, plus <code>LID_ID</code> en <code>VLIEGTUIG_ID</code>.</td></tr>
+        <tr><td><code>GetObjectsOperReserveringRequest</code></td><td>Query voor GetObjects; de <a href="080-opbouw.html#getobjects">standaard filters</a> met datum, plus <code>LID_ID</code> en <code>VLIEGTUIG_ID</code>.</td></tr>
         <tr><td><code>GetObjectsOperReserveringResponse</code></td><td>Een record uit GetObjects, aangevuld met naam en privacy van het lid, naam van de invoerder en registratie/callsign van het vliegtuig.</td></tr>
         </tbody>
     </table></div>
@@ -92,7 +92,7 @@
         <tbody>
         <tr><td><code>GetObject</code></td><td>Haalt één record op aan de hand van het <code>ID</code>; 404 als het niet bestaat.</td></tr>
         <tr><td><code>GetObjectByDetails</code></td><td>Zoekt de actieve reservering voor een vliegtuig op een datum, eventueel met uitzondering van één ID; gebruikt voor de uniciteitscontrole.</td></tr>
-        <tr><td><code>GetObjects</code></td><td>Haalt een lijst op met de standaard filters, datumbereik, lid en vliegtuig.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Haalt een lijst op met de <a href="080-opbouw.html#getobjects">standaard filters</a>, datumbereik, lid en vliegtuig.</td></tr>
         <tr><td><code>AddObject</code></td><td>Voegt een reservering toe als het vliegtuig die dag nog vrij is (anders 409), zet de invoerder en stuurt het created event.</td></tr>
         <tr><td><code>UpdateObject</code></td><td>Wijzigt een reservering (ook verwijderen/terugzetten) en voorkomt dat er een dubbele boeking ontstaat (409). Stuurt het updated event.</td></tr>
         <tr><td><code>RemoveObject</code></td><td>Verwijdert een record definitief, alleen als het al als verwijderd gemarkeerd is, en stuurt het removed event.</td></tr>

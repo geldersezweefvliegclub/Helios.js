@@ -31,9 +31,8 @@
         <li><strong>Gegenereerde DTO's</strong> (<code>src/generated/nestjs-dto</code>, zie
             <a href="080-opbouw.html#prisma">8.1</a>) — <code>OperAgendaDto</code> (antwoord van GetObject en SaveObject),
             <code>CreateOperAgendaDto</code> (toevoegen), <code>UpdateOperAgendaDto</code> (wijzigen).</li>
-        <li><code>GetObjectsOperAgendaRequest</code> — de zoekvelden van GetObjects. Breidt
-            <code>GetObjectsDateRequest</code> uit, dus zoeken op <code>DATUM</code>, <code>BEGIN_DATUM</code> en
-            <code>EIND_DATUM</code>; geen eigen velden.</li>
+        <li><code>GetObjectsOperAgendaRequest</code> — de zoekvelden van GetObjects: de <a href="080-opbouw.html#getobjects">standaard filters met datum</a>
+            (<code>GetObjectsDateRequest</code>), geen eigen velden.</li>
         <li><code>GetObjectsOperAgendaResponse</code> — één record in het antwoord van GetObjects; gelijk aan
             <code>OperAgendaDto</code>, zonder extra velden.</li>
     </ul>

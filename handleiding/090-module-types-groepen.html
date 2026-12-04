@@ -41,7 +41,7 @@
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
         <tbody>
-        <tr><td><code>GetObjectsRefTypesGroepenRequest</code></td><td>Query parameters van <code>GetObjects</code>; voegt (nog) niets toe aan de standaard filters.</td></tr>
+        <tr><td><code>GetObjectsRefTypesGroepenRequest</code></td><td>Query parameters van <code>GetObjects</code>; voegt (nog) niets toe aan de <a href="080-opbouw.html#getobjects">standaard filters</a>.</td></tr>
         <tr><td><code>GetObjectsRefTypesGroepenResponse</code></td><td>Eén record in het antwoord van <code>GetObjects</code>; gelijk aan <code>RefTypesGroepDto</code>.</td></tr>
         </tbody>
     </table></div>
@@ -93,7 +93,7 @@
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
         <tr><td><code>GetObject</code></td><td>Eén typegroep ophalen op ID; 404 als hij niet bestaat.</td></tr>
-        <tr><td><code>GetObjects</code></td><td>De typegroepen ophalen met de standaard filters, standaard gesorteerd op <code>SORTEER_VOLGORDE</code>.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>De typegroepen ophalen met de <a href="080-opbouw.html#getobjects">standaard filters</a>, standaard gesorteerd op <code>SORTEER_VOLGORDE</code>.</td></tr>
         <tr><td><code>AddObject</code></td><td>Een typegroep opslaan en het event "aangemaakt" versturen.</td></tr>
         <tr><td><code>UpdateObject</code></td><td>Een typegroep wijzigen (ook gebruikt voor verwijderen en herstellen), behalve als de groep read-only is.</td></tr>
         <tr><td><code>RemoveObject</code></td><td>Een typegroep definitief verwijderen; kan alleen als hij al als verwijderd gemarkeerd is en niet read-only is.</td></tr>

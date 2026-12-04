@@ -89,6 +89,7 @@ const HOOFDSTUKKEN = [
             {id: 'service', titel: 'De service'},
             {id: 'verzoek', titel: 'Van verzoek tot database'},
             {id: 'rest', titel: 'REST API en Swagger'},
+            {id: 'getobjects', titel: 'GetObjects: de standaard parameters'},
         ],
     },
     // de modules (hoofdstuk 9 en verder), in de zijbalk onder het kopje Modules, per groep

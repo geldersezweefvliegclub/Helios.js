@@ -140,7 +140,7 @@
         <table>
             <thead><tr><th>DTO</th><th>Afgeleid van</th><th>Waarvoor</th></tr></thead>
             <tbody>
-            <tr><td><code>GetObjectsRefVliegtuigenRequest</code></td><td><code>GetObjectsRequest</code> (<code>src/core/DTO</code>), met de algemene zoekvelden <code>ID</code>, <code>IDs</code>, <code>VERWIJDERD</code>, <code>SORT</code>, <code>MAX</code>, <code>START</code>, <code>VELDEN</code>, <code>HASH</code></td><td>De zoekmogelijkheden van <code>GetObjects</code>, plus eigen filters: <code>SELECTIE</code> (zoek in registratie, callsign en flarmcode), <code>TYPES</code>, <code>ZITPLAATSEN</code>, ...</td></tr>
+            <tr><td><code>GetObjectsRefVliegtuigenRequest</code></td><td><code>GetObjectsRequest</code> (<code>src/core/DTO</code>), met de algemene zoekvelden <code>ID</code>, <code>IDs</code>, <code>VERWIJDERD</code>, <code>SORT</code>, <code>MAX</code>, <code>START</code>, <code>VELDEN</code>, <code>HASH</code> (zie <a href="#getobjects">8.8</a>)</td><td>De zoekmogelijkheden van <code>GetObjects</code>, plus eigen filters: <code>SELECTIE</code> (zoek in registratie, callsign en flarmcode), <code>TYPES</code>, <code>ZITPLAATSEN</code>, ...</td></tr>
             <tr><td><code>GetRefVliegtuigenResponse</code></td><td><code>RefVliegtuigDto</code></td><td>Het record uit <code>GetObjects</code>, aangevuld met velden uit andere tabellen: <code>VLIEGTUIGTYPE</code>, <code>BEVOEGDHEID_LOKAAL</code>, <code>REG_CALL</code>, ...</td></tr>
             <tr><td>bijv. <code>VerjaardagenResponse</code></td><td>eigen class</td><td>Het antwoord van een eigen endpoint (<code>Leden/GetVerjaardagen</code>).</td></tr>
             </tbody>
@@ -278,7 +278,7 @@ export class VliegtuigenModule {}</code></pre>
             <thead><tr><th>Endpoint</th><th>Methode in de controller</th><th>Doet</th></tr></thead>
             <tbody>
             <tr><td><code>GET GetObject?ID=</code></td><td><code>GetObject</code></td><td>Eén record ophalen.</td></tr>
-            <tr><td><code>GET GetObjects</code></td><td><code>GetObjects</code></td><td>Een lijst ophalen, met zoeken, sorteren en bladeren (8.5).</td></tr>
+            <tr><td><code>GET GetObjects</code></td><td><code>GetObjects</code></td><td>Een lijst ophalen, met zoeken, sorteren en bladeren (zie <a href="#getobjects">8.8</a>).</td></tr>
             <tr><td><code>POST SaveObject</code></td><td><code>AddObject</code></td><td>Een nieuw record toevoegen.</td></tr>
             <tr><td><code>PUT SaveObject</code></td><td><code>UpdateObject</code></td><td>Een record wijzigen; alleen de meegestuurde velden veranderen.</td></tr>
             <tr><td><code>DELETE DeleteObject?ID=</code></td><td><code>DeleteObject</code></td><td>Markeren als verwijderd (<code>VERWIJDERD = true</code>); het record blijft bestaan.</td></tr>
@@ -522,6 +522,112 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         (zie <a href="070-audit-mqtt.html">hoofdstuk 7</a>). Test wijzigingen in de ontwikkelomgeving met de testdata en
         gebruik op het operationele systeem bij voorkeur alleen <code>GetObject</code> en <code>GetObjects</code>.
     </div>
+
+    <h2 id="getobjects">8.8 GetObjects: de standaard parameters</h2>
+    <p>
+        Iedere <code>GetObjects</code> werkt op dezelfde manier. De zoekparameters komen uit twee gedeelde classes in
+        <code>src/core/DTO/IHeliosFilter.ts</code>; de request DTO van een module is daarvan afgeleid en voegt alleen
+        zijn eigen filters toe (bijv. <code>LID_ID</code> of <code>SELECTIE</code>). Wat hieronder staat, geldt dus voor
+        alle modules en staat niet nog eens in de modulehoofdstukken; daar staat alleen wat afwijkt.
+    </p>
+
+    <h3>Tabellen zonder datum: GetObjectsRequest</h3>
+    <p>
+        Voor tabellen zonder datum, zoals typegroepen, types, leden, vliegtuigen en competenties. De request DTO is
+        afgeleid van <code>GetObjectsRequest</code>.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Parameter</th><th>Betekenis</th><th>Zonder parameter</th></tr></thead>
+            <tbody>
+            <tr><td><code>ID</code></td><td>Alleen het record met dit ID.</td><td>alle records</td></tr>
+            <tr><td><code>IDs</code></td><td>Alleen deze records, als komma gescheiden lijst, bijv. <code>IDs=12,15,20</code>.</td><td>alle records</td></tr>
+            <tr><td><code>VERWIJDERD</code></td><td><code>true</code>: <strong>alleen</strong> de verwijderde records (het archief in Pegasus), niet de actieve.</td><td>alleen de actieve records</td></tr>
+            <tr><td><code>SORT</code></td><td>Sorteervolgorde als komma gescheiden lijst van velden, elk met <code>ASC</code> of <code>DESC</code>, bijv. <code>SORT=NAAM, ID DESC</code>. Een veld van een gekoppelde tabel met een punt.</td><td>de standaard volgorde van de module</td></tr>
+            <tr><td><code>MAX</code></td><td>Maximaal aantal records.</td><td>alle records (een enkele module heeft een maximum, bijv. Audit)</td></tr>
+            <tr><td><code>START</code></td><td>Het aantal records dat overgeslagen wordt; samen met <code>MAX</code> om te bladeren.</td><td>vanaf het eerste record</td></tr>
+            <tr><td><code>HASH</code></td><td>De <code>hash</code> uit het vorige antwoord. Is de lijst niet veranderd, dan antwoordt Helios.js met <code>304</code> zonder gegevens.</td><td>altijd de lijst</td></tr>
+            <tr><td><code>VELDEN</code></td><td>Wordt niet meer gebruikt; bestaat nog zodat oude aanroepen niet fout gaan.</td><td>—</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        De filters worden gecombineerd (en): <code>ID</code>, <code>IDs</code>, <code>VERWIJDERD</code> en de eigen
+        filters van de module moeten allemaal kloppen.
+    </p>
+
+    <h3>Tabellen met een datum: GetObjectsDateRequest</h3>
+    <p>
+        Voor tabellen met een kolom <code>DATUM</code>, zoals de startlijst, aanwezigheid, rooster, diensten, dag info,
+        agenda, journaal, reserveringen en winterwerk. De request DTO is afgeleid van <code>GetObjectsDateRequest</code>,
+        dat alle parameters hierboven heeft plus:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Parameter</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>DATUM</code></td><td>Alleen deze dag.</td></tr>
+            <tr><td><code>BEGIN_DATUM</code></td><td>Vanaf deze dag (inclusief).</td></tr>
+            <tr><td><code>EIND_DATUM</code></td><td>Tot en met deze dag.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Datums in de vorm <code>2026-12-04</code>. De service rekent ze met <code>VanTot()</code> om naar een periode
+        van het begin van de eerste dag tot het einde van de laatste dag:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Meegegeven</th><th>Periode</th></tr></thead>
+            <tbody>
+            <tr><td>niets</td><td>het <strong>huidige kalenderjaar</strong> (1 januari tot en met 31 december)</td></tr>
+            <tr><td><code>DATUM</code></td><td>die dag</td></tr>
+            <tr><td><code>BEGIN_DATUM</code> en <code>EIND_DATUM</code></td><td>van begin tot en met eind</td></tr>
+            <tr><td>alleen <code>BEGIN_DATUM</code></td><td>van begin tot en met 31 december van dit jaar</td></tr>
+            <tr><td>alleen <code>EIND_DATUM</code></td><td>van 1 januari van dit jaar tot en met eind</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        <code>DATUM</code> samen met <code>BEGIN_DATUM</code> of <code>EIND_DATUM</code>, of een
+        <code>BEGIN_DATUM</code> na de <code>EIND_DATUM</code>, is een ongeldige combinatie.
+    </p>
+    <pre><code>const dtSpanne = params.VanTot(params.DATUM, params.BEGIN_DATUM, params.EIND_DATUM);
+const where: Prisma.OperAgendaWhereInput = {
+   AND: [
+      { ID: params.ID },
+      { VERWIJDERD: params.VERWIJDERD ?? false },
+      { ID: { in: params.IDs } },
+      { DATUM: { gte: dtSpanne.start, lte: dtSpanne.eind } }
+   ]
+};</code></pre>
+    <p>Modules die hiervan afwijken (dat staat ook in hun hoofdstuk):</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Module</th><th>Afwijking</th></tr></thead>
+            <tbody>
+            <tr><td><a href="170-module-aanwezig-vliegtuigen.html">Aanwezig vliegtuigen</a></td><td>Zonder datum en zonder ID alleen <strong>vandaag</strong>.</td></tr>
+            <tr><td><a href="260-module-transacties.html">Transacties</a></td><td>Geen standaard periode: zonder datum alle transacties; met alleen <code>BEGIN_DATUM</code> of <code>EIND_DATUM</code> is de andere kant open.</td></tr>
+            <tr><td><a href="270-module-facturen.html">Facturen</a></td><td>Filtert op <code>JAAR</code> in plaats van op datum.</td></tr>
+            <tr><td><a href="150-module-startlijst.html">Startlijst</a></td><td>Het logboek van een lid (<code>GetLogboek</code>) heeft zonder datum geen standaard periode, en kent ook <code>JAAR</code>.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Het antwoord</h3>
+    <p>Iedere <code>GetObjects</code> geeft hetzelfde terug (<code>IHeliosGetObjectsResponse</code>):</p>
+    <pre><code>{
+  "dataset": [ { "ID": 9004, "REGISTRATIE": "PH-9004", ... }, ... ],
+  "totaal": 125,
+  "hash": "8f3a2c1d"
+}</code></pre>
+    <ul>
+        <li><code>dataset</code> — de records.</li>
+        <li><code>totaal</code> — met <code>MAX</code> of <code>START</code> het totaal aantal records dat aan de filters
+            voldoet (om te bladeren), anders het aantal records in <code>dataset</code>.</li>
+        <li><code>hash</code> — een controlegetal van de dataset. Pegasus stuurt het bij de volgende aanroep mee als
+            <code>HASH</code> en gebruikt bij een <code>304</code> zijn eigen kopie.</li>
+    </ul>
 
     <footer>Helios — GeZC</footer>
 </main>

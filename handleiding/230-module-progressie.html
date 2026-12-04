@@ -38,7 +38,7 @@
         <tr><td><code>OperProgressieDto</code></td><td>Gegenereerd; het record zoals het in de tabel staat.</td></tr>
         <tr><td><code>CreateOperProgressieDto</code></td><td>Gegenereerd; body van <code>POST SaveObject</code>.</td></tr>
         <tr><td><code>UpdateOperProgressieDto</code></td><td>Gegenereerd; body van <code>PUT SaveObject</code>.</td></tr>
-        <tr><td><code>GetObjectsOperProgressieRequest</code></td><td>Query voor GetObjects; de standaard filters plus <code>LID_ID</code>, <code>INSTRUCTEUR_ID</code> en <code>IN</code> (lijst competentie IDs).</td></tr>
+        <tr><td><code>GetObjectsOperProgressieRequest</code></td><td>Query voor GetObjects; de <a href="080-opbouw.html#getobjects">standaard filters</a> plus <code>LID_ID</code>, <code>INSTRUCTEUR_ID</code> en <code>IN</code> (lijst competentie IDs).</td></tr>
         <tr><td><code>GetObjectsOperProgressieResponse</code></td><td>Een record uit GetObjects, aangevuld met leerfase, omschrijving van de competentie, naam van het lid en van de instructeur.</td></tr>
         <tr><td><code>ProgressieKaartResponse</code></td><td>Een competentie met (indien behaald) de progressie van het lid erop; gebruikt door ProgressieKaart en ProgressieBoom, met <code>children</code> voor de boom.</td></tr>
         <tr><td><code>HeeftCompetentieRequest</code></td><td>Query voor HeeftCompetentie: de competentie en optioneel een lijst lid IDs.</td></tr>
@@ -103,7 +103,7 @@
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
         <tr><td><code>GetObject</code></td><td>Haalt één record op aan de hand van het <code>ID</code>; 404 als het niet bestaat.</td></tr>
-        <tr><td><code>GetObjects</code></td><td>Haalt een lijst op met de standaard filters, lid, instructeur en een lijst competenties.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Haalt een lijst op met de <a href="080-opbouw.html#getobjects">standaard filters</a>, lid, instructeur en een lijst competenties.</td></tr>
         <tr><td><code>AddObject</code></td><td>Voegt een progressie record toe als het lid die competentie nog niet heeft (anders 409) en stuurt het created event.</td></tr>
         <tr><td><code>UpdateObject</code></td><td>Wijzigt een record (ook verwijderen/terugzetten), met dezelfde uniciteitscontrole, en stuurt het updated event.</td></tr>
         <tr><td><code>RemoveObject</code></td><td>Verwijdert een record definitief, alleen als het al als verwijderd gemarkeerd is, en stuurt het removed event.</td></tr>

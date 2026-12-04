@@ -35,7 +35,7 @@
         <tr><td><code>OperTrackDto</code></td><td>Gegenereerd; het record zoals het in de tabel staat.</td></tr>
         <tr><td><code>CreateOperTrackDto</code></td><td>Gegenereerd; body van <code>POST SaveObject</code>.</td></tr>
         <tr><td><code>UpdateOperTrackDto</code></td><td>Gegenereerd; body van <code>PUT SaveObject</code>.</td></tr>
-        <tr><td><code>GetObjectsOperTracksRequest</code></td><td>Query voor GetObjects; de standaard filters plus <code>LID_ID</code> en <code>INSTRUCTEUR_ID</code>.</td></tr>
+        <tr><td><code>GetObjectsOperTracksRequest</code></td><td>Query voor GetObjects; de <a href="080-opbouw.html#getobjects">standaard filters</a> plus <code>LID_ID</code> en <code>INSTRUCTEUR_ID</code>.</td></tr>
         <tr><td><code>GetObjectsOperTracksResponse</code></td><td>Een record uit GetObjects, aangevuld met de naam van het lid en van de instructeur.</td></tr>
         </tbody>
     </table></div>
@@ -86,7 +86,7 @@
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
         <tr><td><code>GetObject</code></td><td>Haalt één record op aan de hand van het <code>ID</code>; 404 als het niet bestaat.</td></tr>
-        <tr><td><code>GetObjects</code></td><td>Haalt een lijst op met de standaard filters, lid en instructeur; tracks van verwijderde leden worden overgeslagen.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Haalt een lijst op met de <a href="080-opbouw.html#getobjects">standaard filters</a>, lid en instructeur; tracks van verwijderde leden worden overgeslagen.</td></tr>
         <tr><td><code>AddObject</code></td><td>Voegt een track toe en stuurt het created event.</td></tr>
         <tr><td><code>UpdateObject</code></td><td>Wijzigt een track (ook verwijderen/terugzetten) en stuurt het updated event.</td></tr>
         <tr><td><code>RemoveObject</code></td><td>Verwijdert een record definitief, alleen als het al als verwijderd gemarkeerd is, en stuurt het removed event.</td></tr>

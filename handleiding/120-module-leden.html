@@ -115,7 +115,7 @@
         <tr><td><code>GetObjectByInlognaam</code></td><td>Een actief lid ophalen op inlognaam, voor het lokale inloggen; 409 als de inlognaam dubbel voorkomt.</td></tr>
         <tr><td><code>GetObjectByGmail</code></td><td>Een actief lid ophalen op Google gebruikersnaam, voor inloggen met Google; <code>null</code> als er geen is.</td></tr>
         <tr><td><code>VervangWachtwoordHash</code></td><td>Vervangt na een geslaagde login een oude (PHP) wachtwoord hash door een bcrypt hash, zonder event en zonder de wijzigingsdatum aan te passen.</td></tr>
-        <tr><td><code>GetObjects</code></td><td>Leden ophalen met de standaard filters en de filters uit <code>GetObjectsRefLedenRequest</code>, inclusief omschrijvingen van de relaties.</td></tr>
+        <tr><td><code>GetObjects</code></td><td>Leden ophalen met de <a href="080-opbouw.html#getobjects">standaard filters</a> en de filters uit <code>GetObjectsRefLedenRequest</code>, inclusief omschrijvingen van de relaties.</td></tr>
         <tr><td><code>AddObject</code></td><td>Een lid opslaan na controle op unieke <code>LIDNR</code>, <code>INLOGNAAM</code> en <code>GMAIL</code> en geldige rollen.</td></tr>
         <tr><td><code>UpdateObject</code></td><td>Een lid wijzigen (ook gebruikt voor verwijderen en herstellen) met dezelfde controles; een gegeven lidnummer mag niet meer wijzigen, en een DDWV-er zonder lidnummer krijgt automatisch een 90xxxx nummer.</td></tr>
         <tr><td><code>RemoveObject</code></td><td>Een lid definitief verwijderen; kan alleen als het al als verwijderd gemarkeerd is.</td></tr>
