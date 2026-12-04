@@ -862,7 +862,7 @@ export class StartlijstService extends IHeliosService
       this.logger.verbose(`StartlijstService.AddObject(${safeStringify({data})})`);
       this.ValideerStartLandingTijden(data.STARTTIJD as Date | null | undefined, data.LANDINGSTIJD as Date | null | undefined);
 
-      const instructievlucht = await this.ValideerInstructieVlucht(data.VLIEGTUIG_ID, data.INZITTENDE_ID, data.INSTRUCTIEVLUCHT as boolean | undefined);
+      const instructievlucht = await this.ValideerInstructieVlucht(data.VLIEGTUIG_ID, data.INZITTENDE_ID, data.INSTRUCTIEVLUCHT as boolean | undefined, data.VELD_ID);
       if (instructievlucht !== undefined)
          data.INSTRUCTIEVLUCHT = instructievlucht;
 
@@ -888,7 +888,8 @@ export class StartlijstService extends IHeliosService
 
       const nieuweInzittende = data.INZITTENDE_ID !== undefined ? data.INZITTENDE_ID as number | null : db.INZITTENDE_ID;
       const nieuweInstructievlucht = data.INSTRUCTIEVLUCHT !== undefined ? data.INSTRUCTIEVLUCHT as boolean : undefined;
-      const instructievlucht = await this.ValideerInstructieVlucht(data.VLIEGTUIG_ID as number | undefined, nieuweInzittende, nieuweInstructievlucht);
+      const nieuwVeld = data.VELD_ID !== undefined ? data.VELD_ID as number | null : db.VELD_ID;
+      const instructievlucht = await this.ValideerInstructieVlucht(data.VLIEGTUIG_ID as number | undefined, nieuweInzittende, nieuweInstructievlucht, nieuwVeld);
       if (instructievlucht !== undefined)
          data.INSTRUCTIEVLUCHT = instructievlucht;
 
@@ -1231,9 +1232,9 @@ export class StartlijstService extends IHeliosService
 
    // een instructievlucht kan niet in een eenzitter, en vereist een instructeur als inzittende,
    // zie InstructieVlucht() in class.Startlijst.inc.php
-   private async ValideerInstructieVlucht(vliegtuigId: number | undefined, inzittendeId: number | null | undefined, instructievlucht: boolean | undefined): Promise<boolean | undefined>
+   private async ValideerInstructieVlucht(vliegtuigId: number | undefined, inzittendeId: number | null | undefined, instructievlucht: boolean | undefined, veldId?: number | null): Promise<boolean | undefined>
    {
-      this.logger.verbose(`StartlijstService.ValideerInstructieVlucht(${safeStringify({vliegtuigId, inzittendeId, instructievlucht})})`);
+      this.logger.verbose(`StartlijstService.ValideerInstructieVlucht(${safeStringify({vliegtuigId, inzittendeId, instructievlucht, veldId})})`);
       if (vliegtuigId !== undefined)
       {
          const vliegtuig = await this.dbService.refVliegtuig.findUnique({where: {ID: vliegtuigId}});
@@ -1245,7 +1246,8 @@ export class StartlijstService extends IHeliosService
          }
       }
 
-      if (instructievlucht && inzittendeId != null)
+      // op een ander veld (Elders) kan de instructeur van een andere club zijn: dan geen controle op de inzittende
+      if (instructievlucht && inzittendeId != null && veldId !== Vliegveld.Elders)
       {
          const inzittende = await this.ledenService.GetObject(inzittendeId).catch(() => undefined);
          if (!inzittende || !this.permissieService.isInstructeur(inzittende))
