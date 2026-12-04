@@ -37,8 +37,7 @@
         <li><code>loginDTO.ts</code> — <code>LoginResponse</code> (access en refresh token met geldigheid, resultaat van de service),
             <code>LoginTokenResponse</code> (alleen het access token, het antwoord aan de client),
             <code>UserInfo</code> en <code>UserInfoRollen</code> (lid en zijn rollen, zoals <code>isBeheerder</code> en <code>isTechnicus</code>; antwoord van GetUserInfo),
-            <code>LoginMethoden</code> (welke manieren van inloggen aan staan) en de decorator
-            <code>GetLoginRequest</code>.</li>
+            en <code>LoginMethoden</code> (welke manieren van inloggen aan staan).</li>
         <li><code>token-payload.interface.ts</code> — <code>TokenPayload</code> (inhoud van een token:
             <code>LidID</code>, <code>jti</code>, <code>methode</code>) en <code>LoginMethode</code>
             (<code>'google'</code> of <code>'lokaal'</code>).</li>
@@ -160,14 +159,6 @@
         </tbody>
     </table></div>
 
-    <h3>guards/auth-basic-guard.ts — <code>BasicAuthGuard</code></h3>
-    <div class="tabel-scroll"><table class="functies twee">
-        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
-        <tbody>
-        <tr><td><code>constructor</code></td><td>Guard voor de strategy <code>basic-auth</code>; geen eigen logica. De endpoints gebruiken nu direct <code>AuthGuard('basic-auth')</code>.</td></tr>
-        </tbody>
-    </table></div>
-
     <h3>guards/jwt-auth.guard.ts — <code>JwtAuthGuard</code></h3>
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
@@ -199,7 +190,6 @@
         <tbody>
         <tr><td><code>CurrentUser</code> (<code>current-user.<wbr>decorator.<wbr>ts</code>)</td><td>Parameter decorator die het ingelogde lid uit het verzoek geeft; gebruikt in alle controllers.</td></tr>
         <tr><td><code>getCurrentUserByContext</code> (<code>current-user.<wbr>decorator.<wbr>ts</code>)</td><td>Hulpfunctie van <code>CurrentUser</code>: haalt <code>request.<wbr>user</code> op.</td></tr>
-        <tr><td><code>GetLoginRequest</code> (<code>loginDTO.<wbr>ts</code>)</td><td>Swagger decorator met de query parameters <code>INLOGNAAM</code> en <code>WACHTWOORD</code>; wordt nergens gebruikt.</td></tr>
         </tbody>
     </table></div>
 

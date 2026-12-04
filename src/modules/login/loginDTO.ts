@@ -1,13 +1,6 @@
-import {applyDecorators} from "@nestjs/common";
-import {ApiProperty, ApiQuery} from "@nestjs/swagger";
+import {ApiProperty} from "@nestjs/swagger";
 import {RefLid} from "@prisma/client";
 import {RefLidDto} from "../../generated/nestjs-dto/refLid.dto";
-
-export const GetLoginRequest  = () =>
-   applyDecorators(
-      ApiQuery({name: 'INLOGNAAM', required: false, type: String}),
-      ApiQuery({name: 'WACHTWOORD', required: false, type: String}),
-   );
 
 // Resultaat van LoginService.login(): het access token en het refresh token
 export interface LoginResponse {
