@@ -84,20 +84,20 @@
         <tr><td><code>privacyMask</code></td><td>publiek, geen endpoint</td><td>Schermt in het antwoord de velden af die de gebruiker niet mag zien (wachtwoord, inlognaam, medical, adres, enz.), afhankelijk van rol, privacy-instelling en of het om jezelf gaat.</td></tr>
         <tr><td><code>GetVerjaardagen</code></td><td><code>GET /<wbr>Leden/<wbr>GetVerjaardagen</code><br><code>Leden.<wbr>GetVerjaardagen</code></td><td>De komende verjaardagen van clubleden. Een DDWV-er krijgt een lege lijst; met privacy aan zie je geen naam en leeftijd.</td></tr>
         <tr><td><code>NieuwLidNummer</code></td><td><code>GET /<wbr>Leden/<wbr>nieuwLidNummer</code><br><code>Leden.<wbr>NieuwLidNummer</code></td><td>Stelt een nieuw, nog niet gebruikt lidnummer voor (jaar + volgnummer).</td></tr>
-        <tr><td><code>UploadAvatar</code></td><td><code>POST /<wbr>Leden/<wbr>UploadAvatar</code><br>geen <code>heeftToegang</code> (zie 12.5)</td><td>Slaat een profielfoto op voor een lid en geeft de URL terug.</td></tr>
+        <tr><td><code>UploadAvatar</code></td><td><code>POST /<wbr>Leden/<wbr>UploadAvatar</code><br><code>Leden.<wbr>UploadAvatar</code></td><td>Slaat een profielfoto op voor een lid en geeft de URL terug.</td></tr>
         <tr><td><code>normaliserenData</code></td><td>privé</td><td>Neemt bij toevoegen en wijzigen alleen de velden over die de gebruiker met zijn rol mag zetten (allowlist), bouwt de naam op, controleert en versleutelt het wachtwoord en zet datums goed.</td></tr>
         <tr><td><code>heeftRol</code></td><td>privé</td><td>Bepaalt of het lid na deze wijziging een bepaalde rol heeft; gebruikt om te bepalen of de daginfo e-mail aan mag.</td></tr>
         <tr><td><code>RollenBooleanEnCSV</code></td><td>privé</td><td>Verwerkt gewijzigde rollen en houdt <code>ROLLEN_ID</code> en de oude rol-booleans gelijk; controleert of de gebruiker die rollen mag wijzigen (tijdelijk, tot de booleans weg zijn).</td></tr>
         <tr><td><code>magRolWijzigen</code></td><td>privé</td><td>Bepaalt wie welke rol mag toekennen of intrekken (bijv. instructeur: beheerder of CIMT).</td></tr>
         <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Eén lid ophalen mag voor jezelf, of als beheerder, instructeur, CIMT, beheerder DDWV of roostermaker.</td></tr>
         <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Extra datacontrole voor <code>GetObjects</code>; leeg (de beperking staat in <code>GetObjects</code> zelf).</td></tr>
-        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Extra datacontrole voor <code>AddObject</code>; leeg (met TODO naar de PHP regel).</td></tr>
+        <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Alleen de beheerder of de beheerder DDWV (401), ook als de permissietabel het endpoint aan een andere rol geeft.</td></tr>
         <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Een ander lid wijzigen mag alleen een beheerder, beheerder DDWV, CIMT of roostermaker; jezelf mag altijd.</td></tr>
-        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Extra datacontrole voor <code>DeleteObject</code>; leeg (met TODO naar de PHP regel).</td></tr>
+        <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Alleen de beheerder of de beheerder DDWV (401), ook als de permissietabel het endpoint aan een andere rol geeft.</td></tr>
         <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Alleen de beheerder mag definitief verwijderen (401), ook als de permissietabel <code>RemoveObject</code> aan een andere rol geeft.</td></tr>
-        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Extra datacontrole voor <code>RestoreObject</code>; leeg (met TODO naar de PHP regel).</td></tr>
+        <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Alleen de beheerder of de beheerder DDWV (401), ook als de permissietabel het endpoint aan een andere rol geeft.</td></tr>
         <tr><td><code>heeftDataToegangGetVerjaardagen</code></td><td>privé</td><td>Extra datacontrole voor <code>GetVerjaardagen</code>; leeg.</td></tr>
-        <tr><td><code>heeftDataToegangNieuwLidNummer</code></td><td>privé</td><td>Extra datacontrole voor <code>NieuwLidNummer</code>; leeg.</td></tr>
+        <tr><td><code>heeftDataToegangNieuwLidNummer</code></td><td>privé</td><td>Alleen de beheerder of de beheerder DDWV (401), ook als de permissietabel het endpoint aan een andere rol geeft. Een lidnummer uitgeven hoort bij een lid aanmaken.</td></tr>
         <tr><td><code>heeftDataToegangUploadAvatar</code></td><td>privé</td><td>Een avatar uploaden mag voor jezelf, of als beheerder of beheerder DDWV.</td></tr>
         </tbody>
     </table></div>
@@ -138,9 +138,13 @@
             <code>RollenBooleanEnCSV</code> houdt ze gelijk en kan weg zodra de booleans verwijderd zijn.</li>
         <li>De route van <code>NieuwLidNummer</code> begint met een kleine letter (<code>/Leden/nieuwLidNummer</code>);
             het recht heet <code>Leden.NieuwLidNummer</code>.</li>
-        <li><code>UploadAvatar</code> roept geen <code>heeftToegang</code> aan; alleen
-            <code>heeftDataToegangUploadAvatar</code> beperkt wie het mag. Het endpoint ontvangt
-            <code>multipart/form-data</code> (zoals Pegasus het stuurt) en geeft de URL als JSON string terug.</li>
+        <li><code>UploadAvatar</code> staat in de permissietabel voor Iedereen (iedereen mag zijn eigen avatar
+            uploaden); <code>heeftDataToegangUploadAvatar</code> beperkt de avatar van een ander lid tot de beheerder en
+            de beheerder DDWV. Het endpoint ontvangt <code>multipart/form-data</code> (zoals Pegasus het stuurt) en
+            geeft de URL als JSON string terug.</li>
+        <li>Leden toevoegen, verwijderen, herstellen en een nieuw lidnummer opvragen mag alleen de beheerder of de
+            beheerder DDWV. PHP stond toevoegen, verwijderen en herstellen ook toe aan instructeur en CIMT; de
+            permissietabel gaf het al alleen aan de beheerder DDWV, en de controller legt dat nu ook vast.</li>
     </ul>
 
     <footer>Helios — GeZC</footer>

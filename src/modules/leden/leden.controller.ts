@@ -351,6 +351,7 @@ export class LedenController extends HeliosController
       @Body() data: UploadAvatarRequest): Promise<string>
    {
       this.logger.verbose(`LedenController.UploadAvatar(${safeStringify({currentUser, id: data?.ID})})`);
+      this.permissieService.heeftToegang(currentUser, 'Leden.UploadAvatar');
       bodyHeeftData(data);
       this.heeftDataToegangUploadAvatar(currentUser, data.ID);
 
@@ -647,10 +648,13 @@ export class LedenController extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/AddObject
-   private heeftDataToegangAddObject(_currentUser: RefLid): void
+   private heeftDataToegangAddObject(currentUser: RefLid): void
    {
-      // TODO: PHP vereist hier heeftDataToegang() || isBeheerderDDWV(), zie AddObject() in class.Leden.inc.php
-      // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
+      // alleen de beheerder of de beheerder DDWV, ook als de permissietabel het endpoint aan een andere rol geeft.
+      // PHP stond hier ook instructeur en CIMT toe (heeftDataToegang() || isBeheerderDDWV(), zie AddObject() in
+      // class.Leden.inc.php); de permissietabel gaf het al alleen aan de beheerder DDWV
+      if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
+         throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/UpdateObject
@@ -666,10 +670,13 @@ export class LedenController extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/DeleteObject
-   private heeftDataToegangDeleteObject(_currentUser: RefLid): void
+   private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
-      // TODO: PHP vereist hier heeftDataToegang() || isBeheerderDDWV(), zie VerwijderObject() in class.Leden.inc.php
-      // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
+      // alleen de beheerder of de beheerder DDWV, ook als de permissietabel het endpoint aan een andere rol geeft.
+      // PHP stond hier ook instructeur en CIMT toe (heeftDataToegang() || isBeheerderDDWV(), zie VerwijderObject() in
+      // class.Leden.inc.php); de permissietabel gaf het al alleen aan de beheerder DDWV
+      if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
+         throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/RemoveObject
@@ -682,10 +689,13 @@ export class LedenController extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/RestoreObject
-   private heeftDataToegangRestoreObject(_currentUser: RefLid): void
+   private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
-      // TODO: PHP vereist hier heeftDataToegang() || isBeheerderDDWV(), zie HerstelObject() in class.Leden.inc.php
-      // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
+      // alleen de beheerder of de beheerder DDWV, ook als de permissietabel het endpoint aan een andere rol geeft.
+      // PHP stond hier ook instructeur en CIMT toe (heeftDataToegang() || isBeheerderDDWV(), zie HerstelObject() in
+      // class.Leden.inc.php); de permissietabel gaf het al alleen aan de beheerder DDWV
+      if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
+         throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/GetVerjaardagen
@@ -695,9 +705,11 @@ export class LedenController extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/NieuwLidNummer
-   private heeftDataToegangNieuwLidNummer(_currentUser: RefLid): void
+   private heeftDataToegangNieuwLidNummer(currentUser: RefLid): void
    {
-      // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
+      // een lidnummer uitgeven hoort bij een lid aanmaken: alleen de beheerder of de beheerder DDWV
+      if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
+         throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/UploadAvatar
