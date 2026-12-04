@@ -17,14 +17,18 @@ export enum Rol
    Starttoren = 2711,
    Sleepvlieger = 2712,
    Gastenvlieger = 2713,
+   // account voor een koppeling met een ander systeem (helios-sync, Flarm.js e.d.) dat Helios.js rechtstreeks
+   // gebruikt. Krijgt via ref_permissie alleen de endpoints die de koppeling nodig heeft en heeft een extra sterk
+   // wachtwoord nodig (zie PermissieService.minimaleWachtwoordLengte). Heeft geen boolean kolom in ref_leden
+   SysteemKoppeling = 2714,
    // impliciete rol: iedere ingelogde gebruiker heeft deze rol (zie PermissieService.heeftToegang), wordt niet
    // toegekend via ROLLEN_ID. Een permissie voor Iedereen geeft dus elke gebruiker toegang tot het endpoint
    Iedereen = 2750,
 }
 
 // Overgangssituatie: de boolean kolom in ref_leden die (nog) bij elke vaste rol hoort (behalve de impliciete rol
-// Iedereen). Vervalt zodra de booleans uitgefaseerd zijn en ROLLEN_ID de enige bron is
-export const RolKolom: Record<Exclude<Rol, Rol.Iedereen>, 'BEHEERDER' | 'CIMT' | 'INSTRUCTEUR' | 'RAPPORTEUR' | 'LIERIST' | 'LIERIST_IO' |
+// Iedereen en SysteemKoppeling, die alleen via ROLLEN_ID bestaat). Vervalt zodra de booleans uitgefaseerd zijn en ROLLEN_ID de enige bron is
+export const RolKolom: Record<Exclude<Rol, Rol.Iedereen | Rol.SysteemKoppeling>, 'BEHEERDER' | 'CIMT' | 'INSTRUCTEUR' | 'RAPPORTEUR' | 'LIERIST' | 'LIERIST_IO' |
    'DDWV_CREW' | 'DDWV_BEHEERDER' | 'STARTLEIDER' | 'TECHNICUS' | 'ROOSTER' | 'STARTTOREN' | 'SLEEPVLIEGER' | 'GASTENVLIEGER'> =
 {
    [Rol.Beheerder]: 'BEHEERDER',

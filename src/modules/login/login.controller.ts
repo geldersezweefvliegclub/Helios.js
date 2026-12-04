@@ -5,7 +5,7 @@ import {CurrentUser} from "./current-user.decorator";
 import {RefLid} from "@prisma/client";
 import {ApiBasicAuth, ApiBody, ApiExcludeEndpoint, ApiOkResponse, ApiProperty, ApiResponse, ApiTags} from "@nestjs/swagger";
 import {JwtRefreshAuthGuard} from "./guards/jwt-refresh-auth.guard";
-import {LoginMethoden, LoginResponse, UserInfo} from "./loginDTO";
+import {LoginMethoden, LoginTokenResponse, UserInfo} from "./loginDTO";
 import {JwtAuthGuard} from "./guards/jwt-auth.guard";
 import {AuthGuard} from "@nestjs/passport";
 import {safeStringify} from "../../core/helpers/LogHelper";
@@ -48,8 +48,9 @@ export class LoginController
    @ApiBody({type: LoginDTO})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Inlognaam of wachtwoord onjuist.'})
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Clubleden loggen in met Google.'})
+   @ApiResponse({status: HttpStatus.TOO_MANY_REQUESTS, description: 'Te veel mislukte inlogpogingen vanaf dit IP adres voor deze inlognaam, tijdelijk geblokkeerd.'})
    @UseGuards(LocalAuthGuard)    // LocalAuthGuard is een guard die gebruikt wordt voor http requests om een gebruiker te authenticeren.
-   async login(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginResponse>
+   async login(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginTokenResponse>
    {
       this.logger.verbose(`LoginController.login(${safeStringify({currentUser})})`);
       return this.loginEnZetCookie(currentUser, 'lokaal', res);
@@ -60,8 +61,9 @@ export class LoginController
    @ApiBasicAuth()
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Inlognaam of wachtwoord onjuist.'})
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Clubleden loggen in met Google.'})
+   @ApiResponse({status: HttpStatus.TOO_MANY_REQUESTS, description: 'Te veel mislukte inlogpogingen vanaf dit IP adres voor deze inlognaam, tijdelijk geblokkeerd.'})
    @UseGuards(AuthGuard('basic-auth'))
-   async loginGet(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginResponse>
+   async loginGet(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginTokenResponse>
    {
       this.logger.verbose(`LoginController.loginGet(${safeStringify({currentUser})})`);
       return this.loginEnZetCookie(currentUser, 'lokaal', res);
@@ -108,7 +110,7 @@ export class LoginController
    @HttpCode(200)
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Refresh token ongeldig of verlopen, of clublid met een token van een lokale login.'})
    @UseGuards(JwtRefreshAuthGuard)
-   async refreshToken(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginResponse>
+   async refreshToken(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginTokenResponse>
    {
       this.logger.verbose(`LoginController.refreshToken(${safeStringify({currentUser})})`);
       // JwtRefreshStrategy heeft een clublid met een lokaal token al geweigerd, een clublid hier kwam dus via Google
@@ -140,11 +142,11 @@ export class LoginController
 
    // De response body blijft gelijk (helios-sync, Flarm.js e.d. gebruiken het access token), de browser krijgt
    // daarnaast het refresh token als httpOnly cookie
-   private async loginEnZetCookie(lid: RefLid, methode: LoginMethode, res: Response): Promise<LoginResponse>
+   private async loginEnZetCookie(lid: RefLid, methode: LoginMethode, res: Response): Promise<LoginTokenResponse>
    {
       const result = await this.loginService.login(lid, methode);
       res.cookie(REFRESH_COOKIE, result.Refresh.AccessToken, this.cookieOpties(result.Refresh.ExpiresInMs));
-      return result;
+      return {Authentication: result.Authentication};   // het refresh token alleen in de httpOnly cookie, niet in het antwoord
    }
 
    private cookieOpties(maxAge: number): CookieOptions

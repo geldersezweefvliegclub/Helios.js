@@ -9,6 +9,7 @@ export const GetLoginRequest  = () =>
       ApiQuery({name: 'WACHTWOORD', required: false, type: String}),
    );
 
+// Resultaat van LoginService.login(): het access token en het refresh token
 export interface LoginResponse {
    Authentication: {
       AccessToken: string,
@@ -19,6 +20,10 @@ export interface LoginResponse {
       ExpiresInMs: number
    }
 }
+
+// Wat de client terugkrijgt: alleen het access token. Het refresh token staat alleen in de httpOnly cookie,
+// zodat javascript in de browser er niet bij kan.
+export type LoginTokenResponse = Pick<LoginResponse, 'Authentication'>;
 
 export class UserInfoRollen {
    @ApiProperty({type: Boolean}) isBeheerderDDWV: boolean;

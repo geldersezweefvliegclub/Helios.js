@@ -1,10 +1,10 @@
-import {ForbiddenException, UnauthorizedException} from '@nestjs/common';
+import {ForbiddenException, HttpStatus, UnauthorizedException} from '@nestjs/common';
 import {ConfigService} from '@nestjs/config';
 import {JwtService} from '@nestjs/jwt';
 import {RefLid} from '@prisma/client';
 import {hash} from 'bcryptjs';
 import {createHash} from 'crypto';
-import {LoginService, MELDING_GEBRUIK_GOOGLE} from './login.service';
+import {LoginService, MAX_MISLUKT, MELDING_GEBRUIK_GOOGLE} from './login.service';
 import {LedenService} from '../leden/leden.service';
 import {DbService} from '../../database/db-service/db.service';
 import {PermissieService} from '../authorisatie/permissie.service';
@@ -32,7 +32,10 @@ describe('LoginService', () =>
       GetObjectByInlognaam: jest.fn(async (naam: string) => leden.find(l => l.INLOGNAAM === naam)),
       GetObjectByGmail: jest.fn(async (naam: string) => leden.find(l => l.GMAIL === naam) ?? null),
       GetObject: jest.fn(async (id: number) => leden.find(l => l.ID === id)),
+      VervangWachtwoordHash: jest.fn(async () => undefined),
    };
+   // lid 2 (DDWVer) heeft in deze tests een beheerrol
+   const permissieService = {heeftBeheerRol: jest.fn((lid: RefLid) => lid.ID === 2)};
 
    let tokens: {ID: number, LID_ID: number, TOKEN_ID: string, REFRESH_TOKEN: string, VERLOOPT: Date}[] = [];
    const dbService = {
@@ -54,7 +57,7 @@ describe('LoginService', () =>
       dbService as unknown as DbService,
       ledenService as unknown as LedenService,
       {} as AanwezigLedenService,
-      {} as PermissieService,
+      permissieService as unknown as PermissieService,
       maakConfig(googleAan),
       new JwtService());
 
@@ -102,6 +105,47 @@ describe('LoginService', () =>
          expect((await maakService().verifyUser('donateur', 'gift')).ID).toBe(6);
          await expect(maakService().verifyGoogleUser({email: 'oud.donateur@club.nl', hd: DOMEIN, emailVerified: true}))
             .rejects.toBeInstanceOf(UnauthorizedException);
+      });
+
+      it('oude sha1 hash wordt na een geslaagde login vervangen door bcrypt, een bcrypt hash niet', async () =>
+      {
+         await maakService().verifyUser('DDWVer', 'welkom');
+         expect(ledenService.VervangWachtwoordHash).toHaveBeenCalledWith(2, expect.stringMatching(/^\$2/));
+
+         ledenService.VervangWachtwoordHash.mockClear();
+         await maakService().verifyUser('sync', 'robot');
+         expect(ledenService.VervangWachtwoordHash).not.toHaveBeenCalled();
+      });
+
+      it('na te veel foute wachtwoorden wordt IP + inlognaam geblokkeerd, ook voor het goede wachtwoord', async () =>
+      {
+         const service = maakService();
+         for (let i = 0; i < MAX_MISLUKT; i++)
+            await expect(service.verifyUser('sync', 'fout', '1.2.3.4')).rejects.toBeInstanceOf(UnauthorizedException);
+
+         const status = await service.verifyUser('sync', 'robot', '1.2.3.4').then(() => 200, e => e.getStatus());
+         expect(status).toBe(HttpStatus.TOO_MANY_REQUESTS);
+         // vanaf een ander IP adres, of voor een andere inlognaam, gewoon inloggen
+         expect((await service.verifyUser('sync', 'robot', '5.6.7.8')).ID).toBe(3);
+         expect((await service.verifyUser('DDWVer', 'welkom', '1.2.3.4')).ID).toBe(2);
+      });
+
+      it('een geslaagde login zet de teller van mislukte pogingen terug', async () =>
+      {
+         const service = maakService();
+         for (let i = 0; i < MAX_MISLUKT - 1; i++)
+            await expect(service.verifyUser('sync', 'fout', '1.2.3.4')).rejects.toBeInstanceOf(UnauthorizedException);
+         await service.verifyUser('sync', 'robot', '1.2.3.4');
+         await expect(service.verifyUser('sync', 'fout', '1.2.3.4')).rejects.toBeInstanceOf(UnauthorizedException);
+         expect((await service.verifyUser('sync', 'robot', '1.2.3.4')).ID).toBe(3);
+      });
+
+      it('lokaal account met beheerrol krijgt een kortere sessie, via Google niet', async () =>
+      {
+         const service = maakService();
+         expect((await service.login(leden[1], 'lokaal')).Refresh.ExpiresInMs).toBe(86400000);     // beheerrol
+         expect((await service.login(leden[2], 'lokaal')).Refresh.ExpiresInMs).toBe(2592000000);   // geen beheerrol
+         expect((await service.login(leden[1], 'google')).Refresh.ExpiresInMs).toBe(2592000000);
       });
 
       it('clublid zonder GMAIL, of Google uitgeschakeld, mag lokaal inloggen', async () =>

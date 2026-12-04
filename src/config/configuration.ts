@@ -29,6 +29,7 @@ interface HeliosConfig {
     },
     PEGASUS_URL: string,               // url van Pegasus: CORS origin en redirect na inloggen met Google
     COOKIE_SAMESITE: 'lax' | 'strict' | 'none',   // SameSite van de Refresh cookie, 'none' als Pegasus en api op een ander domein staan
+    TRUST_PROXY: number | string | undefined,     // Express 'trust proxy': aantal proxies of hun adressen, leeg = geen proxy
 }
 
 export default (): HeliosConfig => {
@@ -61,6 +62,7 @@ export default (): HeliosConfig => {
         },
         PEGASUS_URL: tekst(env.PEGASUS_URL) ?? 'http://localhost:4200',
         COOKIE_SAMESITE: alsSameSite(env.COOKIE_SAMESITE),
+        TRUST_PROXY: alsTrustProxy(env.TRUST_PROXY),
     };
     if (config.GOOGLE.CLIENT_ID && (!config.GOOGLE.CLIENT_SECRET || !config.GOOGLE.CALLBACK_URL || !config.GOOGLE.DOMAIN))
         throw new Error('GOOGLE_CLIENT_ID is gezet, dan zijn GOOGLE_CLIENT_SECRET, GOOGLE_CALLBACK_URL en GOOGLE_DOMAIN ook verplicht, zie .env-template');
@@ -79,6 +81,20 @@ function verplicht(naam: string): string {
     if (!waarde)
         throw new Error(`${naam} ontbreekt in de omgeving (.env), zie .env-template`);
     return waarde;
+}
+
+// Express 'trust proxy': een aantal (bijv 1 = alleen Nginx Proxy Manager), of een comma-separated lijst van adressen /
+// netwerken van de proxies (bijv 172.18.0.0/16). 'true' (alles vertrouwen) mag niet: dan kan iedere client met een
+// eigen X-Forwarded-For header zijn IP adres kiezen en werkt de blokkade na mislukte inlogpogingen niet meer
+function alsTrustProxy(waarde: string | undefined): number | string | undefined {
+    const w = tekst(waarde);
+    if (w === undefined)
+        return undefined;
+    if (/^\d+$/.test(w))
+        return Number(w);
+    if (['true', 'false'].includes(w.toLowerCase()))
+        throw new Error(`TRUST_PROXY=${w} is niet toegestaan, gebruik het aantal proxies (bijv 1) of hun adressen, zie .env-template`);
+    return w;
 }
 
 function alsSameSite(waarde: string | undefined): 'lax' | 'strict' | 'none' {

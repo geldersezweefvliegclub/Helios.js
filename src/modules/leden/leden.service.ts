@@ -116,6 +116,24 @@ export class LedenService extends IHeliosService
       return result;
    }
 
+   // Vervang een oude wachtwoord hash (sha1 uit PHP) door een bcrypt hash, na een geslaagde login (zie
+   // LoginService.verifyUser). Het wachtwoord zelf verandert niet, dus geen event (audit / MQTT) en LAATSTE_AANPASSING
+   // blijft gelijk
+   async VervangWachtwoordHash(id: number, nieuweHash: string): Promise<void>
+   {
+      this.logger.verbose(`LedenService.VervangWachtwoordHash(${safeStringify({id})})`);
+      const db = await this.GetObject(id);
+      await this.dbService.refLid.update({
+         where: {
+            ID: id
+         },
+         data: {
+            WACHTWOORD: nieuweHash,
+            LAATSTE_AANPASSING: db.LAATSTE_AANPASSING,
+         }
+      });
+   }
+
    // haal objects op uit de database op basis van de query parameters
    async GetObjects(params?: GetObjectsRefLedenRequest | undefined): Promise<IHeliosGetObjectsResponse<GetObjectsRefLedenResponse>> {
       this.logger.verbose(`LedenService.GetObjects(${safeStringify({params})})`);

@@ -1,9 +1,9 @@
-import {ForbiddenException, Injectable, Logger, UnauthorizedException} from '@nestjs/common';
+import {ForbiddenException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException} from '@nestjs/common';
 import {LedenService} from "../leden/leden.service";
 import {ConfigService} from "@nestjs/config";
 import {JwtService} from '@nestjs/jwt';
 import {RefLid} from "@prisma/client";
-import {compare} from "bcryptjs";
+import {compare, hash} from "bcryptjs";
 import {createHash, randomUUID, timingSafeEqual} from "crypto";
 import {TokenPayload, LoginMethode} from "./token-payload.interface";
 import {DbService} from "../../database/db-service/db.service";
@@ -29,7 +29,22 @@ export const GOOGLE_LIDTYPES: ReadonlySet<number> = new Set([
 // of een retry na een 401) elkaar niet uitloggen
 const REFRESH_GRACE_MS = 30 * 1000;
 
+// geldigheid van het refresh token voor een lokaal account (inlognaam + wachtwoord) met een beheerrol. Geen tweede
+// factor, daarom korter dan JWT_REFRESH_TOKEN_EXPIRATION_MS. Wordt bij iedere refresh verlengd
+const REFRESH_BEHEER_MS = 24 * 60 * 60 * 1000;     // 1 dag
+
 export const MELDING_GEBRUIK_GOOGLE = 'Clubleden loggen in met Google';
+
+// Bescherming tegen het raden van wachtwoorden: na MAX_MISLUKT foute wachtwoorden binnen BLOKKADE_MS wordt de
+// combinatie IP adres + inlognaam BLOKKADE_MS geblokkeerd. Alleen mislukte pogingen tellen, systeem koppelingen die
+// bij ieder request Basic authentication gebruiken merken er dus niets van
+export const MAX_MISLUKT = 5;
+const BLOKKADE_MS = 15 * 60 * 1000;
+
+interface MisluktePogingen {
+   aantal: number;
+   tot: number;         // tijdstip (ms) waarop de teller vervalt, of de blokkade afloopt
+}
 
 export interface GoogleGegevens {
    email?: string;
@@ -41,6 +56,7 @@ export interface GoogleGegevens {
 export class LoginService
 {
    private readonly logger = new Logger(LoginService.name);
+   private readonly mislukt = new Map<string, MisluktePogingen>();     // sleutel: <ip>|<inlognaam>
 
    constructor(private readonly dbService: DbService,
                private readonly ledenService: LedenService,
@@ -78,7 +94,11 @@ export class LoginService
    async login(lid: RefLid, methode: LoginMethode): Promise<LoginResponse> {
       this.logger.verbose(`LoginService.login(${safeStringify({lid, methode})})`);
       const expiresAccessTokenMs =  parseInt(this.configService.getOrThrow<string>('JWT.JWT_ACCESS_TOKEN_EXPIRATION_MS'));
-      const expiresRefreshTokenMs = parseInt(this.configService.getOrThrow<string>('JWT.JWT_REFRESH_TOKEN_EXPIRATION_MS'));
+      // een lokaal account met een beheerrol heeft geen tweede factor en krijgt daarom een kortere sessie
+      const korteSessie = methode === 'lokaal' && this.permissieService.heeftBeheerRol(lid);
+      const expiresRefreshTokenMs = korteSessie
+         ? REFRESH_BEHEER_MS
+         : parseInt(this.configService.getOrThrow<string>('JWT.JWT_REFRESH_TOKEN_EXPIRATION_MS'));
 
       const tokenPayload: TokenPayload = {
          LidID: lid.ID.toString(),
@@ -115,8 +135,12 @@ export class LoginService
    }
 
    // Lokaal inloggen met inlognaam en wachtwoord. Voor DDWV, systeem accounts en andere leden zonder Google account.
-   async verifyUser(inlognaam: string, wachtwoord: string): Promise<RefLid> {
-      this.logger.verbose(`LoginService.verifyUser(${safeStringify({inlognaam, wachtwoord})})`);
+   // Ook Basic authentication op ieder endpoint komt hier langs. ip is het adres van de client, voor de blokkade na
+   // te veel mislukte pogingen
+   async verifyUser(inlognaam: string, wachtwoord: string, ip = ''): Promise<RefLid> {
+      this.logger.verbose(`LoginService.verifyUser(${safeStringify({inlognaam, wachtwoord, ip})})`);
+      const sleutel = `${ip}|${(inlognaam ?? '').trim().toLowerCase()}`;
+      this.controleerBlokkade(sleutel, inlognaam);
 
       let lid: RefLid | undefined;
       try {
@@ -129,8 +153,11 @@ export class LoginService
       // geen onderscheid tussen onbekende inlognaam en verkeerd wachtwoord, anders zijn inlognamen te raden
       if (!lid || !inlognaam || !wachtwoord || !(await this.wachtwoordKlopt(lid, inlognaam, wachtwoord))) {
          this.logger.warn(`LoginService.verifyUser(${inlognaam}) => toegang geweigerd`);
+         this.registreerMislukt(sleutel);
          throw new UnauthorizedException('Inlognaam of wachtwoord onjuist');
       }
+      this.mislukt.delete(sleutel);
+      await this.vervangOudeHash(lid, wachtwoord);
 
       // pas na een geldig wachtwoord, zodat het lidtype niet uit te vragen is
       if (this.moetGoogleGebruiken(lid)) {
@@ -279,6 +306,44 @@ export class LoginService
         this.logger.verbose(`LoginService.GetUserInfo() => ${safeStringify(result)}`);
         return result;
     }
+
+   // Te veel mislukte pogingen voor deze combinatie van IP adres en inlognaam: weigeren tot de blokkade afloopt.
+   // Ook een goed wachtwoord wordt dan geweigerd, anders kan het raden gewoon doorgaan
+   private controleerBlokkade(sleutel: string, inlognaam: string): void {
+      const nu = Date.now();
+      for (const [s, p] of this.mislukt) {           // verlopen tellers opruimen, de Map blijft zo klein
+         if (p.tot <= nu)
+            this.mislukt.delete(s);
+      }
+
+      const pogingen = this.mislukt.get(sleutel);
+      if (pogingen && pogingen.aantal >= MAX_MISLUKT) {
+         const minuten = Math.ceil((pogingen.tot - nu) / 60000);
+         this.logger.warn(`LoginService.verifyUser(${inlognaam}) => geblokkeerd na ${pogingen.aantal} mislukte pogingen`);
+         throw new HttpException(`Te veel mislukte inlogpogingen, probeer het over ${minuten} minuten opnieuw`, HttpStatus.TOO_MANY_REQUESTS);
+      }
+   }
+
+   private registreerMislukt(sleutel: string): void {
+      const pogingen = this.mislukt.get(sleutel) ?? {aantal: 0, tot: 0};
+      pogingen.aantal++;
+      pogingen.tot = Date.now() + BLOKKADE_MS;      // de blokkade loopt vanaf de laatste mislukte poging
+      this.mislukt.set(sleutel, pogingen);
+   }
+
+   // Een wachtwoord met een oude sha1 hash (uit PHP) wordt na een geslaagde login opgeslagen als bcrypt hash. Lukt
+   // dat niet, dan gaat het inloggen gewoon door: de volgende login probeert het opnieuw
+   private async vervangOudeHash(lid: RefLid, wachtwoord: string): Promise<void> {
+      if (!lid.WACHTWOORD || lid.WACHTWOORD.startsWith('$2'))
+         return;
+      try {
+         await this.ledenService.VervangWachtwoordHash(lid.ID, await hash(wachtwoord, 10));
+         this.logger.log(`LoginService.vervangOudeHash(${lid.ID}) => sha1 vervangen door bcrypt`);
+      }
+      catch (e) {
+         this.logger.warn(`LoginService.vervangOudeHash(${lid.ID}) => ${(e as Error).message}`);
+      }
+   }
 }
 
 // sha256 in plaats van bcrypt: bcrypt kijkt alleen naar de eerste 72 bytes, en die zijn voor alle JWT's van

@@ -78,6 +78,26 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
       expect(opgeslagen).not.toHaveProperty('GMAIL_VOORKEUR');
    });
 
+   it('minimale wachtwoordlengte: 5 standaard, 12 met beheerrol, 32 voor een systeem koppeling', async () =>
+   {
+      const wachtwoord = (lengte: number) => 'x'.repeat(lengte);
+
+      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(4)}))).toBe(HttpStatus.BAD_REQUEST);
+      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(5)}))).toBe(200);
+
+      dbLid = maakLid({INSTRUCTEUR: true, ROLLEN_ID: `${Rol.Instructeur}`});
+      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(11)}))).toBe(HttpStatus.BAD_REQUEST);
+      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(12)}))).toBe(200);
+
+      dbLid = maakLid({ROLLEN_ID: `${Rol.SysteemKoppeling}`});
+      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(31)}))).toBe(HttpStatus.BAD_REQUEST);
+      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(32)}))).toBe(200);
+
+      // de rol die in dezelfde aanvraag wordt toegekend telt al mee
+      dbLid = maakLid();
+      expect(await status(update(beheerder, {ROLLEN_ID: `${Rol.CIMT}`, WACHTWOORD: wachtwoord(8)}))).toBe(HttpStatus.BAD_REQUEST);
+   });
+
    it('beheerder DDWV mag LIDNR wijzigen, maar geen GMAIL', async () =>
    {
       const ddwvBeheerder = maakLid({ID: 3, DDWV_BEHEERDER: true, ROLLEN_ID: `${Rol.DDWVBeheerder}`});

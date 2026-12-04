@@ -491,13 +491,15 @@ export class LedenController extends HeliosController
                .join(" ");
          }
 
-         // wachtwoord moet minimaal 5 tekens zijn, anders geweigerd; een leeg wachtwoord betekent
-         // "niet wijzigen" - zie RequestToRecord() in class.Leden.inc.php
+         // de minimale wachtwoordlengte hangt af van de rollen van het account (zie minimaleWachtwoordLengte), met de
+         // rollen zoals ze na deze aanvraag zijn. Een leeg wachtwoord betekent "niet wijzigen" - zie RequestToRecord()
+         // in class.Leden.inc.php
          if (result.WACHTWOORD)
          {
             const wachtwoord = result.WACHTWOORD as string;
-            if (wachtwoord.length <= 4)
-               throw new HttpException(`Wachtwoord voldoet niet`, HttpStatus.BAD_REQUEST);
+            const minimaal = this.permissieService.minimaleWachtwoordLengte({...dbLid, ...result} as RefLid);
+            if (wachtwoord.length < minimaal)
+               throw new HttpException(`Wachtwoord moet minimaal ${minimaal} tekens zijn`, HttpStatus.BAD_REQUEST);
             result.WACHTWOORD = await hash(wachtwoord, 10);
          }
          else

@@ -18,6 +18,11 @@ import {GetObjectsRefPermissieRequest} from "./GetObjectsRefPermissieRequest";
 // rechten die geen endpoint zijn, maar wel via heeftToegang() gecontroleerd worden binnen een endpoint
 const EXTRA_FUNCTIES = ['Diensten.AddObject.AndersLid'];
 
+// minimale wachtwoordlengte, zie minimaleWachtwoordLengte()
+export const WACHTWOORD_LENGTE_STANDAARD = 5;
+export const WACHTWOORD_LENGTE_BEHEER = 12;      // beheerder, beheerder DDWV, CIMT, instructeur
+export const WACHTWOORD_LENGTE_SYSTEEM = 32;     // systeem koppeling
+
 @Injectable()
 export class PermissieService extends IHeliosService implements OnApplicationBootstrap
 {
@@ -334,6 +339,29 @@ export class PermissieService extends IHeliosService implements OnApplicationBoo
    {
       this.logger.verbose(`PermissieService.ikBenHetZelf(${safeStringify({NAAM: user.NAAM, CURRENT_USER: currentUser.NAAM, result: user.ID === currentUser.ID})})`);
       return user.ID === currentUser.ID;
+   }
+
+   // account voor een koppeling met een ander systeem, zie Rol.SysteemKoppeling
+   isSysteemKoppeling(user: Omit<RefLid, 'TEGOED'>): boolean
+   {
+      return this.heeftRol(user, Rol.SysteemKoppeling);
+   }
+
+   // rollen waarmee een account veel kan wijzigen of inzien. Een lokaal account (inlognaam en wachtwoord) met zo'n rol
+   // krijgt een strenger wachtwoord en een kortere sessie, zie minimaleWachtwoordLengte() en LoginService.login()
+   heeftBeheerRol(user: Omit<RefLid, 'TEGOED'>): boolean
+   {
+      return this.isBeheerder(user) || this.isBeheerderDDWV(user) || this.isCIMT(user) || this.isInstructeur(user);
+   }
+
+   // minimale lengte van een nieuw wachtwoord, afhankelijk van de rollen van het account
+   minimaleWachtwoordLengte(user: Omit<RefLid, 'TEGOED'>): number
+   {
+      if (this.isSysteemKoppeling(user))
+         return WACHTWOORD_LENGTE_SYSTEEM;
+      if (this.heeftBeheerRol(user))
+         return WACHTWOORD_LENGTE_BEHEER;
+      return WACHTWOORD_LENGTE_STANDAARD;
    }
 
    // controleer of de gebruiker privacy-instellingen heeft ingeschakeld

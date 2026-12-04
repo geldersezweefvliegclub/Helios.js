@@ -9,6 +9,7 @@ import * as winston from 'winston';
 import * as fs from 'fs';
 import * as cookieParser from 'cookie-parser';
 import {json, NextFunction, Request, Response, urlencoded} from 'express';
+import {NestExpressApplication} from '@nestjs/platform-express';
 import {BadRequestExceptionFilter, HeliosHttpExceptionFilter} from "./core/helpers/HeliosHttpExceptionFilter";
 import { dump }             from 'js-yaml';
 import {HeliosPrismaClientKnownRequestError} from "./core/helpers/HeliosPrismaClientKnownRequestError";
@@ -131,6 +132,7 @@ function setupSwagger(app: INestApplication, swaggerUrl: string)
    const document = SwaggerModule.createDocument(app, swaggerConfig);
    SwaggerModule.setup(swaggerUrl, app, document, {
       swaggerOptions: {
+         deepLinking: true,       // /docs#/<Module> opent direct het deel van die module (links in de handleiding)
          tagsSorter: 'alpha',
          operationsSorter: 'alpha',
       },
@@ -160,7 +162,7 @@ async function bootstrap()
       logger.error('Uncaught exception', err.stack);
    });
 
-   const app = await NestFactory.create(AppModule, {
+   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
      logger,  // de logger om debug informatie vast te leggen
      bodyParser: false   // body parsers worden hieronder zelf geregistreerd, zie Documenten/SaveObject
    });
@@ -168,6 +170,14 @@ async function bootstrap()
    // Documenten/SaveObject krijgt het bestand als base64 (BASE64_DOC) in de JSON body. De standaard limiet van
    // 100 KB is daarvoor te klein; 120 MB komt overeen met post_max_size van de PHP server. Alleen voor deze route,
    // de overige endpoints houden de standaard limiet. De route-specifieke parser moet vóór de algemene staan.
+   // Achter een reverse proxy (Nginx Proxy Manager) is req.ip anders het adres van de proxy. Met trust proxy neemt
+   // Express het echte adres van de client uit X-Forwarded-For, o.a. voor de blokkade na mislukte inlogpogingen
+   const trustProxy = app.get(ConfigService).get<number | string>('TRUST_PROXY');
+   if (trustProxy !== undefined) {
+      app.set('trust proxy', trustProxy);
+      logger.log(`trust proxy = ${trustProxy}`);
+   }
+
    app.use('/Documenten/SaveObject', json({limit: '120mb'}));
    app.use(json());
    app.use(urlencoded({extended: true}));
