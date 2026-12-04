@@ -345,9 +345,12 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/RemoveObject
-   private heeftDataToegangRemoveObject(_currentUser: RefLid): void
+   private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
-      // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
+      // definitief verwijderen alleen door de beheerder, ook als de permissietabel (ref_permissie) RemoveObject
+      // aan een andere rol geeft
+      if (!this.permissieService.isBeheerder(currentUser))
+         throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/RestoreObject

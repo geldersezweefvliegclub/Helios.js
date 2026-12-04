@@ -1,5 +1,5 @@
 
-import {Body, Controller, Logger, Query} from '@nestjs/common';
+import {Body, Controller, Logger, Query, HttpException, HttpStatus} from '@nestjs/common';
 import {ApiTags} from "@nestjs/swagger";
 import {WinterwerkService} from "./winterwerk.service";
 import {PermissieService} from "../authorisatie/permissie.service";
@@ -196,9 +196,12 @@ export class WinterwerkController extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Winterwerk/RemoveObject
-   private heeftDataToegangRemoveObject(_currentUser: RefLid): void
+   private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
-      // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
+      // definitief verwijderen alleen door de beheerder, ook als de permissietabel (ref_permissie) RemoveObject
+      // aan een andere rol geeft
+      if (!this.permissieService.isBeheerder(currentUser))
+         throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Winterwerk/RestoreObject

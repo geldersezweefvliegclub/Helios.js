@@ -208,9 +208,12 @@ export class TracksController extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Tracks/RemoveObject
-   private heeftDataToegangRemoveObject(_currentUser: RefLid): void
+   private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
-      // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
+      // definitief verwijderen alleen door de beheerder, ook als Tracks.RemoveObject (of Tracks.*) in ref_permissie
+      // aan een andere rol gegeven wordt; zelfde regel als RestoreObject
+      if (!this.permissieService.isBeheerder(currentUser))
+         throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Tracks/RestoreObject

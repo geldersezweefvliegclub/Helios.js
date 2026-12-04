@@ -1,4 +1,4 @@
-import {Body, Controller, HttpStatus, Logger, Post, Query, UseGuards} from '@nestjs/common';
+import {Body, Controller, HttpStatus, Logger, Post, Query, UseGuards, HttpException} from '@nestjs/common';
 import {AanwezigVliegtuigenService} from "./aanwezig-vliegtuigen.service";
 import {PermissieService} from "../authorisatie/permissie.service";
 import {
@@ -253,9 +253,12 @@ export class AanwezigVliegtuigenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigVliegtuigen/RemoveObject
-   private heeftDataToegangRemoveObject(_currentUser: RefLid): void
+   private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
-      // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
+      // definitief verwijderen alleen door de beheerder, ook als de permissietabel (ref_permissie) RemoveObject
+      // aan een andere rol geeft
+      if (!this.permissieService.isBeheerder(currentUser))
+         throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigVliegtuigen/RestoreObject

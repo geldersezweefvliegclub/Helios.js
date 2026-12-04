@@ -397,7 +397,10 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
     <p>
         <strong>Definitief verwijderen</strong> (<code>DELETE RemoveObject</code>) haalt het record echt uit de database.
         Pegasus doet dit nooit; het is bedoeld voor beheer via de API, bijvoorbeeld om een foutief ingevoerd record op te
-        ruimen. Het kan alleen als:
+        ruimen. Alleen de <strong>beheerder</strong> mag het: dat staat in <code>heeftDataToegangRemoveObject</code> van
+        iedere controller, zodat het ook zo blijft als iemand <code>RemoveObject</code> in de permissietabel aan een andere
+        rol geeft. De enige uitzondering is Progressie, waar ook de instructeur en de CIMT het mogen, als de permissietabel
+        het toestaat. Het kan verder alleen als:
     </p>
     <ul>
         <li>het record eerst verwijderd is met <code>DeleteObject</code> (<code>VERWIJDERD = 1</code>), anders

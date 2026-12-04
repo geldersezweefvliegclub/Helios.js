@@ -96,7 +96,7 @@
         <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Controle voor <code>AddObject</code>: zonder volledige toegang op die datum alleen een start waarop je zelf vlieger of inzittende bent.</td></tr>
         <tr><td><code>heeftDataToegangUpdateObject</code></td><td>privé</td><td>Controle voor <code>UpdateObject</code>: alleen de eigen start wijzigen en jezelf er niet af halen; de starttoren alleen voor vandaag.</td></tr>
         <tr><td><code>heeftDataToegangDeleteObject</code></td><td>privé</td><td>Controle voor <code>DeleteObject</code>: alleen een eigen start, tenzij volledige toegang op die datum.</td></tr>
-        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
+        <tr><td><code>heeftDataToegangRemoveObject</code></td><td>privé</td><td>Alleen de beheerder mag definitief verwijderen (401), ook als de permissietabel <code>RemoveObject</code> aan een andere rol geeft.</td></tr>
         <tr><td><code>heeftDataToegangRestoreObject</code></td><td>privé</td><td>Controle voor <code>RestoreObject</code>: zelfde regel als bij verwijderen.</td></tr>
         <tr><td><code>heeftDataToegangGetRecency</code></td><td>privé</td><td>Controle voor <code>GetRecency</code>: de recency van een ander lid alleen met volledige toegang of als rapporteur.</td></tr>
         <tr><td><code>heeftDataToegangGetLogboek</code></td><td>privé</td><td>Controle voor <code>GetLogboek</code>, via <code>controleerLogboekToegang</code>.</td></tr>
