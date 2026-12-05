@@ -469,7 +469,6 @@ export class LedenController extends HeliosController
          zet('EMAIL');
          zet('GMAIL_VOORKEUR');
          zet('CLUBBLAD_POST');
-         zet('ZELFSTART_ABONNEMENT');
          zet('GEBOORTE_DATUM');
          zet('MEDICAL');
          zet('SLEUTEL1');

@@ -209,11 +209,6 @@ export class RefLidDto {
   })
   CLUBBLAD_POST: boolean;
   @ApiProperty({
-    description: "Zelfstarts afbetaald voor lopende seizoen",
-    type: "boolean",
-  })
-  ZELFSTART_ABONNEMENT: boolean;
-  @ApiProperty({
     description: "Geldigheid medische keuring",
     type: "string",
     format: "date-time",

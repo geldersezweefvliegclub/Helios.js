@@ -28,7 +28,7 @@ const AANWEZIG_LID_RELATIES = {
    RefLid: {
       select: {
          NAAM: true, EMAIL: true, LIDTYPE_ID: true, INSTRUCTEUR: true, STARTLEIDER: true, LIERIST: true,
-         ZELFSTART_ABONNEMENT: true, STATUSTYPE_ID: true,
+         STATUSTYPE_ID: true,
          VliegStatus: {select: {CODE: true, SORTEER_VOLGORDE: true}},
       }
    },
@@ -391,7 +391,6 @@ export class AanwezigLedenService extends IHeliosService
             INSTRUCTEUR: lid.INSTRUCTEUR,
             STARTLEIDER: lid.STARTLEIDER,
             LIERIST: lid.LIERIST,
-            ZELFSTART_ABONNEMENT: lid.ZELFSTART_ABONNEMENT,
             STATUSTYPE_ID: lid.STATUSTYPE_ID,
             STATUS: lid.VliegStatus?.CODE ?? null,
             STATUS_SORTEER_VOLGORDE: lid.VliegStatus?.SORTEER_VOLGORDE ?? null,

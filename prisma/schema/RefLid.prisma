@@ -129,10 +129,6 @@ model RefLid {
   /// @DtoCreateOptional
   /// @DtoUpdateOptional
   CLUBBLAD_POST        Boolean   @default(false)
-  /// @description Zelfstarts afbetaald voor lopende seizoen
-  /// @DtoCreateOptional
-  /// @DtoUpdateOptional
-  ZELFSTART_ABONNEMENT Boolean   @default(false)
   /// @description Geldigheid medische keuring
   /// @DtoCreateOptional
   /// @DtoUpdateOptional

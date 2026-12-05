@@ -27,9 +27,6 @@ export class GetObjectsOperAanwezigLedenResponse extends OperAanwezigLidDto
    @ApiProperty({type: Boolean, required: false, description: 'Is het lid lierist'})
    LIERIST?: boolean;
 
-   @ApiProperty({type: Boolean, required: false, description: 'Heeft het lid een zelfstart abonnement'})
-   ZELFSTART_ABONNEMENT?: boolean;
-
    @ApiProperty({type: Number, required: false, description: 'Vliegstatus type ID van het lid'})
    STATUSTYPE_ID?: number | null;
 
