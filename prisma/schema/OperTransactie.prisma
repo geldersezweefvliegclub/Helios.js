@@ -73,7 +73,6 @@ model OperTransactie {
   /// @DtoReadOnly
   TypeTransactie     RefType   @relation(fields: [TYPE_ID], references: [ID], onUpdate: Restrict, map: "oper_transacties_ibfk_3")
 
-  AanwezigLid OperAanwezigLid[]
 
   @@index([INGEVOERD_ID], map: "INGEVOERD_ID")
   @@index([LID_ID], map: "LID_ID")

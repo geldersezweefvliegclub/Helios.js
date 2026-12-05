@@ -122,13 +122,12 @@ export class AanwezigLedenService extends IHeliosService
    async AddObject(data: CreateOperAanwezigLidDto, actorId: number): Promise<OperAanwezigLid>
    {
       this.logger.verbose(`AanwezigLedenService.AddObject(${safeStringify({data})})`);
-      const {LID_ID, OVERLAND_VLIEGTUIG_ID, TRANSACTIE_ID, VELD_ID, ...rest} = data;
+      const {LID_ID, OVERLAND_VLIEGTUIG_ID, VELD_ID, ...rest} = data;
       const connect = (id?: number) => id != null ? {connect: {ID: id}} : undefined;
       const insertData: Prisma.OperAanwezigLidCreateInput = {
          ...rest,
          RefLid: {connect: {ID: LID_ID}},
          RefVliegtuig: connect(OVERLAND_VLIEGTUIG_ID),
-         Transactie: connect(TRANSACTIE_ID),
          Veld: connect(VELD_ID),
       };
 

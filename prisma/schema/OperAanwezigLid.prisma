@@ -35,11 +35,6 @@ model OperAanwezigLid {
   /// @DtoRelationIncludeId
   /// @DtoCreateOptional
   /// @DtoUpdateOptional
-  /// @description Referentie naar de transactie als dat van toepassing is (bijv DDVD)
-  TRANSACTIE_ID           Int?      @db.UnsignedMediumInt
-  /// @DtoRelationIncludeId
-  /// @DtoCreateOptional
-  /// @DtoUpdateOptional
   /// @description Referentie naar het vliegveld in de type tabel
   VELD_ID                 Int?      @db.UnsignedMediumInt
   /// @description Eventuele opmerkingen, zoals eerder weg gaan
@@ -63,16 +58,12 @@ model OperAanwezigLid {
   RefVliegtuig RefVliegtuig?   @relation(fields: [OVERLAND_VLIEGTUIG_ID], references: [ID], onDelete: Restrict, onUpdate: Restrict, map: "oper_aanwezig_leden_ibfk_2")
   /// @DtoRelationCanConnectOnCreate
   /// @DtoReadOnly
-  Transactie   OperTransactie? @relation(fields: [TRANSACTIE_ID], references: [ID], onDelete: Restrict, onUpdate: Restrict, map: "oper_aanwezig_leden_ibfk_3")
-  /// @DtoRelationCanConnectOnCreate
-  /// @DtoReadOnly
   Veld         RefType?        @relation("Veld", fields: [VELD_ID], references: [ID], onUpdate: Cascade, onDelete: NoAction)
 
   @@index([DATUM], map: "DATUM")
   @@index([DATUM, LID_ID, VERWIJDERD], map: "DATUM_LIDID_VERWIJDERD")
   @@index([LID_ID], map: "LID_ID")
   @@index([OVERLAND_VLIEGTUIG_ID], map: "OVERLAND_VLIEGTUIG_ID")
-  @@index([TRANSACTIE_ID], map: "TRANSACTIE_ID")
   @@index([VERWIJDERD], map: "VERWIJDERD")
   @@map("oper_aanwezig_leden")
 }

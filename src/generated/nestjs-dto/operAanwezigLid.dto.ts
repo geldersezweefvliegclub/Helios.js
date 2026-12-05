@@ -68,14 +68,6 @@ export class OperAanwezigLidDto {
   })
   VOORKEUR_VLIEGTUIG_TYPE: string | null;
   @ApiProperty({
-    description:
-      "Referentie naar de transactie als dat van toepassing is (bijv DDVD)",
-    type: "integer",
-    format: "int32",
-    nullable: true,
-  })
-  TRANSACTIE_ID: number | null;
-  @ApiProperty({
     description: "Referentie naar het vliegveld in de type tabel",
     type: "integer",
     format: "int32",
