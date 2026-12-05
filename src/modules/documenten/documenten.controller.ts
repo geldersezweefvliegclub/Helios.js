@@ -42,7 +42,7 @@ export class DocumentenController extends HeliosController
    {
       this.logger.verbose(`DocumentenController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Documenten.GetObject');
-      const id = await this.documentenService.IdVanGuid(guid);
+      const id = await this.documentenService.Guid2Id(guid);
       this.heeftDataToegangGetObject(currentUser);
       return await this.documentenService.GetObject(id);
    }
@@ -55,8 +55,8 @@ export class DocumentenController extends HeliosController
       this.logger.verbose(`DocumentenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       // controleer of de gebruiker de juiste rechten heeft
       this.permissieService.heeftToegang(currentUser, 'Documenten.GetObjects');
-      queryParams.LID_ID = await this.ledenService.IdsVanGuids(queryParams.LID_GUID);
-      await this.documentenService.GuidsNaarIds(queryParams);
+      queryParams.LID_ID = await this.ledenService.Guids2Ids(queryParams.LID_GUID);
+      await this.documentenService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
       // haal de objects op uit de database op basis van de query parameters
@@ -90,7 +90,7 @@ export class DocumentenController extends HeliosController
       this.logger.verbose(`DocumentenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       // TODO: PHP vereist hier isBeheerder() || isCIMT() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Documenten.UpdateObject');
-      const id = await this.documentenService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.documentenService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -107,7 +107,7 @@ export class DocumentenController extends HeliosController
       this.logger.verbose(`DocumentenController.DeleteObject(${safeStringify({currentUser, guid})})`);
       // TODO: PHP vereist hier isBeheerder() || isCIMT() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Documenten.DeleteObject');
-      const id = await this.documentenService.IdVanGuid(guid);
+      const id = await this.documentenService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.HeliosDocumentUncheckedUpdateInput = {
@@ -123,7 +123,7 @@ export class DocumentenController extends HeliosController
    {
       this.logger.verbose(`DocumentenController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Documenten.RemoveObject');
-      const id = await this.documentenService.IdVanGuid(guid);
+      const id = await this.documentenService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.documentenService.RemoveObject(id, currentUser.ID);
    }
@@ -136,7 +136,7 @@ export class DocumentenController extends HeliosController
       this.logger.verbose(`DocumentenController.RestoreObject(${safeStringify({currentUser, guid})})`);
       // TODO: PHP vereist hier isBeheerder() || isCIMT() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Documenten.RestoreObject');
-      const id = await this.documentenService.IdVanGuid(guid);
+      const id = await this.documentenService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.HeliosDocumentUncheckedUpdateInput = {

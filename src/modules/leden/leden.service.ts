@@ -482,7 +482,7 @@ export class LedenService extends IHeliosService
       return `${datum.getFullYear()}${pad(datum.getMonth() + 1)}${pad(datum.getDate())}${pad(datum.getHours())}${pad(datum.getMinutes())}${pad(datum.getSeconds())}`;
    }
 
-   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.IdVanGuid)
+   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.Guid2Id)
    protected guidModel(): GuidModel
    {
       return this.dbService.refLid;

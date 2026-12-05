@@ -142,7 +142,7 @@ export class CompetentiesService extends IHeliosService
       return result;
    }
 
-   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.IdVanGuid)
+   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.Guid2Id)
    protected guidModel(): GuidModel
    {
       return this.dbService.refCompetentie;

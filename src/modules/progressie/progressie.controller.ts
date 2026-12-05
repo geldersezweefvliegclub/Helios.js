@@ -64,7 +64,7 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.GetObject');
-      const id = await this.progressieService.IdVanGuid(guid);
+      const id = await this.progressieService.Guid2Id(guid);
       const obj = await this.progressieService.GetObject(id);
       this.heeftDataToegangGetObject(currentUser, obj);
       return {
@@ -80,9 +80,9 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.GetObjects');
-      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
-      queryParams.INSTRUCTEUR_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.INSTRUCTEUR_GUID);
-      await this.progressieService.GuidsNaarIds(queryParams);
+      queryParams.LID_ID = await this.ledenService.OptioneelGuid2Id(queryParams.LID_GUID);
+      queryParams.INSTRUCTEUR_ID = await this.ledenService.OptioneelGuid2Id(queryParams.INSTRUCTEUR_GUID);
+      await this.progressieService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser, queryParams.LID_ID);
 
       // als er geen LID_ID is opgegeven, dan default naar het ID van de ingelogde gebruiker
@@ -132,7 +132,7 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.UpdateObject');
-      const id = await this.progressieService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.progressieService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -175,7 +175,7 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.DeleteObject');
-      const id = await this.progressieService.IdVanGuid(guid);
+      const id = await this.progressieService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       // een lid mag eigen progressie niet verwijderen
@@ -194,7 +194,7 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.RemoveObject');
-      const id = await this.progressieService.IdVanGuid(guid);
+      const id = await this.progressieService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
 
       const bestaand = await this.progressieService.GetObject(id);
@@ -212,7 +212,7 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.RestoreObject');
-      const id = await this.progressieService.IdVanGuid(guid);
+      const id = await this.progressieService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       // een lid mag eigen progressie niet terugzetten
@@ -238,7 +238,7 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.ProgressieKaart(${safeStringify({currentUser, lidGuid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.ProgressieKaart');
-      const lidId = await this.ledenService.OptioneelIdVanGuid(lidGuid);
+      const lidId = await this.ledenService.OptioneelGuid2Id(lidGuid);
       this.heeftDataToegangProgressieKaart(currentUser, lidId);
       return await this.BouwProgressieKaart(lidId ?? currentUser.ID);
    }
@@ -256,7 +256,7 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.ProgressieBoom(${safeStringify({currentUser, lidGuid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.ProgressieBoom');
-      const lidId = await this.ledenService.OptioneelIdVanGuid(lidGuid);
+      const lidId = await this.ledenService.OptioneelGuid2Id(lidGuid);
       this.heeftDataToegangProgressieBoom(currentUser, lidId);
       const kaart = await this.BouwProgressieKaart(lidId ?? currentUser.ID);
       const retValue: ProgressieKaartResponse[] = [];
@@ -296,7 +296,7 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.HeeftCompetentie(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.HeeftCompetentie');
-      queryParams.LID_ID = await this.ledenService.IdsVanGuids(queryParams.LID_GUID);
+      queryParams.LID_ID = await this.ledenService.Guids2Ids(queryParams.LID_GUID);
       this.heeftDataToegangHeeftCompetentie(currentUser);
       const LID_IDS = await this.progressieService.HeeftCompetentie(queryParams.COMPETENTIE_ID, queryParams.LID_ID);
       return {LID_IDS};
@@ -318,7 +318,7 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.StartAantekeningen(${safeStringify({currentUser, lidGuid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.StartAantekeningen');
-      const lidId = await this.ledenService.IdVanGuid(lidGuid);     // 400 als LID_GUID ontbreekt, 404 als het lid niet bestaat
+      const lidId = await this.ledenService.Guid2Id(lidGuid);     // 400 als LID_GUID ontbreekt, 404 als het lid niet bestaat
       this.heeftDataToegangStartAantekeningen(currentUser, lidId);
 
       const behaald = await this.progressieService.GetObjects({

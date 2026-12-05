@@ -40,7 +40,7 @@ export class RoosterController  extends HeliosController
    {
       this.logger.verbose(`RoosterController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Rooster.GetObject');
-      const id = await this.RoosterService.IdVanGuid(guid);
+      const id = await this.RoosterService.Guid2Id(guid);
       this.heeftDataToegangGetObject(currentUser);
       const obj = await this.RoosterService.GetObject(id);
       return {...obj, DATUM: toDateOnly(obj.DATUM) as unknown as Date};
@@ -53,7 +53,7 @@ export class RoosterController  extends HeliosController
    {
       this.logger.verbose(`RoosterController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Rooster.GetObjects');
-      await this.RoosterService.GuidsNaarIds(queryParams);
+      await this.RoosterService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.RoosterService.GetObjects(queryParams);
    }
@@ -90,7 +90,7 @@ export class RoosterController  extends HeliosController
    {
       this.logger.verbose(`RoosterController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Rooster.UpdateObject');
-      const id = await this.RoosterService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.RoosterService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -106,7 +106,7 @@ export class RoosterController  extends HeliosController
    {
       this.logger.verbose(`RoosterController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Rooster.DeleteObject');
-      const id = await this.RoosterService.IdVanGuid(guid);
+      const id = await this.RoosterService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperRoosterUncheckedUpdateInput = {
@@ -122,7 +122,7 @@ export class RoosterController  extends HeliosController
    {
       this.logger.verbose(`RoosterController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Rooster.RemoveObject');
-      const id = await this.RoosterService.IdVanGuid(guid);
+      const id = await this.RoosterService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.RoosterService.RemoveObject(id, currentUser.ID);
    }
@@ -134,7 +134,7 @@ export class RoosterController  extends HeliosController
    {
       this.logger.verbose(`RoosterController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Rooster.RestoreObject');
-      const id = await this.RoosterService.IdVanGuid(guid);
+      const id = await this.RoosterService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperRoosterUncheckedUpdateInput = {

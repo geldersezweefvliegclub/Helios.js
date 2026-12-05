@@ -12,12 +12,12 @@ export interface GuidModel
 
 export abstract class IHeliosService
 {
-   // Het Prisma model van de eigen tabel, voor IdVanGuid() en GuidsNaarIds()
+   // Het Prisma model van de eigen tabel, voor Guid2Id() en ParamsGuids2Ids()
    protected abstract guidModel(): GuidModel;
 
    // De API adresseert een record met zijn GUID; intern werken de services met het ID. Geeft het ID van het record
    // met deze GUID: 400 als de GUID ontbreekt of geen GUID is, 404 als er geen record met deze GUID is
-   async IdVanGuid(guid: string | null | undefined): Promise<number>
+   async Guid2Id(guid: string | null | undefined): Promise<number>
    {
       if (!guid)
          throw new HttpException("GUID ontbreekt", HttpStatus.BAD_REQUEST);
@@ -30,14 +30,14 @@ export abstract class IHeliosService
       return record.ID;
    }
 
-   // Als IdVanGuid(), maar een ontbrekende GUID is geen fout: dan undefined (voor optionele parameters)
-   async OptioneelIdVanGuid(guid: string | null | undefined): Promise<number | undefined>
+   // Als Guid2Id(), maar een ontbrekende GUID is geen fout: dan undefined (voor optionele parameters)
+   async OptioneelGuid2Id(guid: string | null | undefined): Promise<number | undefined>
    {
-      return guid ? this.IdVanGuid(guid) : undefined;
+      return guid ? this.Guid2Id(guid) : undefined;
    }
 
    // De IDs van een lijst GUIDs (bijv. een CSV filter). Onbekende GUIDs worden overgeslagen; undefined blijft undefined
-   async IdsVanGuids(guids: string[] | null | undefined): Promise<number[] | undefined>
+   async Guids2Ids(guids: string[] | null | undefined): Promise<number[] | undefined>
    {
       if (!guids)
          return undefined;
@@ -47,7 +47,7 @@ export abstract class IHeliosService
 
    // Zet de GUID en GUIDs van een GetObjects verzoek om naar ID en IDs, zodat de service zoals altijd op ID filtert.
    // Een onbekende GUID is geen fout: er komen dan geen records terug
-   async GuidsNaarIds<T extends {GUID?: string, GUIDs?: string[], ID?: number, IDs?: number[]}>(params: T): Promise<T>
+   async ParamsGuids2Ids<T extends {GUID?: string, GUIDs?: string[], ID?: number, IDs?: number[]}>(params: T): Promise<T>
    {
       if (params.GUID !== undefined)
       {

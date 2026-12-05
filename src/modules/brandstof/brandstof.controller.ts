@@ -46,7 +46,7 @@ export class BrandstofController  extends HeliosController
    {
       this.logger.verbose(`BrandstofController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.GetObject');
-      const id = await this.brandstofService.IdVanGuid(guid);
+      const id = await this.brandstofService.Guid2Id(guid);
       this.heeftDataToegangGetObject(currentUser);
       const obj = await this.brandstofService.GetObject(id);
       return {...obj, TIJDSTIP: toDateOnly(obj.TIJDSTIP) as unknown as Date};
@@ -59,7 +59,7 @@ export class BrandstofController  extends HeliosController
    {
       this.logger.verbose(`BrandstofController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.GetObjects');
-      await this.brandstofService.GuidsNaarIds(queryParams);
+      await this.brandstofService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.brandstofService.GetObjects(queryParams);
    }
@@ -89,7 +89,7 @@ export class BrandstofController  extends HeliosController
    {
       this.logger.verbose(`BrandstofController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.UpdateObject');
-      const id = await this.brandstofService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.brandstofService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -105,7 +105,7 @@ export class BrandstofController  extends HeliosController
    {
       this.logger.verbose(`BrandstofController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.DeleteObject');
-      const id = await this.brandstofService.IdVanGuid(guid);
+      const id = await this.brandstofService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperBrandstofUpdateInput = {
@@ -121,7 +121,7 @@ export class BrandstofController  extends HeliosController
    {
       this.logger.verbose(`BrandstofController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.RemoveObject');
-      const id = await this.brandstofService.IdVanGuid(guid);
+      const id = await this.brandstofService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.brandstofService.RemoveObject(id, currentUser.ID);
    }
@@ -133,7 +133,7 @@ export class BrandstofController  extends HeliosController
    {
       this.logger.verbose(`BrandstofController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.RestoreObject');
-      const id = await this.brandstofService.IdVanGuid(guid);
+      const id = await this.brandstofService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperBrandstofUpdateInput = {

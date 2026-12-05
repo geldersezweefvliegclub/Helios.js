@@ -51,7 +51,7 @@ export class DienstenController  extends HeliosController
    {
       this.logger.verbose(`DienstenController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.GetObject');
-      const id = await this.DienstenService.IdVanGuid(guid);
+      const id = await this.DienstenService.Guid2Id(guid);
       this.heeftDataToegangGetObject(currentUser);
       const dienst = await this.DienstenService.GetObject(id);
       return this.maskeerUitbetaaldVoorGebruiker(dienst, currentUser);
@@ -64,8 +64,8 @@ export class DienstenController  extends HeliosController
    {
       this.logger.verbose(`DienstenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.GetObjects');
-      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
-      await this.DienstenService.GuidsNaarIds(queryParams);
+      queryParams.LID_ID = await this.ledenService.OptioneelGuid2Id(queryParams.LID_GUID);
+      await this.DienstenService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
       const toegestaneDatums = await this.bepaalToegestaneDatums(currentUser, queryParams);
@@ -115,7 +115,7 @@ export class DienstenController  extends HeliosController
    {
       this.logger.verbose(`DienstenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.UpdateObject');
-      const id = await this.DienstenService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.DienstenService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -136,7 +136,7 @@ export class DienstenController  extends HeliosController
    {
       this.logger.verbose(`DienstenController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.DeleteObject');
-      const id = await this.DienstenService.IdVanGuid(guid);
+      const id = await this.DienstenService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const bestaandeDienst = await this.DienstenService.GetObject(id);
@@ -155,7 +155,7 @@ export class DienstenController  extends HeliosController
    {
       this.logger.verbose(`DienstenController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.RemoveObject');
-      const id = await this.DienstenService.IdVanGuid(guid);
+      const id = await this.DienstenService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.DienstenService.RemoveObject(id, currentUser.ID);
    }
@@ -167,7 +167,7 @@ export class DienstenController  extends HeliosController
    {
       this.logger.verbose(`DienstenController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.RestoreObject');
-      const id = await this.DienstenService.IdVanGuid(guid);
+      const id = await this.DienstenService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperDienstUncheckedUpdateInput = {
@@ -195,7 +195,7 @@ export class DienstenController  extends HeliosController
    {
       this.logger.verbose(`DienstenController.TotaalDiensten(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.TotaalDiensten');
-      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
+      queryParams.LID_ID = await this.ledenService.OptioneelGuid2Id(queryParams.LID_GUID);
       this.heeftDataToegangTotaalDiensten(currentUser);
       return await this.DienstenService.TotaalDiensten(queryParams.JAAR, queryParams.LID_ID);
    }

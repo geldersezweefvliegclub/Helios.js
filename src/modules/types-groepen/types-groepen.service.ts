@@ -125,7 +125,7 @@ export class TypesGroepenService extends IHeliosService
          throw new HttpException(`Groep ${groep.ID} is read-only en kan niet aangepast worden`, HttpStatus.FORBIDDEN);
    }
 
-   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.IdVanGuid)
+   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.Guid2Id)
    protected guidModel(): GuidModel
    {
       return this.dbService.refTypesGroep;

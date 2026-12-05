@@ -63,7 +63,7 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetObject');
-      const id = await this.startlijstService.IdVanGuid(guid);
+      const id = await this.startlijstService.Guid2Id(guid);
       const obj = await this.startlijstService.GetObject(id);
       await this.heeftDataToegangGetObject(currentUser, obj);
       return {
@@ -81,9 +81,9 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetObjects');
-      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
-      queryParams.VLIEGTUIG_ID = await this.vliegtuigenService.OptioneelIdVanGuid(queryParams.VLIEGTUIG_GUID);
-      await this.startlijstService.GuidsNaarIds(queryParams);
+      queryParams.LID_ID = await this.ledenService.OptioneelGuid2Id(queryParams.LID_GUID);
+      queryParams.VLIEGTUIG_ID = await this.vliegtuigenService.OptioneelGuid2Id(queryParams.VLIEGTUIG_GUID);
+      await this.startlijstService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
       const beperking = await this.BeperkingGetObjects(currentUser);
@@ -118,7 +118,7 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.UpdateObject');
-      const id = await this.startlijstService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.startlijstService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       await this.heeftDataToegangUpdateObject(currentUser, id, data);
       bodyHeeftData(data);
 
@@ -140,7 +140,7 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.DeleteObject');
-      const id = await this.startlijstService.IdVanGuid(guid);
+      const id = await this.startlijstService.Guid2Id(guid);
       await this.heeftDataToegangDeleteObject(currentUser, id);
 
       const data: Prisma.OperStartlijstUpdateInput = {
@@ -156,7 +156,7 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.RemoveObject');
-      const id = await this.startlijstService.IdVanGuid(guid);
+      const id = await this.startlijstService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.startlijstService.RemoveObject(id, currentUser.ID);
    }
@@ -168,7 +168,7 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.RestoreObject');
-      const id = await this.startlijstService.IdVanGuid(guid);
+      const id = await this.startlijstService.Guid2Id(guid);
       await this.heeftDataToegangRestoreObject(currentUser, id);
 
       const data: Prisma.OperStartlijstUpdateInput = {
@@ -196,7 +196,7 @@ export class StartlijstController extends HeliosController
       if (vliegerGuid === undefined)
          throw new HttpException("VLIEGER_GUID moet ingevuld zijn", HttpStatus.NOT_ACCEPTABLE);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetRecency');
-      const vliegerId = await this.ledenService.IdVanGuid(vliegerGuid);
+      const vliegerId = await this.ledenService.Guid2Id(vliegerGuid);
       this.heeftDataToegangGetRecency(currentUser, Number(vliegerId));
 
       const gevraagdeDatum = datum ? parseDateOnly(datum) as Date : undefined;
@@ -221,7 +221,7 @@ export class StartlijstController extends HeliosController
       if (vliegerGuid === undefined)
          throw new HttpException("VLIEGER_GUID moet ingevuld zijn", HttpStatus.NOT_ACCEPTABLE);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetRecencyClubZonderInstructie');
-      const vliegerId = await this.ledenService.IdVanGuid(vliegerGuid);
+      const vliegerId = await this.ledenService.Guid2Id(vliegerGuid);
       this.heeftDataToegangGetRecencyClubZonderInstructie(currentUser, Number(vliegerId));
 
       // zie route Startlijst/GetRecencyClubZonderInstructie: GetRecency($vliegerID, $datum, false, true)
@@ -251,8 +251,8 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.GetLogboek(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetLogboek');
-      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
-      queryParams.VLIEGTUIG_ID = await this.vliegtuigenService.OptioneelIdVanGuid(queryParams.VLIEGTUIG_GUID);
+      queryParams.LID_ID = await this.ledenService.OptioneelGuid2Id(queryParams.LID_GUID);
+      queryParams.VLIEGTUIG_ID = await this.vliegtuigenService.OptioneelGuid2Id(queryParams.VLIEGTUIG_GUID);
       this.heeftDataToegangGetLogboek(currentUser, queryParams.LID_ID ?? currentUser.ID);
 
       const lidId = queryParams.LID_ID ?? currentUser.ID;
@@ -284,7 +284,7 @@ export class StartlijstController extends HeliosController
       if (queryParams.GUID === undefined)
          throw new HttpException("GUID ontbreekt in aanroep", HttpStatus.NOT_ACCEPTABLE);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetVliegtuigLogboek');
-      queryParams.ID = await this.vliegtuigenService.IdVanGuid(queryParams.GUID);
+      queryParams.ID = await this.vliegtuigenService.Guid2Id(queryParams.GUID);
       const vliegtuig = await this.vliegtuigenService.GetObject(queryParams.ID);
       await this.heeftDataToegangGetVliegtuigLogboek(currentUser, vliegtuig);
 
@@ -308,7 +308,7 @@ export class StartlijstController extends HeliosController
       if (queryParams.GUID === undefined)
          throw new HttpException("GUID ontbreekt in aanroep", HttpStatus.NOT_ACCEPTABLE);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetVliegtuigLogboekTotalen');
-      queryParams.ID = await this.vliegtuigenService.IdVanGuid(queryParams.GUID);
+      queryParams.ID = await this.vliegtuigenService.Guid2Id(queryParams.GUID);
       const vliegtuig = await this.vliegtuigenService.GetObject(queryParams.ID);
       await this.heeftDataToegangGetVliegtuigLogboekTotalen(currentUser, vliegtuig);
 
@@ -331,7 +331,7 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.GetLogboekTotalen(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetLogboekTotalen');
-      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
+      queryParams.LID_ID = await this.ledenService.OptioneelGuid2Id(queryParams.LID_GUID);
       this.heeftDataToegangGetLogboekTotalen(currentUser, queryParams.LID_ID ?? currentUser.ID);
 
       const lidId = queryParams.LID_ID ?? currentUser.ID;
@@ -362,7 +362,7 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.GetVliegDagen(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetVliegDagen');
-      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
+      queryParams.LID_ID = await this.ledenService.OptioneelGuid2Id(queryParams.LID_GUID);
       this.heeftDataToegangGetVliegDagen(currentUser);
 
       const beperking = await this.BeperkingGetVliegDagen(currentUser);

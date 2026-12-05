@@ -40,7 +40,7 @@ async GetObject(
    {
       this.logger.verbose(`AgendaController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.GetObject');
-      const id = await this.agendaService.IdVanGuid(guid);
+      const id = await this.agendaService.Guid2Id(guid);
       this.heeftDataToegangGetObject(currentUser);
       const obj = await this.agendaService.GetObject(id);
       return {
@@ -57,7 +57,7 @@ async GetObject(
    {
       this.logger.verbose(`AgendaController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.GetObjects');
-      await this.agendaService.GuidsNaarIds(queryParams);
+      await this.agendaService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.agendaService.GetObjects(queryParams);
    }
@@ -89,7 +89,7 @@ async UpdateObject(
       bodyHeeftData(data);
       this.logger.verbose(`AgendaController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.UpdateObject');
-      const id = await this.agendaService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.agendaService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
 
       const update = await this.normaliserenData(data) as Prisma.OperAgendaUncheckedUpdateInput;
@@ -108,7 +108,7 @@ async DeleteObject(
    {
       this.logger.verbose(`AgendaController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.DeleteObject');
-      const id = await this.agendaService.IdVanGuid(guid);
+      const id = await this.agendaService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperAgendaUncheckedUpdateInput = {
@@ -124,7 +124,7 @@ async RemoveObject(
    {
       this.logger.verbose(`AgendaController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.RemoveObject');
-      const id = await this.agendaService.IdVanGuid(guid);
+      const id = await this.agendaService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.agendaService.RemoveObject(id, currentUser.ID);
    }
@@ -136,7 +136,7 @@ async RestoreObject(
    {
       this.logger.verbose(`AgendaController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.RestoreObject');
-      const id = await this.agendaService.IdVanGuid(guid);
+      const id = await this.agendaService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperAgendaUncheckedUpdateInput = {

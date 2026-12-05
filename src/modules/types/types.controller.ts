@@ -42,7 +42,7 @@ export class TypesController extends HeliosController
    {
       this.logger.verbose(`TypesController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.GetObject');
-      const id = await this.typesService.IdVanGuid(guid);
+      const id = await this.typesService.Guid2Id(guid);
       this.heeftDataToegangGetObject(currentUser);
       return await this.typesService.GetObject(id);
    }
@@ -54,7 +54,7 @@ export class TypesController extends HeliosController
    {
       this.logger.verbose(`TypesController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.GetObjects');
-      await this.typesService.GuidsNaarIds(queryParams);
+      await this.typesService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.typesService.GetObjects(queryParams);
    }
@@ -81,7 +81,7 @@ export class TypesController extends HeliosController
    {
       this.logger.verbose(`TypesController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.UpdateObject');
-      const id = await this.typesService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.typesService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -97,7 +97,7 @@ export class TypesController extends HeliosController
    {
       this.logger.verbose(`TypesController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.DeleteObject');
-      const id = await this.typesService.IdVanGuid(guid);
+      const id = await this.typesService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.RefTypeUncheckedUpdateInput = {
@@ -114,7 +114,7 @@ export class TypesController extends HeliosController
    {
       this.logger.verbose(`TypesController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.RemoveObject');
-      const id = await this.typesService.IdVanGuid(guid);
+      const id = await this.typesService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.typesService.RemoveObject(id, currentUser.ID);
    }
@@ -127,7 +127,7 @@ export class TypesController extends HeliosController
    {
       this.logger.verbose(`TypesController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.RestoreObject');
-      const id = await this.typesService.IdVanGuid(guid);
+      const id = await this.typesService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.RefTypeUncheckedUpdateInput = {

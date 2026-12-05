@@ -51,7 +51,7 @@ export class DagInfoController  extends HeliosController
       this.logger.verbose(`DagInfoController.GetObject(${safeStringify({currentUser, params})})`);
       this.permissieService.heeftToegang(currentUser, 'Daginfo.GetObject');
       this.heeftDataToegangGetObject(currentUser);
-      const id = params.GUID ? await this.DagInfoService.IdVanGuid(params.GUID) : undefined;
+      const id = params.GUID ? await this.DagInfoService.Guid2Id(params.GUID) : undefined;
       const obj = await this.DagInfoService.GetObject(id, params.DATUM);
       const masked = await this.maskeerDienstenVoorGebruiker(obj, currentUser);
       return {...masked, DATUM: toDateOnly(masked.DATUM) as unknown as Date};
@@ -64,7 +64,7 @@ export class DagInfoController  extends HeliosController
    {
       this.logger.verbose(`DagInfoController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Daginfo.GetObjects');
-      await this.DagInfoService.GuidsNaarIds(queryParams);
+      await this.DagInfoService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       const result = await this.DagInfoService.GetObjects(queryParams);
       result.dataset = await Promise.all(
@@ -95,7 +95,7 @@ export class DagInfoController  extends HeliosController
    {
       this.logger.verbose(`DagInfoController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Daginfo.UpdateObject');
-      const id = await this.DagInfoService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.DagInfoService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -111,7 +111,7 @@ export class DagInfoController  extends HeliosController
    {
       this.logger.verbose(`DagInfoController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Daginfo.DeleteObject');
-      const id = await this.DagInfoService.IdVanGuid(guid);
+      const id = await this.DagInfoService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperDagInfoUncheckedUpdateInput = {
@@ -127,7 +127,7 @@ export class DagInfoController  extends HeliosController
    {
       this.logger.verbose(`DagInfoController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Daginfo.RemoveObject');
-      const id = await this.DagInfoService.IdVanGuid(guid);
+      const id = await this.DagInfoService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.DagInfoService.RemoveObject(id, currentUser.ID);
    }
@@ -139,7 +139,7 @@ export class DagInfoController  extends HeliosController
    {
       this.logger.verbose(`DagInfoController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Daginfo.RestoreObject');
-      const id = await this.DagInfoService.IdVanGuid(guid);
+      const id = await this.DagInfoService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperDagInfoUncheckedUpdateInput = {

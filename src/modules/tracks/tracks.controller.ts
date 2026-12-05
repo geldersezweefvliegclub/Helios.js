@@ -41,7 +41,7 @@ export class TracksController extends HeliosController
    {
       this.logger.verbose(`TracksController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.GetObject');
-      const id = await this.tracksService.IdVanGuid(guid);
+      const id = await this.tracksService.Guid2Id(guid);
       this.heeftDataToegangGetObject(currentUser);
       return await this.tracksService.GetObject(id);
    }
@@ -53,9 +53,9 @@ export class TracksController extends HeliosController
    {
       this.logger.verbose(`TracksController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.GetObjects');
-      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
-      queryParams.INSTRUCTEUR_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.INSTRUCTEUR_GUID);
-      await this.tracksService.GuidsNaarIds(queryParams);
+      queryParams.LID_ID = await this.ledenService.OptioneelGuid2Id(queryParams.LID_GUID);
+      queryParams.INSTRUCTEUR_ID = await this.ledenService.OptioneelGuid2Id(queryParams.INSTRUCTEUR_GUID);
+      await this.tracksService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.tracksService.GetObjects(queryParams);
    }
@@ -83,7 +83,7 @@ export class TracksController extends HeliosController
    {
       this.logger.verbose(`TracksController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.UpdateObject');
-      const id = await this.tracksService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.tracksService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       await this.heeftDataToegangUpdateObject(currentUser, id);
       bodyHeeftData(data);
 
@@ -98,7 +98,7 @@ export class TracksController extends HeliosController
    {
       this.logger.verbose(`TracksController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.DeleteObject');
-      const id = await this.tracksService.IdVanGuid(guid);
+      const id = await this.tracksService.Guid2Id(guid);
       await this.heeftDataToegangDeleteObject(currentUser, id);
 
       const data: Prisma.OperTrackUncheckedUpdateInput = {
@@ -114,7 +114,7 @@ export class TracksController extends HeliosController
    {
       this.logger.verbose(`TracksController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.RemoveObject');
-      const id = await this.tracksService.IdVanGuid(guid);
+      const id = await this.tracksService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.tracksService.RemoveObject(id, currentUser.ID);
    }
@@ -126,7 +126,7 @@ export class TracksController extends HeliosController
    {
       this.logger.verbose(`TracksController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.RestoreObject');
-      const id = await this.tracksService.IdVanGuid(guid);
+      const id = await this.tracksService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperTrackUncheckedUpdateInput = {

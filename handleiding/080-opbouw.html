@@ -343,17 +343,17 @@ export class VliegtuigenModule {}</code></pre>
     </p>
     <p>
         De controller zet de GUID om naar het ID, direct na <code>heeftToegang</code>, met
-        <code>IdVanGuid(guid)</code> van de service (in <code>src/core/services/IHeliosService.ts</code>): 400 als de
+        <code>Guid2Id(guid)</code> van de service (in <code>src/core/services/IHeliosService.ts</code>): 400 als de
         GUID ontbreekt of ongeldig is, 404 als er geen record met die GUID is. Daarna werkt alles met het ID. Omdat de
         omzetting na <code>heeftToegang</code> komt, krijgt iemand zonder recht een 401 en niet een 404 die verraadt of
         een GUID bestaat. Een GUID van een andere tabel (bijv. <code>LID_GUID</code>) zet de controller om met de
-        service van die module (<code>ledenService.IdVanGuid</code>).
+        service van die module (<code>ledenService.Guid2Id</code>).
     </p>
     <pre><code>@HeliosGetObject(RefVliegtuigDto)
 async GetObject(@CurrentUser() currentUser: RefLid, @Query('GUID') guid: string)
 {
    this.permissieService.heeftToegang(currentUser, 'Vliegtuigen.GetObject');
-   const id = await this.vliegtuigenService.IdVanGuid(guid);
+   const id = await this.vliegtuigenService.Guid2Id(guid);
    this.heeftDataToegangGetObject(currentUser);
    return await this.vliegtuigenService.GetObject(id);
 }</code></pre>
@@ -362,7 +362,7 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
                  @Query() queryParams: GetObjectsRefVliegtuigenRequest)
 {
    this.permissieService.heeftToegang(currentUser, 'Vliegtuigen.GetObjects');
-   await this.vliegtuigenService.GuidsNaarIds(queryParams);    // GUID/GUIDs → ID/IDs
+   await this.vliegtuigenService.ParamsGuids2Ids(queryParams);    // GUID/GUIDs → ID/IDs
    this.heeftDataToegangGetObjects(currentUser);
    return await this.vliegtuigenService.GetObjects(queryParams);
 }</code></pre>
@@ -601,7 +601,7 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         <table>
             <thead><tr><th>Base class</th><th>Afgeleid in de module</th><th>Wat de module erft</th></tr></thead>
             <tbody>
-            <tr><td><code>IHeliosService</code><br><code>src/core/services/IHeliosService.ts</code></td><td><code>&lt;naam&gt;.service.ts</code>, bijv. <code>VliegtuigenService extends IHeliosService</code></td><td><code>IdVanGuid</code>, <code>OptioneelIdVanGuid</code>, <code>IdsVanGuids</code> en <code>GuidsNaarIds</code> (GUID naar ID, zie <a href="#controller">8.4</a>), <code>buildGetObjectsResponse</code> (het antwoord <code>{ dataset, totaal, hash }</code> en de <code>304</code>) en <code>SortStringToSortObj</code> (de parameter <code>SORT</code> omzetten voor Prisma).</td></tr>
+            <tr><td><code>IHeliosService</code><br><code>src/core/services/IHeliosService.ts</code></td><td><code>&lt;naam&gt;.service.ts</code>, bijv. <code>VliegtuigenService extends IHeliosService</code></td><td><code>Guid2Id</code>, <code>OptioneelGuid2Id</code>, <code>Guids2Ids</code> en <code>ParamsGuids2Ids</code> (GUID naar ID, zie <a href="#controller">8.4</a>), <code>buildGetObjectsResponse</code> (het antwoord <code>{ dataset, totaal, hash }</code> en de <code>304</code>) en <code>SortStringToSortObj</code> (de parameter <code>SORT</code> omzetten voor Prisma).</td></tr>
             <tr><td><code>GetObjectsRequest</code><br><code>src/core/DTO/IHeliosFilter.ts</code></td><td><code>GetObjects…Request.ts</code> van een tabel zonder datum</td><td>De standaard parameters <code>GUID</code>, <code>GUIDs</code>, <code>VERWIJDERD</code>, <code>SORT</code>, <code>MAX</code>, <code>START</code>, <code>HASH</code>, met hun validatie en Swagger beschrijving (zie <a href="#getobjects">8.9</a>).</td></tr>
             <tr><td><code>GetObjectsDateRequest</code><br>(afgeleid van <code>GetObjectsRequest</code>)</td><td><code>GetObjects…Request.ts</code> van een tabel met <code>DATUM</code></td><td>Alles van <code>GetObjectsRequest</code>, plus <code>DATUM</code>, <code>BEGIN_DATUM</code>, <code>EIND_DATUM</code> en de methode <code>VanTot()</code> die er een periode van maakt.</td></tr>
             <tr><td>De gegenereerde DTO, bijv. <code>OperAgendaDto</code><br><code>src/generated/nestjs-dto</code></td><td><code>GetObjects…Response.ts</code></td><td>Alle velden van de tabel; de module voegt velden uit gekoppelde tabellen toe (bijv. een omschrijving of naam).</td></tr>

@@ -321,7 +321,7 @@ export class DienstenService extends IHeliosService
       }
    }
 
-   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.IdVanGuid)
+   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.Guid2Id)
    protected guidModel(): GuidModel
    {
       return this.dbService.operDienst;

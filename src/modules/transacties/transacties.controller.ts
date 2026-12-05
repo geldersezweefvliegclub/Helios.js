@@ -42,7 +42,7 @@ export class TransactiesController  extends HeliosController
    {
       this.logger.verbose(`TransactiesController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.GetObject');
-      const id = await this.TransactiesService.IdVanGuid(guid);
+      const id = await this.TransactiesService.Guid2Id(guid);
       const obj = await this.TransactiesService.GetObject(id);
       this.heeftDataToegangGetObject(currentUser, obj);
       return this.TransactiesService.MaakTransactieResponse(obj);
@@ -55,8 +55,8 @@ export class TransactiesController  extends HeliosController
    {
       this.logger.verbose(`TransactiesController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.GetObjects');
-      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
-      await this.TransactiesService.GuidsNaarIds(queryParams);
+      queryParams.LID_ID = await this.ledenService.OptioneelGuid2Id(queryParams.LID_GUID);
+      await this.TransactiesService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
       // zonder beheerder of beheerder DDWV rechten alleen de eigen transacties, zie GetObjects() in class.Transacties.inc.php
@@ -86,7 +86,7 @@ export class TransactiesController  extends HeliosController
    {
       this.logger.verbose(`TransactiesController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.UpdateObject');
-      const id = await this.TransactiesService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.TransactiesService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -102,7 +102,7 @@ export class TransactiesController  extends HeliosController
    {
       this.logger.verbose(`TransactiesController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.DeleteObject');
-      const id = await this.TransactiesService.IdVanGuid(guid);
+      const id = await this.TransactiesService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperTransactieUncheckedUpdateInput = {
@@ -118,7 +118,7 @@ export class TransactiesController  extends HeliosController
    {
       this.logger.verbose(`TransactiesController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.RemoveObject');
-      const id = await this.TransactiesService.IdVanGuid(guid);
+      const id = await this.TransactiesService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.TransactiesService.RemoveObject(id, currentUser.ID);
    }
@@ -130,7 +130,7 @@ export class TransactiesController  extends HeliosController
    {
       this.logger.verbose(`TransactiesController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.RestoreObject');
-      const id = await this.TransactiesService.IdVanGuid(guid);
+      const id = await this.TransactiesService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperTransactieUncheckedUpdateInput = {

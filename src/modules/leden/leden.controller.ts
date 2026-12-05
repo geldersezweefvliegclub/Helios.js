@@ -55,7 +55,7 @@ export class LedenController extends HeliosController
    {
       this.logger.verbose(`LedenController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.GetObject');
-      const id = await this.ledenService.IdVanGuid(guid);
+      const id = await this.ledenService.Guid2Id(guid);
       this.heeftDataToegangGetObject(currentUser, id);
       const obj =  await this.ledenService.GetObject(id);
       return this.privacyMask(obj, currentUser);
@@ -68,7 +68,7 @@ export class LedenController extends HeliosController
    {
       this.logger.verbose(`LedenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.GetObjects');
-      await this.ledenService.GuidsNaarIds(queryParams);
+      await this.ledenService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
       // een DDWV-only lid krijgt een smallere beperking (enkel DDWV leden/crew) dan een gewoon lid (alle "clubleden" types)
@@ -122,7 +122,7 @@ export class LedenController extends HeliosController
    {
       this.logger.verbose(`LedenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.UpdateObject');
-      const id = await this.ledenService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.ledenService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser, id);
       bodyHeeftData(data);
 
@@ -140,7 +140,7 @@ export class LedenController extends HeliosController
    {
       this.logger.verbose(`LedenController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.DeleteObject');
-      const id = await this.ledenService.IdVanGuid(guid);
+      const id = await this.ledenService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.RefLidUpdateInput = {
@@ -156,7 +156,7 @@ export class LedenController extends HeliosController
    {
       this.logger.verbose(`LedenController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.RemoveObject');
-      const id = await this.ledenService.IdVanGuid(guid);
+      const id = await this.ledenService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       if (currentUser.ID === id) {
          throw new HttpException(`Je kunt jezelf niet verwijderen`, HttpStatus.UNAUTHORIZED);
@@ -171,7 +171,7 @@ export class LedenController extends HeliosController
    {
       this.logger.verbose(`LedenController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.RestoreObject');
-      const id = await this.ledenService.IdVanGuid(guid);
+      const id = await this.ledenService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.RefLidUpdateInput = {
@@ -357,7 +357,7 @@ export class LedenController extends HeliosController
    {
       this.logger.verbose(`LedenController.UploadAvatar(${safeStringify({currentUser, id: data?.ID})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.UploadAvatar');
-      data.ID = await this.ledenService.IdVanGuid(data.GUID);
+      data.ID = await this.ledenService.Guid2Id(data.GUID);
       bodyHeeftData(data);
       this.heeftDataToegangUploadAvatar(currentUser, data.ID);
 

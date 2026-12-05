@@ -51,7 +51,7 @@ export class AuditController extends HeliosController {
         this.permissieService.heeftToegang(currentUser, 'Audit.GetObject');
         this.heeftDataToegangGetObject(currentUser);
 
-        const obj = await this.auditService.GetObject(await this.auditService.IdVanGuid(queryParams.GUID));
+        const obj = await this.auditService.GetObject(await this.auditService.Guid2Id(queryParams.GUID));
 
         // record moet van de user zijn of de gebruiker moet beheerder zijn
         if (!this.permissieService.isBeheerder(currentUser) && obj.LID_ID !== currentUser.ID) {
@@ -67,8 +67,8 @@ export class AuditController extends HeliosController {
         @Query() queryParams: GetObjectsAuditRequest): Promise<IHeliosGetObjectsResponse<GetObjectsAuditResponse>> {
         this.logger.verbose(`AuditController.GetObjects(${safeStringify({currentUser, queryParams})})`);
         this.permissieService.heeftToegang(currentUser, 'Audit.GetObjects');
-        queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
-        await this.auditService.GuidsNaarIds(queryParams);
+        queryParams.LID_ID = await this.ledenService.OptioneelGuid2Id(queryParams.LID_GUID);
+        await this.auditService.ParamsGuids2Ids(queryParams);
         this.heeftDataToegangGetObjects(currentUser);
         // als de gebruiker geen beheerder is, dan mag hij alleen zijn eigen records zien
         if (!this.permissieService.isBeheerder(currentUser)) {

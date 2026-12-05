@@ -23,34 +23,34 @@ describe('IHeliosService GUID naar ID', () =>
    const service = new TestService();
    const status = async (actie: Promise<unknown>) => actie.then(() => 200, (e: HttpException) => e.getStatus());
 
-   it('IdVanGuid geeft het ID van het record', async () =>
+   it('Guid2Id geeft het ID van het record', async () =>
    {
-      expect(await service.IdVanGuid(GUID_B)).toBe(2);
+      expect(await service.Guid2Id(GUID_B)).toBe(2);
    });
 
-   it('IdVanGuid: 400 zonder GUID of met een ongeldige GUID, 404 als het record niet bestaat', async () =>
+   it('Guid2Id: 400 zonder GUID of met een ongeldige GUID, 404 als het record niet bestaat', async () =>
    {
-      expect(await status(service.IdVanGuid(undefined))).toBe(HttpStatus.BAD_REQUEST);
-      expect(await status(service.IdVanGuid('12'))).toBe(HttpStatus.BAD_REQUEST);
-      expect(await status(service.IdVanGuid(ONBEKEND))).toBe(HttpStatus.NOT_FOUND);
+      expect(await status(service.Guid2Id(undefined))).toBe(HttpStatus.BAD_REQUEST);
+      expect(await status(service.Guid2Id('12'))).toBe(HttpStatus.BAD_REQUEST);
+      expect(await status(service.Guid2Id(ONBEKEND))).toBe(HttpStatus.NOT_FOUND);
    });
 
-   it('OptioneelIdVanGuid: zonder GUID undefined in plaats van een fout', async () =>
+   it('OptioneelGuid2Id: zonder GUID undefined in plaats van een fout', async () =>
    {
-      expect(await service.OptioneelIdVanGuid(undefined)).toBeUndefined();
-      expect(await service.OptioneelIdVanGuid(GUID_A)).toBe(1);
+      expect(await service.OptioneelGuid2Id(undefined)).toBeUndefined();
+      expect(await service.OptioneelGuid2Id(GUID_A)).toBe(1);
    });
 
-   it('IdsVanGuids slaat onbekende GUIDs over', async () =>
+   it('Guids2Ids slaat onbekende GUIDs over', async () =>
    {
-      expect(await service.IdsVanGuids([GUID_A, ONBEKEND, GUID_B])).toEqual([1, 2]);
-      expect(await service.IdsVanGuids(undefined)).toBeUndefined();
+      expect(await service.Guids2Ids([GUID_A, ONBEKEND, GUID_B])).toEqual([1, 2]);
+      expect(await service.Guids2Ids(undefined)).toBeUndefined();
    });
 
-   it('GuidsNaarIds zet GUID en GUIDs om naar ID en IDs; een onbekende GUID geeft geen resultaat', async () =>
+   it('ParamsGuids2Ids zet GUID en GUIDs om naar ID en IDs; een onbekende GUID geeft geen resultaat', async () =>
    {
-      expect(await service.GuidsNaarIds({GUID: GUID_A})).toEqual({ID: 1});
-      expect(await service.GuidsNaarIds({GUIDs: [GUID_B, ONBEKEND]})).toEqual({IDs: [2]});
-      expect(await service.GuidsNaarIds({GUID: ONBEKEND})).toEqual({ID: 0});
+      expect(await service.ParamsGuids2Ids({GUID: GUID_A})).toEqual({ID: 1});
+      expect(await service.ParamsGuids2Ids({GUIDs: [GUID_B, ONBEKEND]})).toEqual({IDs: [2]});
+      expect(await service.ParamsGuids2Ids({GUID: ONBEKEND})).toEqual({ID: 0});
    });
 });

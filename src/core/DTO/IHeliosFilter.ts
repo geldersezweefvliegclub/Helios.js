@@ -46,7 +46,7 @@ export class GetObjectsRequest {
     public GUIDs?: string[];
 
     // ID en IDs zijn alleen voor intern gebruik (service naar service, en GUID/GUIDs na omzetten door
-    // IHeliosService.GuidsNaarIds). Zonder validatie-decorator weigert de ValidationPipe ze van buiten
+    // IHeliosService.ParamsGuids2Ids). Zonder validatie-decorator weigert de ValidationPipe ze van buiten
     // (forbidNonWhitelisted), zodat een client nooit op het integer ID kan zoeken
     public ID?: number;
     public IDs?: number[];

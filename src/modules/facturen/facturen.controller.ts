@@ -47,7 +47,7 @@ export class FacturenController  extends HeliosController
    {
       this.logger.verbose(`FacturenController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.GetObject');
-      const id = await this.FacturenService.IdVanGuid(guid);
+      const id = await this.FacturenService.Guid2Id(guid);
       this.heeftDataToegangGetObject(currentUser);
       const obj = await this.FacturenService.GetObject(id);
       return this.FacturenService.MaakFactuurResponse(obj);
@@ -60,8 +60,8 @@ export class FacturenController  extends HeliosController
    {
       this.logger.verbose(`FacturenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.GetObjects');
-      queryParams.LID_ID = await this.ledenService.IdsVanGuids(queryParams.LID_GUID);
-      await this.FacturenService.GuidsNaarIds(queryParams);
+      queryParams.LID_ID = await this.ledenService.Guids2Ids(queryParams.LID_GUID);
+      await this.FacturenService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.FacturenService.GetObjects(queryParams);
    }
@@ -92,7 +92,7 @@ export class FacturenController  extends HeliosController
    {
       this.logger.verbose(`FacturenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.UpdateObject');
-      const id = await this.FacturenService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.FacturenService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -110,7 +110,7 @@ export class FacturenController  extends HeliosController
    {
       this.logger.verbose(`FacturenController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.DeleteObject');
-      const id = await this.FacturenService.IdVanGuid(guid);
+      const id = await this.FacturenService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperFactuurUncheckedUpdateInput = {
@@ -126,7 +126,7 @@ export class FacturenController  extends HeliosController
    {
       this.logger.verbose(`FacturenController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.RemoveObject');
-      const id = await this.FacturenService.IdVanGuid(guid);
+      const id = await this.FacturenService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.FacturenService.RemoveObject(id, currentUser.ID);
    }
@@ -138,7 +138,7 @@ export class FacturenController  extends HeliosController
    {
       this.logger.verbose(`FacturenController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.RestoreObject');
-      const id = await this.FacturenService.IdVanGuid(guid);
+      const id = await this.FacturenService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperFactuurUncheckedUpdateInput = {
@@ -214,7 +214,7 @@ export class FacturenController  extends HeliosController
    {
       this.logger.verbose(`FacturenController.UploadFactuur(${safeStringify({currentUser, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.UploadFactuur');
-      data.ID = await this.FacturenService.IdVanGuid(data.GUID);
+      data.ID = await this.FacturenService.Guid2Id(data.GUID);
       this.heeftDataToegangUploadFactuur(currentUser);
       bodyHeeftData(data);
       await this.FacturenService.UploadFactuur(data.ID);

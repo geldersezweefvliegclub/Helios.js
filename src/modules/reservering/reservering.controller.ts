@@ -46,7 +46,7 @@ export class ReserveringController extends HeliosController
    {
       this.logger.verbose(`ReserveringController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Reservering.GetObject');
-      const id = await this.reserveringService.IdVanGuid(guid);
+      const id = await this.reserveringService.Guid2Id(guid);
       this.heeftDataToegangGetObject(currentUser);
       const obj = await this.reserveringService.GetObject(id);
       return {...obj, DATUM: toDateOnly(obj.DATUM) as unknown as Date};
@@ -59,9 +59,9 @@ export class ReserveringController extends HeliosController
    {
       this.logger.verbose(`ReserveringController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Reservering.GetObjects');
-      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
-      queryParams.VLIEGTUIG_ID = await this.vliegtuigenService.OptioneelIdVanGuid(queryParams.VLIEGTUIG_GUID);
-      await this.reserveringService.GuidsNaarIds(queryParams);
+      queryParams.LID_ID = await this.ledenService.OptioneelGuid2Id(queryParams.LID_GUID);
+      queryParams.VLIEGTUIG_ID = await this.vliegtuigenService.OptioneelGuid2Id(queryParams.VLIEGTUIG_GUID);
+      await this.reserveringService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.reserveringService.GetObjects(queryParams);
    }
@@ -111,7 +111,7 @@ export class ReserveringController extends HeliosController
    {
       this.logger.verbose(`ReserveringController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Reservering.UpdateObject');
-      const id = await this.reserveringService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      const id = await this.reserveringService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       await this.heeftDataToegangUpdateObject(currentUser, id, data);
       bodyHeeftData(data);
 
@@ -137,7 +137,7 @@ export class ReserveringController extends HeliosController
    {
       this.logger.verbose(`ReserveringController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Reservering.DeleteObject');
-      const id = await this.reserveringService.IdVanGuid(guid);
+      const id = await this.reserveringService.Guid2Id(guid);
       await this.heeftDataToegangDeleteObject(currentUser, id);
 
       const data: Prisma.OperReserveringUncheckedUpdateInput = {
@@ -153,7 +153,7 @@ export class ReserveringController extends HeliosController
    {
       this.logger.verbose(`ReserveringController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Reservering.RemoveObject');
-      const id = await this.reserveringService.IdVanGuid(guid);
+      const id = await this.reserveringService.Guid2Id(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.reserveringService.RemoveObject(id, currentUser.ID);
    }
@@ -165,7 +165,7 @@ export class ReserveringController extends HeliosController
    {
       this.logger.verbose(`ReserveringController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Reservering.RestoreObject');
-      const id = await this.reserveringService.IdVanGuid(guid);
+      const id = await this.reserveringService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperReserveringUncheckedUpdateInput = {

@@ -23,7 +23,7 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
    let controller: LedenController;
    const ledenService = {
       GetObject: jest.fn(async () => dbLid),
-      IdVanGuid: jest.fn(async () => dbLid.ID),
+      Guid2Id: jest.fn(async () => dbLid.ID),
       UpdateObject: jest.fn(async (_id: number, data: Record<string, unknown>) => { opgeslagen = data; return {...dbLid, ...data}; }),
    };
 
