@@ -44,6 +44,7 @@ interface MqttEventData
    data: unknown;
    resultaat: unknown[] | null;
    record_id: number;
+   record_guid: string | null;    // de GUID van het record: daarmee vraagt een koppeling het record op (GetObject?GUID=)
 }
 
 // Publiceert iedere database wijziging op de MQTT bus, zoals de PHP versie dat in de gedeelde basisklasse deed.
@@ -66,7 +67,7 @@ export class MqttEventsListener
    @OnEvent(DatabaseEvents.Created)
    CreatedRecord(objNaam: string, id: number, data: unknown, result: unknown, _actorId: number): void
    {
-      this.publiceer('toevoegen', objNaam, {voor: null, data: data, resultaat: [result], record_id: id});
+      this.publiceer('toevoegen', objNaam, {voor: null, data: data, resultaat: [result], record_id: id, record_guid: this.guid(result)});
    }
 
    @OnEvent(DatabaseEvents.Updated)
@@ -76,17 +77,24 @@ export class MqttEventsListener
       const isVerwijderd = this.isVerwijderd(result);
 
       if (!wasVerwijderd && isVerwijderd)
-         this.publiceer('verwijderd', objNaam, {voor: [before], data: null, resultaat: null, record_id: id});
+         this.publiceer('verwijderd', objNaam, {voor: [before], data: null, resultaat: null, record_id: id, record_guid: this.guid(before)});
       else if (wasVerwijderd && !isVerwijderd)
-         this.publiceer('herstel', objNaam, {voor: null, data: null, resultaat: [result], record_id: id});
+         this.publiceer('herstel', objNaam, {voor: null, data: null, resultaat: [result], record_id: id, record_guid: this.guid(result)});
       else
-         this.publiceer('aanpassen', objNaam, {voor: [before], data: data, resultaat: [result], record_id: id});
+         this.publiceer('aanpassen', objNaam, {voor: [before], data: data, resultaat: [result], record_id: id, record_guid: this.guid(result)});
    }
 
    @OnEvent(DatabaseEvents.Removed)
    RemovedRecord(objNaam: string, id: number, data: unknown, _actorId: number): void
    {
-      this.publiceer('elimineer', objNaam, {voor: [data], data: null, resultaat: null, record_id: id});
+      this.publiceer('elimineer', objNaam, {voor: [data], data: null, resultaat: null, record_id: id, record_guid: this.guid(data)});
+   }
+
+   // de GUID uit een record (voor of na de wijziging), of null als het record er geen heeft
+   private guid(record: unknown): string | null
+   {
+      const guid = (record as {GUID?: unknown} | null | undefined)?.GUID;
+      return typeof guid === 'string' ? guid : null;
    }
 
    // stuurt het bericht zonder te wachten (event listener), fouten worden alleen gelogd.

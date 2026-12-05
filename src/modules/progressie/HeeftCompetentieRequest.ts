@@ -1,6 +1,6 @@
 import {ApiProperty} from "@nestjs/swagger";
-import {IsInt, IsOptional} from "class-validator";
-import {CSVTransform, OptionalNumberTransform} from "../../core/helpers/Transformers";
+import {IsInt, IsOptional, IsUUID} from "class-validator";
+import {OptionalNumberTransform, CSVStringTransform} from "../../core/helpers/Transformers";
 
 export class HeeftCompetentieRequest
 {
@@ -15,12 +15,11 @@ export class HeeftCompetentieRequest
    COMPETENTIE_ID: number;
 
    @IsOptional()
-   @CSVTransform()
-   @ApiProperty(
-      {
-         required: false,
-         description: 'CSV lijst van lid IDs om te controleren - niet meegeven controleert alle leden',
-         type: String
-      })
-   LID_ID?: number[];
+   @CSVStringTransform()
+   @IsUUID(undefined, {each: true})
+   @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'CSV lijst van lid GUIDs om te controleren - niet meegeven controleert alle leden'})
+   public LID_GUID?: string[];
+
+   // intern: het ID na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
+   public LID_ID?: number[];
 }

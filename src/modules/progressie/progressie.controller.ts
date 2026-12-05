@@ -60,10 +60,11 @@ export class ProgressieController extends HeliosController
    @HeliosGetObject(OperProgressieDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<OperProgressieDto>
+      @Query('GUID') guid: string): Promise<OperProgressieDto>
    {
-      this.logger.verbose(`ProgressieController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`ProgressieController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.GetObject');
+      const id = await this.progressieService.IdVanGuid(guid);
       const obj = await this.progressieService.GetObject(id);
       this.heeftDataToegangGetObject(currentUser, obj);
       return {
@@ -79,6 +80,9 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.GetObjects');
+      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
+      queryParams.INSTRUCTEUR_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.INSTRUCTEUR_GUID);
+      await this.progressieService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser, queryParams.LID_ID);
 
       // als er geen LID_ID is opgegeven, dan default naar het ID van de ingelogde gebruiker
@@ -124,11 +128,11 @@ export class ProgressieController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Mag geen eigen progressie aanpassen.'})
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateOperProgressieDto): Promise<OperProgressieDto>
+      @Query('GUID') guid: string, @Body() data: UpdateOperProgressieDto): Promise<OperProgressieDto>
    {
-      id = id ?? data.ID;
-      this.logger.verbose(`ProgressieController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`ProgressieController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.UpdateObject');
+      const id = await this.progressieService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -155,6 +159,8 @@ export class ProgressieController extends HeliosController
    private async normaliserenData(
       data: CreateOperProgressieDto | UpdateOperProgressieDto): Promise<CreateOperProgressieDto | UpdateOperProgressieDto>
    {
+      delete data.ID;
+      delete data.GUID;
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
 
@@ -165,10 +171,11 @@ export class ProgressieController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Mag geen eigen progressie verwijderen.'})
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`ProgressieController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`ProgressieController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.DeleteObject');
+      const id = await this.progressieService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       // een lid mag eigen progressie niet verwijderen
@@ -183,10 +190,11 @@ export class ProgressieController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Mag geen eigen progressie verwijderen.'})
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`ProgressieController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`ProgressieController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.RemoveObject');
+      const id = await this.progressieService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
 
       const bestaand = await this.progressieService.GetObject(id);
@@ -200,10 +208,11 @@ export class ProgressieController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Mag geen eigen progressie terugzetten.'})
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`ProgressieController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`ProgressieController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.RestoreObject');
+      const id = await this.progressieService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       // een lid mag eigen progressie niet terugzetten
@@ -225,10 +234,11 @@ export class ProgressieController extends HeliosController
    @ApiResponse({status: HttpStatus.OK, description: 'Data opgehaald.', schema: {type: 'array', items: {$ref: getSchemaPath(ProgressieKaartResponse)}}})
    async ProgressieKaart(
       @CurrentUser() currentUser: RefLid,
-      @Query('LID_ID') lidId?: number): Promise<ProgressieKaartResponse[]>
+      @Query('LID_GUID') lidGuid?: string): Promise<ProgressieKaartResponse[]>
    {
-      this.logger.verbose(`ProgressieController.ProgressieKaart(${safeStringify({currentUser, lidId})})`);
+      this.logger.verbose(`ProgressieController.ProgressieKaart(${safeStringify({currentUser, lidGuid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.ProgressieKaart');
+      const lidId = await this.ledenService.OptioneelIdVanGuid(lidGuid);
       this.heeftDataToegangProgressieKaart(currentUser, lidId);
       return await this.BouwProgressieKaart(lidId ?? currentUser.ID);
    }
@@ -242,10 +252,11 @@ export class ProgressieController extends HeliosController
    @ApiResponse({status: HttpStatus.OK, description: 'Data opgehaald.', schema: {type: 'array', items: {$ref: getSchemaPath(ProgressieKaartResponse)}}})
    async ProgressieBoom(
       @CurrentUser() currentUser: RefLid,
-      @Query('LID_ID') lidId?: number): Promise<ProgressieKaartResponse[]>
+      @Query('LID_GUID') lidGuid?: string): Promise<ProgressieKaartResponse[]>
    {
-      this.logger.verbose(`ProgressieController.ProgressieBoom(${safeStringify({currentUser, lidId})})`);
+      this.logger.verbose(`ProgressieController.ProgressieBoom(${safeStringify({currentUser, lidGuid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.ProgressieBoom');
+      const lidId = await this.ledenService.OptioneelIdVanGuid(lidGuid);
       this.heeftDataToegangProgressieBoom(currentUser, lidId);
       const kaart = await this.BouwProgressieKaart(lidId ?? currentUser.ID);
       const retValue: ProgressieKaartResponse[] = [];
@@ -285,6 +296,7 @@ export class ProgressieController extends HeliosController
    {
       this.logger.verbose(`ProgressieController.HeeftCompetentie(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.HeeftCompetentie');
+      queryParams.LID_ID = await this.ledenService.IdsVanGuids(queryParams.LID_GUID);
       this.heeftDataToegangHeeftCompetentie(currentUser);
       const LID_IDS = await this.progressieService.HeeftCompetentie(queryParams.COMPETENTIE_ID, queryParams.LID_ID);
       return {LID_IDS};
@@ -302,18 +314,12 @@ export class ProgressieController extends HeliosController
    }})
    async StartAantekeningen(
       @CurrentUser() currentUser: RefLid,
-      @Query('LID_ID') lidId: number): Promise<StartAantekeningenResponse>
+      @Query('LID_GUID') lidGuid: string): Promise<StartAantekeningenResponse>
    {
-      this.logger.verbose(`ProgressieController.StartAantekeningen(${safeStringify({currentUser, lidId})})`);
+      this.logger.verbose(`ProgressieController.StartAantekeningen(${safeStringify({currentUser, lidGuid})})`);
       this.permissieService.heeftToegang(currentUser, 'Progressie.StartAantekeningen');
+      const lidId = await this.ledenService.IdVanGuid(lidGuid);     // 400 als LID_GUID ontbreekt, 404 als het lid niet bestaat
       this.heeftDataToegangStartAantekeningen(currentUser, lidId);
-
-      // lidId is een kale @Query param zonder class-validator, dus een weggelaten LID_ID komt hier als
-      // undefined binnen ondanks de "number"-typering
-      if (lidId === undefined || lidId === null)
-         throw new HttpException("LID_ID is verplicht", HttpStatus.BAD_REQUEST);
-
-      await this.ledenService.GetObject(lidId); // gooit 404 als lid niet bestaat
 
       const behaald = await this.progressieService.GetObjects({
          LID_ID: lidId,
@@ -346,6 +352,7 @@ export class ProgressieController extends HeliosController
             kaart.push({
                ...competentie,
                PROGRESSIE_ID: behaald?.ID ?? null,
+               PROGRESSIE_GUID: behaald?.GUID ?? null,
                INSTRUCTEUR_NAAM: behaald?.INSTRUCTEUR_NAAM ?? null,
                INGEVOERD: behaald?.INGEVOERD ?? null,
                SCORE: behaald?.SCORE ?? null,

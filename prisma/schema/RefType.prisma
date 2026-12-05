@@ -3,6 +3,10 @@ model RefType {
   /// @DtoUpdateOptional
   /// @description De primary ID van het type, andere objecten refereren naar dit ID
   ID                     Int              @id @default(autoincrement()) @db.UnsignedMediumInt
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @description Unieke, niet te raden sleutel van het record (v7 GUID: oplopend, met willekeurig deel). De API vraagt records op en wijzigt ze met de GUID, niet met het ID
+  GUID                   String           @unique(map: "GUID") @default(dbgenerated("(uuid_v7())")) @db.Char(36)
   /// @description Verwijzing naar de RefTypesGroepen
   /// @DtoRelationIncludeId
   GROEP                  Int              @db.UnsignedMediumInt

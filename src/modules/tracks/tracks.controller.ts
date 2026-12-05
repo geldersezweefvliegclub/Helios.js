@@ -20,6 +20,7 @@ import {ApiTags} from "@nestjs/swagger";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {bodyHeeftData} from "../../core/helpers/RequestGuards";
 
+import {LedenService} from "../leden/leden.service";
 @Controller('Tracks')
 @ApiTags('Tracks')
 export class TracksController extends HeliosController
@@ -27,7 +28,8 @@ export class TracksController extends HeliosController
    private readonly logger = new Logger(TracksController.name);
 
    constructor(private readonly tracksService: TracksService,
-               private readonly permissieService: PermissieService)
+               private readonly permissieService: PermissieService,
+               private readonly ledenService: LedenService)
    {
       super()
    }
@@ -35,10 +37,11 @@ export class TracksController extends HeliosController
    @HeliosGetObject(OperTrackDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<OperTrackDto>
+      @Query('GUID') guid: string): Promise<OperTrackDto>
    {
-      this.logger.verbose(`TracksController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TracksController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.GetObject');
+      const id = await this.tracksService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       return await this.tracksService.GetObject(id);
    }
@@ -50,6 +53,9 @@ export class TracksController extends HeliosController
    {
       this.logger.verbose(`TracksController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.GetObjects');
+      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
+      queryParams.INSTRUCTEUR_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.INSTRUCTEUR_GUID);
+      await this.tracksService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.tracksService.GetObjects(queryParams);
    }
@@ -73,13 +79,13 @@ export class TracksController extends HeliosController
    @HeliosUpdateObject(UpdateOperTrackDto, OperTrackDto)
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateOperTrackDto): Promise<OperTrackDto>
+      @Query('GUID') guid: string, @Body() data: UpdateOperTrackDto): Promise<OperTrackDto>
    {
-      this.logger.verbose(`TracksController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`TracksController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.UpdateObject');
-      await this.heeftDataToegangUpdateObject(currentUser, id ?? data.ID);
+      const id = await this.tracksService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      await this.heeftDataToegangUpdateObject(currentUser, id);
       bodyHeeftData(data);
-      id = id ?? data.ID;
 
       const update = await this.normaliserenData(data) as Prisma.OperTrackUncheckedUpdateInput;
       return await this.tracksService.UpdateObject(id, update, currentUser.ID);
@@ -88,10 +94,11 @@ export class TracksController extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TracksController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TracksController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.DeleteObject');
+      const id = await this.tracksService.IdVanGuid(guid);
       await this.heeftDataToegangDeleteObject(currentUser, id);
 
       const data: Prisma.OperTrackUncheckedUpdateInput = {
@@ -103,10 +110,11 @@ export class TracksController extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TracksController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TracksController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.RemoveObject');
+      const id = await this.tracksService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.tracksService.RemoveObject(id, currentUser.ID);
    }
@@ -114,10 +122,11 @@ export class TracksController extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TracksController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TracksController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Tracks.RestoreObject');
+      const id = await this.tracksService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperTrackUncheckedUpdateInput = {
@@ -138,6 +147,7 @@ export class TracksController extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       // INGEVOERD wordt enkel intern beheerd, een eventueel meegegeven waarde wordt hier, net als
       // VERWIJDERD en LAATSTE_AANPASSING, altijd genegeerd

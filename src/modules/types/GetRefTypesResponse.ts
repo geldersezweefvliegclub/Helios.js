@@ -19,6 +19,7 @@ export class GetRefTypesResponse extends OmitType(RefTypeDto, ['BEDRAG', 'EENHED
     constructor(obj?: RefType) {
         super();
         this.ID = obj?.ID;
+        this.GUID = obj?.GUID;
         this.GROEP = obj?.GROEP;
         this.CODE = obj?.CODE;
         this.EXT_REF = obj?.EXT_REF;

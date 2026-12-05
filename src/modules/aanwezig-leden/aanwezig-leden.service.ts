@@ -1,6 +1,6 @@
 import {forwardRef, HttpException, HttpStatus, Inject, Injectable, Logger} from '@nestjs/common';
 import {DbService} from "../../database/db-service/db.service";
-import {IHeliosService} from "../../core/services/IHeliosService";
+import {GuidModel, IHeliosService} from "../../core/services/IHeliosService";
 import {EventEmitter2} from "@nestjs/event-emitter";
 import {DatabaseEvents} from "../../core/helpers/Events";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
@@ -457,5 +457,11 @@ export class AanwezigLedenService extends IHeliosService
       });
       this.logger.verbose(`AanwezigLedenService.BestaandeAanmelding() => ${safeStringify(result)}`);
       return result;
+   }
+
+   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.IdVanGuid)
+   protected guidModel(): GuidModel
+   {
+      return this.dbService.operAanwezigLid;
    }
 }

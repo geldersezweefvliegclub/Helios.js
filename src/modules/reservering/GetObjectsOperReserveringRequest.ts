@@ -1,31 +1,22 @@
 import {GetObjectsDateRequest} from "../../core/DTO/IHeliosFilter";
-import {IsInt, IsOptional} from "class-validator";
+import {IsOptional, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
-import {OptionalNumberTransform} from "../../core/helpers/Transformers";
 
 export class GetObjectsOperReserveringRequest extends GetObjectsDateRequest {
     // specifieke velden voor GetObjects, zie route.Reservering.php / class.Reservering.inc.php
     @IsOptional()
-    @OptionalNumberTransform()
-    @IsInt()
-    @ApiProperty(
-        {
-            name: 'LID_ID',
-            description: 'Opvragen reserveringen van een specifiek lid',
-            required: false,
-            type: Number
-        })
+    @IsUUID()
+    @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'Opvragen reserveringen van een specifiek lid'})
+    public LID_GUID?: string;
+
+    // intern: het ID na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
     public LID_ID?: number;
 
     @IsOptional()
-    @OptionalNumberTransform()
-    @IsInt()
-    @ApiProperty(
-        {
-            name: 'VLIEGTUIG_ID',
-            description: 'Opvragen reserveringen van een specifiek vliegtuig',
-            required: false,
-            type: Number
-        })
+    @IsUUID()
+    @ApiProperty({name: 'VLIEGTUIG_GUID', required: false, type: String, description: 'Opvragen reserveringen van een specifiek vliegtuig'})
+    public VLIEGTUIG_GUID?: string;
+
+    // intern: het ID na het omzetten van VLIEGTUIG_GUID door de controller (geen decorator: van buiten niet toegestaan)
     public VLIEGTUIG_ID?: number;
 }

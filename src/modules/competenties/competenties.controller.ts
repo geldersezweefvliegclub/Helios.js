@@ -40,10 +40,11 @@ export class CompetentiesController extends HeliosController
    @HeliosGetObject(RefCompetentieDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<RefCompetentieDto>
+      @Query('GUID') guid: string): Promise<RefCompetentieDto>
    {
-      this.logger.verbose(`CompetentiesController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`CompetentiesController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Competenties.GetObject');
+      const id = await this.typesService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       return await this.competentiesService.GetObject(id);
    }
@@ -56,6 +57,7 @@ export class CompetentiesController extends HeliosController
       this.logger.verbose(`CompetentiesController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       // controleer of de gebruiker de juiste rechten heeft
       this.permissieService.heeftToegang(currentUser, 'Competenties.GetObjects');
+      await this.competentiesService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
       // haal de objects op uit de database op basis van de query parameters
@@ -79,11 +81,11 @@ export class CompetentiesController extends HeliosController
    @HeliosUpdateObject(UpdateRefCompetentieDto, RefCompetentieDto)
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateRefCompetentieDto): Promise<RefCompetentie>
+      @Query('GUID') guid: string, @Body() data: UpdateRefCompetentieDto): Promise<RefCompetentie>
    {
-      id = id ?? data.ID;
-      this.logger.verbose(`CompetentiesController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`CompetentiesController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Competenties.UpdateObject');
+      const id = await this.typesService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -94,10 +96,11 @@ export class CompetentiesController extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`CompetentiesController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`CompetentiesController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Competenties.DeleteObject');
+      const id = await this.typesService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.RefCompetentieUncheckedUpdateInput = {
@@ -109,10 +112,11 @@ export class CompetentiesController extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`CompetentiesController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`CompetentiesController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Competenties.RemoveObject');
+      const id = await this.typesService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.competentiesService.RemoveObject(id, currentUser.ID);
    }
@@ -120,10 +124,11 @@ export class CompetentiesController extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`CompetentiesController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`CompetentiesController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Competenties.RestoreObject');
+      const id = await this.typesService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.RefCompetentieUncheckedUpdateInput = {
@@ -171,6 +176,7 @@ export class CompetentiesController extends HeliosController
          // van het type maken we een kunstmatig competentie record om zo de boom te kunnen bouwen
          dataset.push({
             ID: -1,
+            GUID: blok.GUID,        // kunstmatig record, de GUID van het opleidingsblok
             LEERFASE_ID: blok.ID,
             VOLGORDE: blok.SORTEER_VOLGORDE,
             OMSCHRIJVING : blok.OMSCHRIJVING,
@@ -202,6 +208,7 @@ export class CompetentiesController extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       return data as Prisma.RefCompetentieUncheckedCreateInput | Prisma.RefCompetentieUncheckedUpdateInput;
    }

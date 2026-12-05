@@ -1,6 +1,6 @@
 import {HttpException, HttpStatus, Injectable, Logger} from '@nestjs/common';
 import {DbService} from "../../database/db-service/db.service";
-import {IHeliosService} from "../../core/services/IHeliosService";
+import {GuidModel, IHeliosService} from "../../core/services/IHeliosService";
 import {EventEmitter2} from "@nestjs/event-emitter";
 import {DatabaseEvents} from "../../core/helpers/Events";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
@@ -212,5 +212,11 @@ export class RoosterService extends IHeliosService
       const result = objs.map(obj => ({...obj, DATUM: toDateOnly(obj.DATUM) as unknown as Date}));
       this.logger.verbose(`RoosterService.MaakGetObjectsResponseDataset() => ${safeStringify(result)}`);
       return result;
+   }
+
+   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.IdVanGuid)
+   protected guidModel(): GuidModel
+   {
+      return this.dbService.operRooster;
    }
 }

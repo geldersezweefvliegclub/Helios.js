@@ -7,6 +7,9 @@ export class GetLogboekResponse
    @ApiProperty({type: "integer", format: "int32"})
    ID: number;
 
+   @ApiProperty({type: String, description: 'GUID van de start, om de vlucht op te vragen of te wijzigen'})
+   GUID: string;
+
    @ApiProperty({type: String, format: "date", description: 'Datum van de start'})
    DATUM: Date;
 

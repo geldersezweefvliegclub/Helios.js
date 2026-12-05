@@ -209,8 +209,13 @@ private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data
         <li><strong>Zien</strong> — een lid kan zijn gegevens afschermen (<code>PRIVACY</code>). <code>privacyMask()</code>
             vervangt dan adres, telefoon, geboortedatum, foto e.d. Beheerders, instructeurs, CIMT en de starttoren zien
             altijd alles.</li>
-        <li><strong>Altijd door de server gezet</strong> — velden zoals <code>ID</code>, <code>VERWIJDERD</code>,
-            <code>LAATSTE_AANPASSING</code> en "ingevoerd door" worden nooit uit het verzoek overgenomen.</li>
+        <li><strong>Altijd door de server gezet</strong> — velden zoals <code>ID</code>, <code>GUID</code>,
+            <code>VERWIJDERD</code>, <code>LAATSTE_AANPASSING</code> en "ingevoerd door" worden nooit uit het verzoek
+            overgenomen.</li>
+        <li><strong>GUID in plaats van ID</strong> — records worden via de API aangewezen met hun willekeurige GUID,
+            niet met het oplopende ID (zie <a href="080-opbouw.html#getobjects">8.9</a>). Dat maakt raden lastig, maar
+            vervangt de controles hierboven niet: <code>heeftToegang</code> en <code>heeftDataToegang</code> blijven de
+            echte beveiliging.</li>
     </ul>
 
     <h2 id="pegasus">6.8 Pegasus</h2>

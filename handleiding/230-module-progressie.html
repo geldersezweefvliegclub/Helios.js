@@ -38,10 +38,10 @@
         <tr><td><code>OperProgressieDto</code></td><td>Gegenereerd; het record zoals het in de tabel staat.</td></tr>
         <tr><td><code>CreateOperProgressieDto</code></td><td>Gegenereerd; body van <code>POST SaveObject</code>.</td></tr>
         <tr><td><code>UpdateOperProgressieDto</code></td><td>Gegenereerd; body van <code>PUT SaveObject</code>.</td></tr>
-        <tr><td><code>GetObjectsOperProgressieRequest</code></td><td>Query voor GetObjects; de <a href="080-opbouw.html#getobjects">standaard filters</a> plus <code>LID_ID</code>, <code>INSTRUCTEUR_ID</code> en <code>IN</code> (lijst competentie IDs).</td></tr>
+        <tr><td><code>GetObjectsOperProgressieRequest</code></td><td>Query voor GetObjects; de <a href="080-opbouw.html#getobjects">standaard filters</a> plus <code>LID_GUID</code>, <code>INSTRUCTEUR_GUID</code> en <code>IN</code> (lijst competentie IDs).</td></tr>
         <tr><td><code>GetObjectsOperProgressieResponse</code></td><td>Een record uit GetObjects, aangevuld met leerfase, omschrijving van de competentie, naam van het lid en van de instructeur.</td></tr>
         <tr><td><code>ProgressieKaartResponse</code></td><td>Een competentie met (indien behaald) de progressie van het lid erop; gebruikt door ProgressieKaart en ProgressieBoom, met <code>children</code> voor de boom.</td></tr>
-        <tr><td><code>HeeftCompetentieRequest</code></td><td>Query voor HeeftCompetentie: de competentie en optioneel een lijst lid IDs.</td></tr>
+        <tr><td><code>HeeftCompetentieRequest</code></td><td>Query voor HeeftCompetentie: de competentie en optioneel een lijst lid GUIDs (<code>LID_GUID</code>).</td></tr>
         <tr><td><code>HeeftCompetentieResponse</code></td><td>Antwoord van HeeftCompetentie: de lid IDs die de competentie hebben.</td></tr>
         <tr><td><code>StartAantekeningenResponse</code></td><td>Staat in de controller; antwoord van StartAantekeningen met <code>lieren</code>, <code>slepen</code> en <code>zelfstart</code>.</td></tr>
         </tbody>
@@ -69,7 +69,7 @@
         <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
         <tbody>
         <tr><td><code>GetObject</code></td><td><code>GET /<wbr>Progressie/<wbr>GetObject</code><br><code>Progressie.<wbr>GetObject</code></td><td>Standaard, zie <a href="080-opbouw.html#controller">8.4</a>. De data-toegang wordt pas na het ophalen gecontroleerd.</td></tr>
-        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Progressie/<wbr>GetObjects</code><br><code>Progressie.<wbr>GetObjects</code></td><td>Standaard, zie 8.4. Zonder <code>LID_ID</code> wordt de eigen progressie opgehaald.</td></tr>
+        <tr><td><code>GetObjects</code></td><td><code>GET /<wbr>Progressie/<wbr>GetObjects</code><br><code>Progressie.<wbr>GetObjects</code></td><td>Standaard, zie 8.4. Zonder <code>LID_GUID</code> wordt de eigen progressie opgehaald.</td></tr>
         <tr><td><code>AddObject</code></td><td><code>POST /<wbr>Progressie/<wbr>SaveObject</code><br><code>Progressie.<wbr>AddObject</code></td><td>Standaard, zie 8.4. <code>LID_ID</code> en <code>COMPETENTIE_ID</code> zijn verplicht, eigen progressie aftekenen mag niet (403); zonder instructeur is de ingelogde gebruiker de instructeur.</td></tr>
         <tr><td><code>UpdateObject</code></td><td><code>PUT /<wbr>Progressie/<wbr>SaveObject</code><br><code>Progressie.<wbr>UpdateObject</code></td><td>Standaard, zie 8.4. Eigen progressie wijzigen mag niet (403).</td></tr>
         <tr><td><code>normaliserenData</code></td><td>privé</td><td>Gedeelde voorbereiding van AddObject en UpdateObject: verwijdert <code>VERWIJDERD</code> en <code>LAATSTE_AANPASSING</code>.</td></tr>

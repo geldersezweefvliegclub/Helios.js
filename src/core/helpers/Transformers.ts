@@ -42,3 +42,9 @@ export const CSVTransform = () => Transform((options) =>
    }
    return o;
 });
+
+// zet een string van komma-gescheiden waarden om naar een array van strings (bijv. GUIDs), lege waarden eruit.
+// Als de string null of undefined is, wordt null teruggegeven
+export const CSVStringTransform = () => Transform((options) =>
+   options.value != null ? String(options.value).split(",").map(item => item.trim()).filter(item => item !== "") : null
+);

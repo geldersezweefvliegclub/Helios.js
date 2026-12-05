@@ -3,6 +3,10 @@ model OperAgenda {
   /// @DtoUpdateOptional
   /// @description Het unieke ID van een agenda-item
   ID                 Int       @id @default(autoincrement()) @db.UnsignedMediumInt
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @description Unieke, niet te raden sleutel van het record (v7 GUID: oplopend, met willekeurig deel). De API vraagt records op en wijzigt ze met de GUID, niet met het ID
+  GUID               String    @unique(map: "GUID") @default(dbgenerated("(uuid_v7())")) @db.Char(36)
   /// @description Datum van het agenda-item
   DATUM              DateTime  @db.Date
   /// @description Tijd van het agenda-item, indien van toepassing (kan leeg zijn als hele dag)

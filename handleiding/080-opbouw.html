@@ -140,7 +140,7 @@
         <table>
             <thead><tr><th>DTO</th><th>Afgeleid van</th><th>Waarvoor</th></tr></thead>
             <tbody>
-            <tr><td><code>GetObjectsRefVliegtuigenRequest</code></td><td><code>GetObjectsRequest</code> (<code>src/core/DTO</code>), met de algemene zoekvelden <code>ID</code>, <code>IDs</code>, <code>VERWIJDERD</code>, <code>SORT</code>, <code>MAX</code>, <code>START</code>, <code>VELDEN</code>, <code>HASH</code> (zie <a href="#getobjects">8.8</a>)</td><td>De zoekmogelijkheden van <code>GetObjects</code>, plus eigen filters: <code>SELECTIE</code> (zoek in registratie, callsign en flarmcode), <code>TYPES</code>, <code>ZITPLAATSEN</code>, ...</td></tr>
+            <tr><td><code>GetObjectsRefVliegtuigenRequest</code></td><td><code>GetObjectsRequest</code> (<code>src/core/DTO</code>), met de algemene zoekvelden <code>GUID</code>, <code>GUIDs</code>, <code>VERWIJDERD</code>, <code>SORT</code>, <code>MAX</code>, <code>START</code>, <code>VELDEN</code>, <code>HASH</code> (zie <a href="#getobjects">8.9</a>)</td><td>De zoekmogelijkheden van <code>GetObjects</code>, plus eigen filters: <code>SELECTIE</code> (zoek in registratie, callsign en flarmcode), <code>TYPES</code>, <code>ZITPLAATSEN</code>, ...</td></tr>
             <tr><td><code>GetRefVliegtuigenResponse</code></td><td><code>RefVliegtuigDto</code></td><td>Het record uit <code>GetObjects</code>, aangevuld met velden uit andere tabellen: <code>VLIEGTUIGTYPE</code>, <code>BEVOEGDHEID_LOKAAL</code>, <code>REG_CALL</code>, ...</td></tr>
             <tr><td>bijv. <code>VerjaardagenResponse</code></td><td>eigen class</td><td>Het antwoord van een eigen endpoint (<code>Leden/GetVerjaardagen</code>).</td></tr>
             </tbody>
@@ -190,6 +190,55 @@ npx prisma generate</code></pre></li>
         verder te gaan. Een correctie is altijd een nieuwe migratie. Gebruik op een gedeelde of productie database
         nooit <code>prisma db push</code> of <code>prisma migrate reset</code>: die wissen of omzeilen de migraties.
     </div>
+    <h3>ID en GUID</h3>
+    <p>
+        Iedere tabel heeft twee sleutels:
+    </p>
+    <ul>
+        <li><strong><code>ID</code></strong> — een oplopend getal, de primary key. Alle relaties tussen tabellen
+            (<code>VLIEGER_ID</code>, <code>LID_ID</code>, …) en de services werken hiermee.</li>
+        <li><strong><code>GUID</code></strong> — een unieke sleutel die niet te raden is (v7, bijv.
+            <code>01a245ee-5e8a-7d04-ad46-a623fe10beaa</code>). <strong>Naar buiten</strong> wijst de API een record
+            altijd aan met de GUID, nooit met het ID: een oplopend ID is makkelijk te raden (wie 123 kent, probeert
+            124), een GUID niet. Zie <a href="#getobjects">8.9</a>.</li>
+    </ul>
+    <pre><code>/// @DtoCreateOptional
+/// @DtoUpdateOptional
+/// @description Unieke, niet te raden sleutel van het record (v7 GUID: oplopend, met willekeurig deel)
+GUID  String  @unique(map: "GUID") @default(dbgenerated("(uuid_v7())")) @db.Char(36)</code></pre>
+    <p>
+        De database geeft iedere nieuwe rij zelf een GUID (<code>DEFAULT (uuid_v7())</code>), ook bij een
+        <code>INSERT</code> in een migratie of in de testdata: die hoeft geen GUID te zetten. <code>UUID_v7()</code>
+        bestaat vanaf <strong>MariaDB 11.7</strong>. De client kan de GUID nooit zetten of wijzigen:
+        <code>normaliserenData</code> haalt hem weg.
+    </p>
+    <p>Waarom een v7 GUID en deze kolom:</p>
+    <ul>
+        <li><strong>Oplopend.</strong> De eerste 48 bits van een v7 GUID zijn het tijdstip van aanmaken (in
+            milliseconden), de overige 74 bits zijn willekeurig. Een nieuwe GUID is dus altijd groter dan de vorige en
+            komt achteraan de index, net als een oplopend ID. Bij een volledig willekeurige GUID (v4) komt iedere nieuwe
+            rij op een willekeurige plek in de index; dat maakt invoegen trager en de index groter. Zo is de GUID ook
+            geschikt om later als foreign key te gebruiken. Bestaande rijen kregen bij de migratie hun GUID op volgorde
+            van het ID.</li>
+        <li><strong>Toch niet te raden.</strong> Door de 74 willekeurige bits helpt het kennen van één GUID niet om
+            een andere te vinden. Wel is uit de GUID af te lezen wanneer het record is aangemaakt.</li>
+        <li><strong><code>CHAR(36) CHARACTER SET ascii</code>.</strong> Een GUID bestaat alleen uit cijfers, a–f en
+            streepjes; in ascii kost een sleutel 36 bytes in de index, in utf8mb4 tot 144. De collatie
+            <code>ascii_general_ci</code> maakt hoofd- en kleine letters gelijk, zodat een GUID in hoofdletters ook
+            gevonden wordt. De tekenset staat alleen in de migratie: Prisma kent hem niet en ziet er geen verschil in.
+            Het <code>UUID</code> datatype van MariaDB (16 bytes) is kleiner, maar dat kan Prisma niet lezen
+            (<code>Unsupported("uuid")</code>).</li>
+    </ul>
+    <p>Een nieuwe tabel krijgt in zijn migratie dezelfde kolom:</p>
+    <pre><code>`GUID` CHAR(36) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL DEFAULT (uuid_v7()),
+UNIQUE INDEX `GUID`(`GUID`)</code></pre>
+    <div class="let-op">
+        Een GUID is een extra drempel, geen beveiliging op zich. Wie een record mag zien of wijzigen, bepalen nog steeds
+        <code>heeftToegang</code> en <code>heeftDataToegang</code> (zie <a href="060-autorisatie.html">hoofdstuk 6</a>).
+        Het ID staat ook nog in de antwoorden (nodig voor de relaties), maar is niet bruikbaar om een record op te
+        vragen of te wijzigen.
+    </div>
+
     <p>
         Meer: <a href="https://www.prisma.io/docs/orm/v6/prisma-schema/overview">Prisma schema</a>,
         <a href="https://www.prisma.io/docs/orm/v6/prisma-migrate/getting-started">Prisma Migrate</a>.
@@ -277,13 +326,13 @@ export class VliegtuigenModule {}</code></pre>
         <table>
             <thead><tr><th>Endpoint</th><th>Methode in de controller</th><th>Doet</th></tr></thead>
             <tbody>
-            <tr><td><code>GET GetObject?ID=</code></td><td><code>GetObject</code></td><td>Eén record ophalen.</td></tr>
-            <tr><td><code>GET GetObjects</code></td><td><code>GetObjects</code></td><td>Een lijst ophalen, met zoeken, sorteren en bladeren (zie <a href="#getobjects">8.8</a>).</td></tr>
+            <tr><td><code>GET GetObject?GUID=</code></td><td><code>GetObject</code></td><td>Eén record ophalen.</td></tr>
+            <tr><td><code>GET GetObjects</code></td><td><code>GetObjects</code></td><td>Een lijst ophalen, met zoeken, sorteren en bladeren (zie <a href="#getobjects">8.9</a>).</td></tr>
             <tr><td><code>POST SaveObject</code></td><td><code>AddObject</code></td><td>Een nieuw record toevoegen.</td></tr>
-            <tr><td><code>PUT SaveObject</code></td><td><code>UpdateObject</code></td><td>Een record wijzigen; alleen de meegestuurde velden veranderen.</td></tr>
-            <tr><td><code>DELETE DeleteObject?ID=</code></td><td><code>DeleteObject</code></td><td>Markeren als verwijderd (<code>VERWIJDERD = true</code>); het record blijft bestaan.</td></tr>
-            <tr><td><code>PATCH RestoreObject?ID=</code></td><td><code>RestoreObject</code></td><td>Het verwijderen ongedaan maken.</td></tr>
-            <tr><td><code>DELETE RemoveObject?ID=</code></td><td><code>RemoveObject</code></td><td>Het record echt uit de database verwijderen; alleen als het al als verwijderd gemarkeerd is en geen ander record ernaar verwijst. Pegasus doet dit nooit (zie <a href="#rest">8.7</a>).</td></tr>
+            <tr><td><code>PUT SaveObject</code></td><td><code>UpdateObject</code></td><td>Een record wijzigen; alleen de meegestuurde velden veranderen. De GUID in de query (<code>?GUID=</code>) of in de body.</td></tr>
+            <tr><td><code>DELETE DeleteObject?GUID=</code></td><td><code>DeleteObject</code></td><td>Markeren als verwijderd (<code>VERWIJDERD = true</code>); het record blijft bestaan.</td></tr>
+            <tr><td><code>PATCH RestoreObject?GUID=</code></td><td><code>RestoreObject</code></td><td>Het verwijderen ongedaan maken.</td></tr>
+            <tr><td><code>DELETE RemoveObject?GUID=</code></td><td><code>RemoveObject</code></td><td>Het record echt uit de database verwijderen; alleen als het al als verwijderd gemarkeerd is en geen ander record ernaar verwijst. Pegasus doet dit nooit (zie <a href="#rest">8.7</a>).</td></tr>
             </tbody>
         </table>
     </div>
@@ -292,11 +341,28 @@ export class VliegtuigenModule {}</code></pre>
         <code>Leden/GetVerjaardagen</code>. De naam van de methode in de controller is ook de naam van het recht in de
         permissietabel, bijv. <code>Vliegtuigen.UpdateObject</code>.
     </p>
+    <p>
+        De controller zet de GUID om naar het ID, direct na <code>heeftToegang</code>, met
+        <code>IdVanGuid(guid)</code> van de service (in <code>src/core/services/IHeliosService.ts</code>): 400 als de
+        GUID ontbreekt of ongeldig is, 404 als er geen record met die GUID is. Daarna werkt alles met het ID. Omdat de
+        omzetting na <code>heeftToegang</code> komt, krijgt iemand zonder recht een 401 en niet een 404 die verraadt of
+        een GUID bestaat. Een GUID van een andere tabel (bijv. <code>LID_GUID</code>) zet de controller om met de
+        service van die module (<code>ledenService.IdVanGuid</code>).
+    </p>
+    <pre><code>@HeliosGetObject(RefVliegtuigDto)
+async GetObject(@CurrentUser() currentUser: RefLid, @Query('GUID') guid: string)
+{
+   this.permissieService.heeftToegang(currentUser, 'Vliegtuigen.GetObject');
+   const id = await this.vliegtuigenService.IdVanGuid(guid);
+   this.heeftDataToegangGetObject(currentUser);
+   return await this.vliegtuigenService.GetObject(id);
+}</code></pre>
     <pre><code>@HeliosGetObjects(GetRefVliegtuigenResponse)
 async GetObjects(@CurrentUser() currentUser: RefLid,
                  @Query() queryParams: GetObjectsRefVliegtuigenRequest)
 {
    this.permissieService.heeftToegang(currentUser, 'Vliegtuigen.GetObjects');
+   await this.vliegtuigenService.GuidsNaarIds(queryParams);    // GUID/GUIDs → ID/IDs
    this.heeftDataToegangGetObjects(currentUser);
    return await this.vliegtuigenService.GetObjects(queryParams);
 }</code></pre>
@@ -310,7 +376,8 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
     <p>De taken van de service:</p>
     <ul>
         <li><strong>Lezen</strong> — <code>GetObject</code> en <code>GetObjects</code> met de zoekmogelijkheden van het
-            request: o.a. <code>ID</code>, <code>IDs</code>, <code>VERWIJDERD</code> (de verwijderde records),
+            request: o.a. <code>ID</code>, <code>IDs</code> (intern: de controller heeft de GUIDs al omgezet),
+            <code>VERWIJDERD</code> (de verwijderde records),
             <code>SORT</code>, <code>MAX</code> en <code>START</code> (bladeren), <code>VELDEN</code>, en eigen filters per
             module.</li>
         <li><strong>Schrijven</strong> — <code>AddObject</code>, <code>UpdateObject</code>, <code>RemoveObject</code>, met
@@ -375,13 +442,13 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         <table>
             <thead><tr><th>Verzoek</th><th>Doel</th></tr></thead>
             <tbody>
-            <tr><td><code>GET /Vliegtuigen/GetObject?ID=…</code></td><td>Eén record ophalen.</td></tr>
+            <tr><td><code>GET /Vliegtuigen/GetObject?GUID=…</code></td><td>Eén record ophalen.</td></tr>
             <tr><td><code>GET /Vliegtuigen/GetObjects?…</code></td><td>Een lijst ophalen; de zoekmogelijkheden zijn query parameters. Met <code>HASH</code> van de vorige keer geeft Helios.js <code>304</code> als er niets veranderd is.</td></tr>
             <tr><td><code>POST /Vliegtuigen/SaveObject</code></td><td>Een nieuw record toevoegen.</td></tr>
-            <tr><td><code>PUT /Vliegtuigen/SaveObject</code></td><td>Een bestaand record wijzigen; alleen de meegestuurde velden veranderen.</td></tr>
-            <tr><td><code>DELETE /Vliegtuigen/DeleteObject?ID=…</code></td><td>Markeren als verwijderd (<code>VERWIJDERD</code>), het record blijft bestaan.</td></tr>
-            <tr><td><code>PATCH /Vliegtuigen/RestoreObject?ID=…</code></td><td>Het verwijderen ongedaan maken.</td></tr>
-            <tr><td><code>DELETE /Vliegtuigen/RemoveObject?ID=…</code></td><td>Het record echt uit de database verwijderen. Pegasus doet dit nooit.</td></tr>
+            <tr><td><code>PUT /Vliegtuigen/SaveObject</code></td><td>Een bestaand record wijzigen, aangewezen met <code>?GUID=…</code> of <code>GUID</code> in de body; alleen de meegestuurde velden veranderen.</td></tr>
+            <tr><td><code>DELETE /Vliegtuigen/DeleteObject?GUID=…</code></td><td>Markeren als verwijderd (<code>VERWIJDERD</code>), het record blijft bestaan.</td></tr>
+            <tr><td><code>PATCH /Vliegtuigen/RestoreObject?GUID=…</code></td><td>Het verwijderen ongedaan maken.</td></tr>
+            <tr><td><code>DELETE /Vliegtuigen/RemoveObject?GUID=…</code></td><td>Het record echt uit de database verwijderen. Pegasus doet dit nooit.</td></tr>
             </tbody>
         </table>
     </div>
@@ -523,11 +590,68 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         gebruik op het operationele systeem bij voorkeur alleen <code>GetObject</code> en <code>GetObjects</code>.
     </div>
 
-    <h2 id="getobjects">8.8 GetObjects: de standaard parameters</h2>
+    <h2 id="overerving">8.8 Overerving: de gedeelde basis</h2>
     <p>
-        Iedere <code>GetObjects</code> werkt op dezelfde manier. De zoekparameters komen uit twee gedeelde classes in
+        Een module schrijft niet alles zelf. Wat in iedere module hetzelfde werkt, staat één keer in een
+        <strong>base class</strong> in <code>src/core</code>; de classes van een module zijn daarvan afgeleid
+        (<code>extends</code>) en krijgen die functionaliteit vanzelf. De module voegt alleen toe wat bij zijn eigen
+        tabel hoort. Een verbetering in de base class geldt daardoor direct voor alle modules.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Base class</th><th>Afgeleid in de module</th><th>Wat de module erft</th></tr></thead>
+            <tbody>
+            <tr><td><code>IHeliosService</code><br><code>src/core/services/IHeliosService.ts</code></td><td><code>&lt;naam&gt;.service.ts</code>, bijv. <code>VliegtuigenService extends IHeliosService</code></td><td><code>IdVanGuid</code>, <code>OptioneelIdVanGuid</code>, <code>IdsVanGuids</code> en <code>GuidsNaarIds</code> (GUID naar ID, zie <a href="#controller">8.4</a>), <code>buildGetObjectsResponse</code> (het antwoord <code>{ dataset, totaal, hash }</code> en de <code>304</code>) en <code>SortStringToSortObj</code> (de parameter <code>SORT</code> omzetten voor Prisma).</td></tr>
+            <tr><td><code>GetObjectsRequest</code><br><code>src/core/DTO/IHeliosFilter.ts</code></td><td><code>GetObjects…Request.ts</code> van een tabel zonder datum</td><td>De standaard parameters <code>GUID</code>, <code>GUIDs</code>, <code>VERWIJDERD</code>, <code>SORT</code>, <code>MAX</code>, <code>START</code>, <code>HASH</code>, met hun validatie en Swagger beschrijving (zie <a href="#getobjects">8.9</a>).</td></tr>
+            <tr><td><code>GetObjectsDateRequest</code><br>(afgeleid van <code>GetObjectsRequest</code>)</td><td><code>GetObjects…Request.ts</code> van een tabel met <code>DATUM</code></td><td>Alles van <code>GetObjectsRequest</code>, plus <code>DATUM</code>, <code>BEGIN_DATUM</code>, <code>EIND_DATUM</code> en de methode <code>VanTot()</code> die er een periode van maakt.</td></tr>
+            <tr><td>De gegenereerde DTO, bijv. <code>OperAgendaDto</code><br><code>src/generated/nestjs-dto</code></td><td><code>GetObjects…Response.ts</code></td><td>Alle velden van de tabel; de module voegt velden uit gekoppelde tabellen toe (bijv. een omschrijving of naam).</td></tr>
+            <tr><td><code>HeliosController</code><br><code>src/core/controllers/helios/helios.controller.ts</code></td><td><code>&lt;naam&gt;.controller.ts</code></td><td>De gemeenschappelijke basis van iedere controller. De standaard endpoints komen niet via overerving maar via de decorators uit hetzelfde bestand (<code>@HeliosGetObjects</code> enz., zie <a href="#controller">8.4</a>): route, beveiliging en Swagger beschrijving.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Een base class kan ook iets <strong>vragen</strong> van de module. <code>IHeliosService</code> heeft de abstracte
+        methode <code>guidModel()</code>: iedere service geeft daarin zijn eigen Prisma model terug. Zo zoeken de GUID
+        functies altijd in de tabel van de eigen module (een module werkt alleen met zijn eigen tabel, zie
+        <a href="#modules">8.3</a>), en geeft TypeScript een fout als een nieuwe service die methode vergeet.
+    </p>
+    <pre><code>@Injectable()
+export class VliegtuigenService extends IHeliosService
+{
+   async GetObjects(params: GetObjectsRefVliegtuigenRequest)
+   {
+      ...
+      return this.buildGetObjectsResponse(dataset, count, params.HASH);   // geërfd
+   }
+
+   protected guidModel(): GuidModel        // gevraagd door IHeliosService
+   {
+      return this.dbService.refVliegtuig;
+   }
+}</code></pre>
+    <p>
+        <code>GetObjects</code> is het duidelijkste voorbeeld. De request DTO van de agenda voegt niets toe en heeft toch
+        alle standaard parameters, inclusief de datumfilters:
+    </p>
+    <pre><code>export class GetObjectsOperAgendaRequest extends GetObjectsDateRequest
+{
+   // specifieke velden voor GetObjects
+}</code></pre>
+    <p>
+        De vliegtuigen hebben geen datum, dus <code>GetObjectsRefVliegtuigenRequest extends GetObjectsRequest</code>,
+        met eigen filters als <code>SELECTIE</code> en <code>ZITPLAATSEN</code> erbij. Omdat de standaard parameters
+        geërfd zijn, beschrijft <a href="#getobjects">8.9</a> ze één keer voor alle modules.
+    </p>
+    <div class="let-op">
+        <strong>Uitzondering:</strong> de module <code>login</code> heeft geen eigen tabel en geen standaard endpoints;
+        zijn controller en service zijn niet afgeleid van de base classes.
+    </div>
+
+    <h2 id="getobjects">8.9 GetObjects: de standaard parameters</h2>
+    <p>
+        Iedere <code>GetObjects</code> werkt op dezelfde manier. De zoekparameters komen uit twee gedeelde base classes (zie <a href="#overerving">8.8</a>) in
         <code>src/core/DTO/IHeliosFilter.ts</code>; de request DTO van een module is daarvan afgeleid en voegt alleen
-        zijn eigen filters toe (bijv. <code>LID_ID</code> of <code>SELECTIE</code>). Wat hieronder staat, geldt dus voor
+        zijn eigen filters toe (bijv. <code>LID_GUID</code> of <code>SELECTIE</code>). Wat hieronder staat, geldt dus voor
         alle modules en staat niet nog eens in de modulehoofdstukken; daar staat alleen wat afwijkt.
     </p>
 
@@ -540,8 +664,8 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         <table>
             <thead><tr><th>Parameter</th><th>Betekenis</th><th>Zonder parameter</th></tr></thead>
             <tbody>
-            <tr><td><code>ID</code></td><td>Alleen het record met dit ID.</td><td>alle records</td></tr>
-            <tr><td><code>IDs</code></td><td>Alleen deze records, als komma gescheiden lijst, bijv. <code>IDs=12,15,20</code>.</td><td>alle records</td></tr>
+            <tr><td><code>GUID</code></td><td>Alleen het record met deze GUID. Een onbekende GUID geeft een lege lijst.</td><td>alle records</td></tr>
+            <tr><td><code>GUIDs</code></td><td>Alleen deze records, als komma gescheiden lijst GUIDs. Onbekende GUIDs worden overgeslagen.</td><td>alle records</td></tr>
             <tr><td><code>VERWIJDERD</code></td><td><code>true</code>: <strong>alleen</strong> de verwijderde records (het archief in Pegasus), niet de actieve.</td><td>alleen de actieve records</td></tr>
             <tr><td><code>SORT</code></td><td>Sorteervolgorde als komma gescheiden lijst van velden, elk met <code>ASC</code> of <code>DESC</code>, bijv. <code>SORT=NAAM, ID DESC</code>. Een veld van een gekoppelde tabel met een punt.</td><td>de standaard volgorde van de module</td></tr>
             <tr><td><code>MAX</code></td><td>Maximaal aantal records.</td><td>alle records (een enkele module heeft een maximum, bijv. Audit)</td></tr>
@@ -552,8 +676,34 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         </table>
     </div>
     <p>
-        De filters worden gecombineerd (en): <code>ID</code>, <code>IDs</code>, <code>VERWIJDERD</code> en de eigen
-        filters van de module moeten allemaal kloppen.
+        De filters worden gecombineerd (en): <code>GUID</code>, <code>GUIDs</code>, <code>VERWIJDERD</code> en de eigen
+        filters van de module moeten allemaal kloppen. <code>ID</code> en <code>IDs</code> bestaan alleen nog intern
+        (service naar service): meegegeven door een client geeft de validatie een <code>400</code>.
+    </p>
+
+    <h3>Parameters die naar een ander record wijzen</h3>
+    <p>
+        Ook een parameter die een ander record aanwijst om op te zoeken of te filteren, is een GUID. De naam eindigt
+        dan op <code>_GUID</code>:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Parameter</th><th>Gebruikt bij</th></tr></thead>
+            <tbody>
+            <tr><td><code>LID_GUID</code></td><td>filters op een lid (startlijst, progressie, tracks, diensten, transacties, reserveringen, facturen, documenten, audit) en eigen endpoints als <code>GetLogboek</code>, <code>ProgressieKaart</code>, <code>StartAantekeningen</code></td></tr>
+            <tr><td><code>VLIEGTUIG_GUID</code></td><td>filters op een vliegtuig (startlijst, journaal, reserveringen); <code>GetVliegtuigLogboek</code> gebruikt <code>GUID</code></td></tr>
+            <tr><td><code>VLIEGER_GUID</code></td><td><code>GetRecency</code>, <code>GetRecencyClubZonderInstructie</code></td></tr>
+            <tr><td><code>INSTRUCTEUR_GUID</code>, <code>MELDER_GUID</code>, <code>TECHNICUS_GUID</code></td><td>filters op een instructeur (progressie, tracks) of melder/technicus (journaal)</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Integer blijven: <strong>foreign keys die je als gegevens meestuurt</strong> bij aanmaken of wijzigen (bijv.
+        <code>VLIEGER_ID</code> in een start, <code>LID_ID</code> bij <code>AanwezigLeden/Aanmelden</code> en
+        <code>Facturen/AanmakenFacturen</code>) en verwijzingen naar <strong>vaste referentiewaarden</strong>
+        (<code>VELD_ID</code>, <code>STATUS_ID</code>, <code>STARTMETHODE_ID</code>, <code>ROL_ID</code>, …).
+        In het antwoord staan bij ieder record zowel <code>ID</code> als <code>GUID</code>; de GUID van een gekoppeld
+        record (bijv. de vlieger van een start) zoek je op in de lijst van die module.
     </p>
 
     <h3>Tabellen met een datum: GetObjectsDateRequest</h3>

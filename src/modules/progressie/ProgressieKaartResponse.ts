@@ -32,6 +32,9 @@ export class ProgressieKaartResponse
    @ApiProperty({type: Number, required: false, nullable: true, description: 'ID van het progressie record, null als de competentie nog niet behaald is'})
    PROGRESSIE_ID?: number | null;
 
+   @ApiProperty({type: String, required: false, nullable: true, description: 'GUID van het progressie record (om het te verwijderen), null als de competentie nog niet behaald is'})
+   PROGRESSIE_GUID?: string | null;
+
    @ApiProperty({type: String, required: false, nullable: true, description: 'Naam van de instructeur die de competentie heeft afgetekend'})
    INSTRUCTEUR_NAAM?: string | null;
 

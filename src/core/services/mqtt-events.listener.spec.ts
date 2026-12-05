@@ -21,7 +21,7 @@ describe('MqttEventsListener', () =>
 
    it('publiceert toevoegen op gezc/helios met de tabelnaam', () =>
    {
-      listener.CreatedRecord('AgendaService', 7, {KORT: 'x'}, {ID: 7, KORT: 'x', VERWIJDERD: false}, 1);
+      listener.CreatedRecord('AgendaService', 7, {KORT: 'x'}, {ID: 7, GUID: 'a7a7a7a7-0000-4000-8000-000000000007', KORT: 'x', VERWIJDERD: false}, 1);
 
       expect(gepubliceerd).toHaveLength(1);
       expect(gepubliceerd[0].queue).toBe(MQTT_EVENTS_QUEUE);
@@ -29,7 +29,7 @@ describe('MqttEventsListener', () =>
       expect(gepubliceerd[0].type).toBe('toevoegen');
       expect(gepubliceerd[0].table).toBe('oper_agenda');
       expect(gepubliceerd[0].data).toEqual({
-         voor: null, data: {KORT: 'x'}, resultaat: [{ID: 7, KORT: 'x', VERWIJDERD: false}], record_id: 7
+         voor: null, data: {KORT: 'x'}, resultaat: [{ID: 7, GUID: 'a7a7a7a7-0000-4000-8000-000000000007', KORT: 'x', VERWIJDERD: false}], record_id: 7, record_guid: 'a7a7a7a7-0000-4000-8000-000000000007'
       });
    });
 
@@ -46,21 +46,21 @@ describe('MqttEventsListener', () =>
 
    it('maakt van VERWIJDERD false -> true een verwijderd bericht, en true -> false een herstel bericht', () =>
    {
-      listener.UpdatedRecord('AgendaService', 5, {ID: 5, VERWIJDERD: false}, {VERWIJDERD: true}, {ID: 5, VERWIJDERD: true}, 1);
-      listener.UpdatedRecord('AgendaService', 5, {ID: 5, VERWIJDERD: true}, {VERWIJDERD: false}, {ID: 5, VERWIJDERD: false}, 1);
+      listener.UpdatedRecord('AgendaService', 5, {ID: 5, GUID: 'a5a5a5a5-0000-4000-8000-000000000005', VERWIJDERD: false}, {VERWIJDERD: true}, {ID: 5, GUID: 'a5a5a5a5-0000-4000-8000-000000000005', VERWIJDERD: true}, 1);
+      listener.UpdatedRecord('AgendaService', 5, {ID: 5, GUID: 'a5a5a5a5-0000-4000-8000-000000000005', VERWIJDERD: true}, {VERWIJDERD: false}, {ID: 5, GUID: 'a5a5a5a5-0000-4000-8000-000000000005', VERWIJDERD: false}, 1);
 
       expect(gepubliceerd.map(b => b.type)).toEqual(['verwijderd', 'herstel']);
-      expect(gepubliceerd[0].data).toEqual({voor: [{ID: 5, VERWIJDERD: false}], data: null, resultaat: null, record_id: 5});
-      expect(gepubliceerd[1].data).toEqual({voor: null, data: null, resultaat: [{ID: 5, VERWIJDERD: false}], record_id: 5});
+      expect(gepubliceerd[0].data).toEqual({voor: [{ID: 5, GUID: 'a5a5a5a5-0000-4000-8000-000000000005', VERWIJDERD: false}], data: null, resultaat: null, record_id: 5, record_guid: 'a5a5a5a5-0000-4000-8000-000000000005'});
+      expect(gepubliceerd[1].data).toEqual({voor: null, data: null, resultaat: [{ID: 5, GUID: 'a5a5a5a5-0000-4000-8000-000000000005', VERWIJDERD: false}], record_id: 5, record_guid: 'a5a5a5a5-0000-4000-8000-000000000005'});
    });
 
    it('publiceert permanent verwijderen als elimineer', () =>
    {
-      listener.RemovedRecord('StartlijstService', 9, {ID: 9, VERWIJDERD: true}, 1);
+      listener.RemovedRecord('StartlijstService', 9, {ID: 9, GUID: 'a9a9a9a9-0000-4000-8000-000000000009', VERWIJDERD: true}, 1);
 
       expect(gepubliceerd[0].type).toBe('elimineer');
       expect(gepubliceerd[0].table).toBe('oper_startlijst');
-      expect(gepubliceerd[0].data).toEqual({voor: [{ID: 9, VERWIJDERD: true}], data: null, resultaat: null, record_id: 9});
+      expect(gepubliceerd[0].data).toEqual({voor: [{ID: 9, GUID: 'a9a9a9a9-0000-4000-8000-000000000009', VERWIJDERD: true}], data: null, resultaat: null, record_id: 9, record_guid: 'a9a9a9a9-0000-4000-8000-000000000009'});
    });
 
    it('zet wachtwoord, secret en tokens nooit op de bus', () =>

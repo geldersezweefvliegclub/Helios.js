@@ -87,10 +87,11 @@
   "type": "aanpassen",
   "table": "ref_vliegtuigen",
   "data": {
-    "voor":      [ { "ID": 9004, "REGISTRATIE": "PH-9004", "INZETBAAR": true,  ... } ],
+    "voor":      [ { "ID": 9004, "GUID": "3f1c9a2e-7b4d-4e8a-9c61-2d5e8f0a7b13", "REGISTRATIE": "PH-9004", "INZETBAAR": true,  ... } ],
     "data":        { "INZETBAAR": false },
-    "resultaat": [ { "ID": 9004, "REGISTRATIE": "PH-9004", "INZETBAAR": false, ... } ],
-    "record_id": 9004
+    "resultaat": [ { "ID": 9004, "GUID": "3f1c9a2e-7b4d-4e8a-9c61-2d5e8f0a7b13", "REGISTRATIE": "PH-9004", "INZETBAAR": false, ... } ],
+    "record_id": 9004,
+    "record_guid": "3f1c9a2e-7b4d-4e8a-9c61-2d5e8f0a7b13"
   },
   "timestamp": "2026-12-04T10:15:00.000Z"
 }</code></pre>
@@ -103,7 +104,8 @@
             <tr><td><code>data.voor</code></td><td>De originele gegevens: het record vóór de aanpassing.</td></tr>
             <tr><td><code>data.data</code></td><td>De aanpassing: wat er gevraagd werd.</td></tr>
             <tr><td><code>data.resultaat</code></td><td>Het resultaat: het record na de aanpassing.</td></tr>
-            <tr><td><code>data.record_id</code></td><td>Het ID van het record.</td></tr>
+            <tr><td><code>data.record_id</code></td><td>Het ID van het record (voor de relaties, bijv. <code>VLIEGTUIG_ID</code> in andere berichten).</td></tr>
+            <tr><td><code>data.record_guid</code></td><td>De GUID van het record: daarmee vraag je het record op via de REST API (<code>GetObject?GUID=</code>).</td></tr>
             <tr><td><code>timestamp</code></td><td>Wanneer het bericht verstuurd is (UTC).</td></tr>
             </tbody>
         </table>
@@ -151,14 +153,15 @@ client.on('connect', () =&gt; client.subscribe('gezc/helios'));
 client.on('message', (topic, bericht) =&gt; {
    const { type, table, data } = JSON.parse(bericht.toString());
    if (table === 'ref_leden' &amp;&amp; type === 'aanpassen') {
-      console.log('lid gewijzigd', data.record_id, data.resultaat[0]);
+      console.log('lid gewijzigd', data.record_guid, data.resultaat[0]);
    }
 });</code></pre>
     <ul>
         <li>Filter op <code>table</code> en <code>type</code>: alle wijzigingen van alle modules komen op hetzelfde topic.</li>
         <li>Berichten worden niet bewaard (QoS 0, geen <em>retained</em> berichten). Een applicatie die niet verbonden is,
             mist de wijzigingen in die tijd. Haal na het (opnieuw) verbinden de actuele gegevens op via de REST API.</li>
-        <li>Is het bericht niet genoeg, vraag dan het volledige record op via de REST API met <code>data.record_id</code>.</li>
+        <li>Is het bericht niet genoeg, vraag dan het volledige record op via de REST API met <code>GetObject?GUID=</code> en <code>data.record_guid</code>
+            (met het ID kan dat niet, zie <a href="080-opbouw.html#getobjects">8.9</a>).</li>
     </ul>
 
     <footer>Helios — GeZC</footer>

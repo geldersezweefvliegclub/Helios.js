@@ -1,4 +1,4 @@
-import {IsInt, IsOptional, IsString} from "class-validator";
+import {IsInt, IsOptional, IsString, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 import {OptionalNumberTransform} from "../../core/helpers/Transformers";
 
@@ -31,14 +31,10 @@ export class GetVliegtuigLogboekTotalenRequest
    public JAAR?: number;
 
    @IsOptional()
-   @OptionalNumberTransform()
-   @IsInt()
-   @ApiProperty(
-      {
-         name: 'ID',
-         description: 'Logboek-totalen voor specifiek vliegtuig, ID is database ID van het vliegtuig',
-         required: false,
-         type: Number
-      })
+   @IsUUID()
+   @ApiProperty({name: 'GUID', required: false, type: String, description: 'Logboek-totalen voor specifiek vliegtuig, GUID is database GUID van het vliegtuig'})
+   public GUID?: string;
+
+   // intern: het ID na het omzetten van GUID door de controller (geen decorator: van buiten niet toegestaan)
    public ID?: number;
 }

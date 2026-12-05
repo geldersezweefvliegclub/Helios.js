@@ -1,32 +1,24 @@
 import {GetObjectsDateRequest} from "../../core/DTO/IHeliosFilter";
-import {IsInt, IsOptional, IsString} from "class-validator";
+import {IsInt, IsOptional, IsString, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 import {OptionalBooleanTransform, OptionalNumberTransform} from "../../core/helpers/Transformers";
 
 export class GetObjectsOperStartlijstRequest extends GetObjectsDateRequest {
     // specifieke velden voor GetObjects, zie route.Startlijst.php / class.Startlijst.inc.php GetObjects()
     @IsOptional()
-    @OptionalNumberTransform()
-    @IsInt()
-    @ApiProperty(
-        {
-            name: 'LID_ID',
-            description: 'Opvragen vluchten van een specifiek lid, als vlieger of als inzittende',
-            required: false,
-            type: Number
-        })
+    @IsUUID()
+    @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'Opvragen vluchten van een specifiek lid, als vlieger of als inzittende'})
+    public LID_GUID?: string;
+
+    // intern: het ID na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
     public LID_ID?: number;
 
     @IsOptional()
-    @OptionalNumberTransform()
-    @IsInt()
-    @ApiProperty(
-        {
-            name: 'VLIEGTUIG_ID',
-            description: 'Opvragen vluchten van een specifiek vliegtuig',
-            required: false,
-            type: Number
-        })
+    @IsUUID()
+    @ApiProperty({name: 'VLIEGTUIG_GUID', required: false, type: String, description: 'Opvragen vluchten van een specifiek vliegtuig'})
+    public VLIEGTUIG_GUID?: string;
+
+    // intern: het ID na het omzetten van VLIEGTUIG_GUID door de controller (geen decorator: van buiten niet toegestaan)
     public VLIEGTUIG_ID?: number;
 
     @IsOptional()

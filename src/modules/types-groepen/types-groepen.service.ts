@@ -1,6 +1,6 @@
 import {HttpException, HttpStatus, Injectable, Logger} from '@nestjs/common';
 import {DbService} from "../../database/db-service/db.service";
-import {IHeliosService} from "../../core/services/IHeliosService";
+import {GuidModel, IHeliosService} from "../../core/services/IHeliosService";
 import {EventEmitter2} from "@nestjs/event-emitter";
 import {DatabaseEvents} from "../../core/helpers/Events";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
@@ -123,5 +123,11 @@ export class TypesGroepenService extends IHeliosService
    {
       if (groep.READ_ONLY)
          throw new HttpException(`Groep ${groep.ID} is read-only en kan niet aangepast worden`, HttpStatus.FORBIDDEN);
+   }
+
+   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.IdVanGuid)
+   protected guidModel(): GuidModel
+   {
+      return this.dbService.refTypesGroep;
    }
 }

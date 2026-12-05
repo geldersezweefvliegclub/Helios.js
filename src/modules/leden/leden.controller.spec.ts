@@ -9,7 +9,7 @@ import {plainToInstance} from 'class-transformer';
 import {validate} from 'class-validator';
 
 const maakLid = (velden: Partial<RefLid> = {}): RefLid => ({
-   ID: 10, NAAM: 'Lid', LIDTYPE_ID: 602,
+   ID: 10, GUID: '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b', NAAM: 'Lid', LIDTYPE_ID: 602,
    BEHEERDER: false, CIMT: false, INSTRUCTEUR: false, RAPPORTEUR: false, LIERIST: false, LIERIST_IO: false,
    DDWV_CREW: false, DDWV_BEHEERDER: false, STARTLEIDER: false, TECHNICUS: false, ROOSTER: false,
    STARTTOREN: false, SLEEPVLIEGER: false, GASTENVLIEGER: false, ROLLEN_ID: null, PRIVACY: false,
@@ -23,13 +23,14 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
    let controller: LedenController;
    const ledenService = {
       GetObject: jest.fn(async () => dbLid),
+      IdVanGuid: jest.fn(async () => dbLid.ID),
       UpdateObject: jest.fn(async (_id: number, data: Record<string, unknown>) => { opgeslagen = data; return {...dbLid, ...data}; }),
    };
 
    const beheerder = maakLid({ID: 1, BEHEERDER: true, ROLLEN_ID: `${Rol.Beheerder}`});
    const rooster = maakLid({ID: 2, ROLLEN_ID: `${Rol.Rooster}`});
    const update = (currentUser: RefLid, data: Partial<UpdateRefLidDto>) =>
-      controller.UpdateObject(currentUser, dbLid.ID, {ID: dbLid.ID, ...data} as UpdateRefLidDto);
+      controller.UpdateObject(currentUser, dbLid.GUID, {...data} as UpdateRefLidDto);
    const status = async (actie: Promise<unknown>) => actie.then(() => 200, (e: HttpException) => e.getStatus());
 
    beforeEach(async () =>

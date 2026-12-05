@@ -1,5 +1,5 @@
-import {Transform, Type} from "class-transformer";
-import {IsDate, IsInt, IsOptional} from "class-validator";
+import {Transform} from "class-transformer";
+import {IsDate, IsOptional, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 
 /**
@@ -7,10 +7,9 @@ import {ApiProperty} from "@nestjs/swagger";
  */
 export class GetObjectOperDagInfoRequest {
     @IsOptional()
-    @Type(() => Number)
-    @IsInt()
-    @ApiProperty({name: "ID", required: false, type: Number})
-    ID?: number;
+    @IsUUID()
+    @ApiProperty({name: "GUID", required: false, type: String, description: 'GUID van de dag info (of DATUM)'})
+    GUID?: string;
 
     @Transform(({value}) => new Date(value))
     @IsDate()

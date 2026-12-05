@@ -1,7 +1,7 @@
 import {GetObjectsDateRequest} from "../../core/DTO/IHeliosFilter";
-import {CSVTransform, OptionalBooleanTransform} from "../../core/helpers/Transformers";
+import {CSVTransform, OptionalBooleanTransform, CSVStringTransform} from "../../core/helpers/Transformers";
 import {ApiProperty} from "@nestjs/swagger";
-import {IsOptional} from "class-validator";
+import {IsOptional, IsUUID} from "class-validator";
 
 export class GetObjectsOperJournaalRequest extends GetObjectsDateRequest
 {
@@ -16,14 +16,13 @@ export class GetObjectsOperJournaalRequest extends GetObjectsDateRequest
    SELECTIE?: string;
 
    @IsOptional()
-   @CSVTransform()
-   @ApiProperty(
-       {
-          required: false,
-          description: 'Zoek alle journaals op van dit vliegtuig(en). In CSV formaat',
-          type: String
-       })
-   VLIEGTUIG_ID?:  number[];
+   @CSVStringTransform()
+   @IsUUID(undefined, {each: true})
+   @ApiProperty({name: 'VLIEGTUIG_GUID', required: false, type: String, description: 'Zoek alle journaals op van dit vliegtuig(en). In CSV formaat'})
+   public VLIEGTUIG_GUID?: string[];
+
+   // intern: het ID na het omzetten van VLIEGTUIG_GUID door de controller (geen decorator: van buiten niet toegestaan)
+   public VLIEGTUIG_ID?: number[];
 
    @IsOptional()
    @CSVTransform()
@@ -36,24 +35,22 @@ export class GetObjectsOperJournaalRequest extends GetObjectsDateRequest
    ROLLEND_ID?:  number[];
 
    @IsOptional()
-   @CSVTransform()
-   @ApiProperty(
-      {
-         required: false,
-         description: 'Zoek alle journaals op die ingevoerd zijn door dit lid. In CSV formaat',
-         type: String
-      })
-   MELDER_ID?:  number[];
+   @CSVStringTransform()
+   @IsUUID(undefined, {each: true})
+   @ApiProperty({name: 'MELDER_GUID', required: false, type: String, description: 'Zoek alle journaals op die ingevoerd zijn door dit lid. In CSV formaat'})
+   public MELDER_GUID?: string[];
+
+   // intern: het ID na het omzetten van MELDER_GUID door de controller (geen decorator: van buiten niet toegestaan)
+   public MELDER_ID?: number[];
 
    @IsOptional()
-   @CSVTransform()
-   @ApiProperty(
-      {
-         required: false,
-         description: 'Zoek alle journaals op die toegekend zijn aan deze technicus. In CSV formaat',
-         type: String
-      })
-   TECHNICUS_ID?:  number[];
+   @CSVStringTransform()
+   @IsUUID(undefined, {each: true})
+   @ApiProperty({name: 'TECHNICUS_GUID', required: false, type: String, description: 'Zoek alle journaals op die toegekend zijn aan deze technicus. In CSV formaat'})
+   public TECHNICUS_GUID?: string[];
+
+   // intern: het ID na het omzetten van TECHNICUS_GUID door de controller (geen decorator: van buiten niet toegestaan)
+   public TECHNICUS_ID?: number[];
 
    @IsOptional()
    @OptionalBooleanTransform()

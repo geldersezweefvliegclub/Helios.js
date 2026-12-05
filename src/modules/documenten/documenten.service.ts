@@ -1,7 +1,7 @@
 import {HttpException, HttpStatus, Injectable, Logger} from '@nestjs/common';
 import {ConfigService} from "@nestjs/config";
 import {DbService} from "../../database/db-service/db.service";
-import {IHeliosService} from "../../core/services/IHeliosService";
+import {GuidModel, IHeliosService} from "../../core/services/IHeliosService";
 import {EventEmitter2} from "@nestjs/event-emitter";
 import {DatabaseEvents} from "../../core/helpers/Events";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
@@ -232,5 +232,11 @@ export class DocumentenService extends IHeliosService
       const result = `${upload.baseUrl}/documenten/${urlPad}`;
       this.logger.verbose(`DocumentenService.opslaanDocument() => ${safeStringify(result)}`);
       return result;
+   }
+
+   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.IdVanGuid)
+   protected guidModel(): GuidModel
+   {
+      return this.dbService.heliosDocument;
    }
 }

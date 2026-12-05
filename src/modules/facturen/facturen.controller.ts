@@ -26,6 +26,7 @@ import {AanmakenFacturenRequest} from "./AanmakenFacturenRequest";
 import {UploadFactuurRequest} from "./UploadFactuurRequest";
 import {UploadTransactieFactuurRequest} from "./UploadTransactieFactuurRequest";
 
+import {LedenService} from "../leden/leden.service";
 @Controller('Facturen')
 @ApiTags('Facturen')
 export class FacturenController  extends HeliosController
@@ -33,7 +34,8 @@ export class FacturenController  extends HeliosController
    private readonly logger = new Logger(FacturenController.name);
 
    constructor(private readonly FacturenService: FacturenService,
-               private readonly permissieService:PermissieService)
+               private readonly permissieService:PermissieService,
+               private readonly ledenService: LedenService)
    {
       super()
    }
@@ -41,10 +43,11 @@ export class FacturenController  extends HeliosController
    @HeliosGetObject(FactuurResponse)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<FactuurResponse>
+      @Query('GUID') guid: string): Promise<FactuurResponse>
    {
-      this.logger.verbose(`FacturenController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`FacturenController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.GetObject');
+      const id = await this.FacturenService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       const obj = await this.FacturenService.GetObject(id);
       return this.FacturenService.MaakFactuurResponse(obj);
@@ -57,6 +60,8 @@ export class FacturenController  extends HeliosController
    {
       this.logger.verbose(`FacturenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.GetObjects');
+      queryParams.LID_ID = await this.ledenService.IdsVanGuids(queryParams.LID_GUID);
+      await this.FacturenService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.FacturenService.GetObjects(queryParams);
    }
@@ -83,11 +88,11 @@ export class FacturenController  extends HeliosController
    @ApiResponse({status: HttpStatus.METHOD_NOT_ALLOWED, description: 'Factuur is reeds geupload, kan niet meer verwijderd worden.'})
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateOperFactuurDto): Promise<FactuurResponse>
+      @Query('GUID') guid: string, @Body() data: UpdateOperFactuurDto): Promise<FactuurResponse>
    {
-      id = id ?? data.ID;
-      this.logger.verbose(`FacturenController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`FacturenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.UpdateObject');
+      const id = await this.FacturenService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -101,10 +106,11 @@ export class FacturenController  extends HeliosController
    @ApiResponse({status: HttpStatus.METHOD_NOT_ALLOWED, description: 'Factuur is reeds geupload, kan niet meer verwijderd worden.'})
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`FacturenController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`FacturenController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.DeleteObject');
+      const id = await this.FacturenService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperFactuurUncheckedUpdateInput = {
@@ -116,10 +122,11 @@ export class FacturenController  extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`FacturenController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`FacturenController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.RemoveObject');
+      const id = await this.FacturenService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.FacturenService.RemoveObject(id, currentUser.ID);
    }
@@ -127,10 +134,11 @@ export class FacturenController  extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`FacturenController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`FacturenController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.RestoreObject');
+      const id = await this.FacturenService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperFactuurUncheckedUpdateInput = {
@@ -206,6 +214,7 @@ export class FacturenController  extends HeliosController
    {
       this.logger.verbose(`FacturenController.UploadFactuur(${safeStringify({currentUser, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.UploadFactuur');
+      data.ID = await this.FacturenService.IdVanGuid(data.GUID);
       this.heeftDataToegangUploadFactuur(currentUser);
       bodyHeeftData(data);
       await this.FacturenService.UploadFactuur(data.ID);
@@ -241,6 +250,7 @@ export class FacturenController  extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       return data as Prisma.OperFactuurUncheckedCreateInput | Prisma.OperFactuurUncheckedUpdateInput;
    }

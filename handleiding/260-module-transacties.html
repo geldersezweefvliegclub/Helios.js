@@ -38,7 +38,7 @@
         <tr><td><code>CreateOperTransactieDto</code></td><td>Gegenereerd; de invoer voor een nieuwe transactie (<code>POST SaveObject</code>).</td></tr>
         <tr><td><code>UpdateOperTransactieDto</code></td><td>Gegenereerd; de invoer voor het wijzigen van een transactie (<code>PUT SaveObject</code>).</td></tr>
         <tr><td><code>TransactieResponse</code></td><td>Eigen DTO; een transactie zoals de API die teruggeeft: gelijk aan <code>OperTransactieDto</code>, maar <code>BEDRAG</code>, <code>SALDO_VOOR</code> en <code>SALDO_NA</code> als getal in plaats van Decimal-tekst.</td></tr>
-        <tr><td><code>GetObjectsOperTransactiesRequest</code></td><td>Eigen DTO; de zoekparameters van GetObjects: lid (<code>LID_ID</code>), externe referentie (<code>EXT_REF</code>) en DDWV vliegdag (<code>VLIEGDAG</code>), plus de datumfilters van <code>GetObjectsDateRequest</code>.</td></tr>
+        <tr><td><code>GetObjectsOperTransactiesRequest</code></td><td>Eigen DTO; de zoekparameters van GetObjects: lid (<code>LID_GUID</code>), externe referentie (<code>EXT_REF</code>) en DDWV vliegdag (<code>VLIEGDAG</code>), plus de datumfilters van <code>GetObjectsDateRequest</code>.</td></tr>
         <tr><td><code>GetObjectsOperTransactiesResponse</code></td><td>Eigen DTO; een record in de lijst van GetObjects: <code>TransactieResponse</code> aangevuld met de naam van het lid, de naam van de invoerder en de omschrijving van het type.</td></tr>
         </tbody>
     </table></div>

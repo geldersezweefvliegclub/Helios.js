@@ -1,20 +1,16 @@
 import {ApiProperty} from "@nestjs/swagger";
-import {IsInt, IsString} from "class-validator";
-import {Type} from "class-transformer";
+import {IsInt, IsString, IsUUID} from "class-validator";
 
 // zie UploadAvatar() in class.Leden.inc.php
 export class UploadAvatarRequest
 {
    // als multipart/form-data veld komt ID binnen als tekst, omzetten naar een getal voor @IsInt()
-   @Type(() => Number)
-   @IsInt()
-   @ApiProperty(
-      {
-         required: true,
-         description: 'ID van het lid waarvan de avatar wordt geupload',
-         type: Number
-      })
-   ID: number;
+   @IsUUID()
+   @ApiProperty({name: 'GUID', required: true, type: String, description: 'GUID van het lid waarvan de avatar wordt geupload'})
+   public GUID: string;
+
+   // intern: het ID na het omzetten van GUID door de controller (geen decorator: van buiten niet toegestaan)
+   public ID?: number;
 
    @IsString()
    @ApiProperty(

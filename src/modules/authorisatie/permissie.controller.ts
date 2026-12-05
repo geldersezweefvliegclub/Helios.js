@@ -36,10 +36,11 @@ export class PermissieController extends HeliosController
    @HeliosGetObject(RefPermissieDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<RefPermissieDto>
+      @Query('GUID') guid: string): Promise<RefPermissieDto>
    {
-      this.logger.verbose(`PermissieController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`PermissieController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Permissie.GetObject');
+      const id = await this.permissieService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       return await this.permissieService.GetObject(id);
    }
@@ -51,6 +52,7 @@ export class PermissieController extends HeliosController
    {
       this.logger.verbose(`PermissieController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Permissie.GetObjects');
+      await this.permissieService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.permissieService.GetObjects(queryParams);
    }
@@ -72,13 +74,13 @@ export class PermissieController extends HeliosController
    @HeliosUpdateObject(UpdateRefPermissieDto, RefPermissieDto)
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateRefPermissieDto): Promise<RefPermissieDto>
+      @Query('GUID') guid: string, @Body() data: UpdateRefPermissieDto): Promise<RefPermissieDto>
    {
-      this.logger.verbose(`PermissieController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`PermissieController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Permissie.UpdateObject');
+      const id = await this.permissieService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
-      id = id ?? data.ID;
 
       const update = await this.normaliserenData(data) as Prisma.RefPermissieUncheckedUpdateInput;
       return await this.permissieService.UpdateObject(id, update, currentUser.ID);
@@ -87,10 +89,11 @@ export class PermissieController extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`PermissieController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`PermissieController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Permissie.DeleteObject');
+      const id = await this.permissieService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.RefPermissieUncheckedUpdateInput = {
@@ -102,10 +105,11 @@ export class PermissieController extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`PermissieController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`PermissieController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Permissie.RemoveObject');
+      const id = await this.permissieService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.permissieService.RemoveObject(id, currentUser.ID);
    }
@@ -113,10 +117,11 @@ export class PermissieController extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`PermissieController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`PermissieController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Permissie.RestoreObject');
+      const id = await this.permissieService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.RefPermissieUncheckedUpdateInput = {
@@ -135,6 +140,7 @@ export class PermissieController extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       return data as Prisma.RefPermissieUncheckedCreateInput | Prisma.RefPermissieUncheckedUpdateInput;
    }

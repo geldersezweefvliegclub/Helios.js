@@ -1,5 +1,5 @@
 import {GetObjectsDateRequest} from "../../core/DTO/IHeliosFilter";
-import {IsOptional} from "class-validator";
+import {IsOptional, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 import {OptionalNumberTransform} from "../../core/helpers/Transformers";
 
@@ -8,13 +8,11 @@ export class GetObjectsAuditRequest extends GetObjectsDateRequest
    // hier komen de specifieke velden voor GetObjects
 
    @IsOptional()
-   @OptionalNumberTransform()
-   @ApiProperty(
-      {
-         required: false,
-         description: 'Lid dat behoort bij audit record',
-         type: Number
-      })
+   @IsUUID()
+   @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'Lid dat behoort bij audit record'})
+   public LID_GUID?: string;
+
+   // intern: het ID na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
    public LID_ID?: number;
 
    @IsOptional()

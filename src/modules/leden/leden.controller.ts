@@ -51,10 +51,11 @@ export class LedenController extends HeliosController
    @HeliosGetObject(RefLidDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<RefLidDto>
+      @Query('GUID') guid: string): Promise<RefLidDto>
    {
-      this.logger.verbose(`LedenController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`LedenController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.GetObject');
+      const id = await this.ledenService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser, id);
       const obj =  await this.ledenService.GetObject(id);
       return this.privacyMask(obj, currentUser);
@@ -67,6 +68,7 @@ export class LedenController extends HeliosController
    {
       this.logger.verbose(`LedenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.GetObjects');
+      await this.ledenService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
       // een DDWV-only lid krijgt een smallere beperking (enkel DDWV leden/crew) dan een gewoon lid (alle "clubleden" types)
@@ -116,14 +118,14 @@ export class LedenController extends HeliosController
    // LIDNR/INLOGNAAM/GMAIL moeten uniek zijn (CONFLICT) - staat al generiek in HeliosUpdateObject
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateRefLidDto): Promise<RefLid>
+      @Query('GUID') guid: string, @Body() data: UpdateRefLidDto): Promise<RefLid>
    {
-      this.logger.verbose(`LedenController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`LedenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.UpdateObject');
-      this.heeftDataToegangUpdateObject(currentUser, id ?? data.ID);
+      const id = await this.ledenService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
+      this.heeftDataToegangUpdateObject(currentUser, id);
       bodyHeeftData(data);
 
-      id = id ?? data.ID;
       const ikBenHetZelf = currentUser.ID === id;
       const dbLid = await this.ledenService.GetObject(id).catch(() => undefined);
       const update = await this.normaliserenData(data, false, currentUser, ikBenHetZelf, dbLid) as Prisma.RefLidUncheckedUpdateInput;
@@ -134,10 +136,11 @@ export class LedenController extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`LedenController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`LedenController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.DeleteObject');
+      const id = await this.ledenService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.RefLidUpdateInput = {
@@ -149,10 +152,11 @@ export class LedenController extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`LedenController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`LedenController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.RemoveObject');
+      const id = await this.ledenService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       if (currentUser.ID === id) {
          throw new HttpException(`Je kunt jezelf niet verwijderen`, HttpStatus.UNAUTHORIZED);
@@ -163,10 +167,11 @@ export class LedenController extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`LedenController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`LedenController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.RestoreObject');
+      const id = await this.ledenService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.RefLidUpdateInput = {
@@ -352,6 +357,7 @@ export class LedenController extends HeliosController
    {
       this.logger.verbose(`LedenController.UploadAvatar(${safeStringify({currentUser, id: data?.ID})})`);
       this.permissieService.heeftToegang(currentUser, 'Leden.UploadAvatar');
+      data.ID = await this.ledenService.IdVanGuid(data.GUID);
       bodyHeeftData(data);
       this.heeftDataToegangUploadAvatar(currentUser, data.ID);
 

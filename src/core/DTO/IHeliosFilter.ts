@@ -1,48 +1,54 @@
-import {IsDate, IsInt, IsOptional} from "class-validator";
-import {Type} from "class-transformer";
+import {IsDate, IsOptional, IsUUID} from "class-validator";
 import {
     OptionalBooleanTransform,
     OptionalNumberTransform,
-    CSVTransform,
+    CSVStringTransform,
     OptionalDateTransform
 } from "../helpers/Transformers";
 import {ApiProperty} from "@nestjs/swagger";
 
-// class als query parameter om een enkel object op te halen
+// class als query parameter om een enkel object op te halen, met de GUID van het record
 export class GetObjectRequest {
-    @IsInt()
-    @Type(() => Number)
+    @IsUUID()
     @ApiProperty(
         {
-            name: 'ID',
+            name: 'GUID',
+            description: 'GUID van het record',
             required: true,
-            type: Number
+            type: String
         })
-    public ID: number;
+    public GUID: string;
 }
 
 // base class als query parameter om meerdere objects op te halen via de GetObjects call
 export class GetObjectsRequest {
     @IsOptional()
-    @OptionalNumberTransform()
+    @IsUUID()
     @ApiProperty(
         {
-            name: 'ID',
-            description: 'Enkel ID ophalen',
-            required: false,
-            type: Number
-        })
-    public ID?: number;
-
-    @IsOptional()
-    @CSVTransform()
-    @ApiProperty(
-        {
-            name: 'IDs',
-            description: 'Comma separated lijst van IDs',
+            name: 'GUID',
+            description: 'Alleen het record met deze GUID ophalen',
             required: false,
             type: String
         })
+    public GUID?: string;
+
+    @IsOptional()
+    @CSVStringTransform()
+    @IsUUID(undefined, {each: true})
+    @ApiProperty(
+        {
+            name: 'GUIDs',
+            description: 'Comma separated lijst van GUIDs',
+            required: false,
+            type: String
+        })
+    public GUIDs?: string[];
+
+    // ID en IDs zijn alleen voor intern gebruik (service naar service, en GUID/GUIDs na omzetten door
+    // IHeliosService.GuidsNaarIds). Zonder validatie-decorator weigert de ValidationPipe ze van buiten
+    // (forbidNonWhitelisted), zodat een client nooit op het integer ID kan zoeken
+    public ID?: number;
     public IDs?: number[];
 
     @IsOptional()

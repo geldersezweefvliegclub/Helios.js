@@ -8,7 +8,7 @@ import {Rol, RolKolom} from '../../core/enums/Rol';
 import {TypesGroep} from '../../core/enums/TypesGroep';
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {DbService} from "../../database/db-service/db.service";
-import {IHeliosService} from "../../core/services/IHeliosService";
+import {GuidModel, IHeliosService} from "../../core/services/IHeliosService";
 import {DatabaseEvents} from "../../core/helpers/Events";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
 import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
@@ -446,5 +446,11 @@ export class PermissieService extends IHeliosService implements OnApplicationBoo
       });
       if (bestaand)
          throw new HttpException(`Permissie voor rol ${rolId} op ${endpoint} bestaat al (ID ${bestaand.ID})`, HttpStatus.CONFLICT);
+   }
+
+   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.IdVanGuid)
+   protected guidModel(): GuidModel
+   {
+      return this.dbService.refPermissie;
    }
 }

@@ -41,10 +41,11 @@ export class TypesGroepenController extends HeliosController
    @HeliosGetObject(RefTypesGroepDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<RefTypesGroepDto>
+      @Query('GUID') guid: string): Promise<RefTypesGroepDto>
    {
-      this.logger.verbose(`TypesGroepenController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TypesGroepenController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'TypesGroepen.GetObject');
+      const id = await this.permissieService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       return await this.typesGroepenService.GetObject(id);
    }
@@ -56,6 +57,7 @@ export class TypesGroepenController extends HeliosController
    {
       this.logger.verbose(`TypesGroepenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'TypesGroepen.GetObjects');
+      await this.permissieService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.typesGroepenService.GetObjects(queryParams);
    }
@@ -78,13 +80,13 @@ export class TypesGroepenController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Groep is read-only.'})
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateRefTypesGroepDto): Promise<RefTypesGroepDto>
+      @Query('GUID') guid: string, @Body() data: UpdateRefTypesGroepDto): Promise<RefTypesGroepDto>
    {
-      this.logger.verbose(`TypesGroepenController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`TypesGroepenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'TypesGroepen.UpdateObject');
+      const id = await this.permissieService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
-      id = id ?? data.ID;
 
       const update = await this.normaliserenData(data) as Prisma.RefTypesGroepUncheckedUpdateInput;
       return await this.typesGroepenService.UpdateObject(id, update, currentUser.ID);
@@ -94,10 +96,11 @@ export class TypesGroepenController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Groep is read-only.'})
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TypesGroepenController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TypesGroepenController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'TypesGroepen.DeleteObject');
+      const id = await this.permissieService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.RefTypesGroepUncheckedUpdateInput = {
@@ -110,10 +113,11 @@ export class TypesGroepenController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Groep is read-only.'})
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TypesGroepenController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TypesGroepenController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'TypesGroepen.RemoveObject');
+      const id = await this.permissieService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.typesGroepenService.RemoveObject(id, currentUser.ID);
    }
@@ -122,10 +126,11 @@ export class TypesGroepenController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Groep is read-only.'})
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TypesGroepenController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TypesGroepenController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'TypesGroepen.RestoreObject');
+      const id = await this.permissieService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.RefTypesGroepUncheckedUpdateInput = {
@@ -144,6 +149,7 @@ export class TypesGroepenController extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       return data as Prisma.RefTypesGroepUncheckedCreateInput | Prisma.RefTypesGroepUncheckedUpdateInput;
    }

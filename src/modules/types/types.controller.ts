@@ -38,10 +38,11 @@ export class TypesController extends HeliosController
    @HeliosGetObject(GetRefTypesResponse)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<GetRefTypesResponse>
+      @Query('GUID') guid: string): Promise<GetRefTypesResponse>
    {
-      this.logger.verbose(`TypesController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TypesController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.GetObject');
+      const id = await this.typesService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       return await this.typesService.GetObject(id);
    }
@@ -53,6 +54,7 @@ export class TypesController extends HeliosController
    {
       this.logger.verbose(`TypesController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.GetObjects');
+      await this.typesService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.typesService.GetObjects(queryParams);
    }
@@ -75,13 +77,13 @@ export class TypesController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Type is read-only.'})
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateRefTypeDto): Promise<GetRefTypesResponse>
+      @Query('GUID') guid: string, @Body() data: UpdateRefTypeDto): Promise<GetRefTypesResponse>
    {
-      this.logger.verbose(`TypesController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`TypesController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.UpdateObject');
+      const id = await this.typesService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
-      id = id ?? data.ID;
 
       const update = await this.normaliserenData(data) as Prisma.RefTypeUncheckedUpdateInput;
       return await this.typesService.UpdateObject(id, update, currentUser.ID);
@@ -91,10 +93,11 @@ export class TypesController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Type is read-only.'})
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TypesController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TypesController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.DeleteObject');
+      const id = await this.typesService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.RefTypeUncheckedUpdateInput = {
@@ -107,10 +110,11 @@ export class TypesController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Type is read-only.'})
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TypesController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TypesController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.RemoveObject');
+      const id = await this.typesService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.typesService.RemoveObject(id, currentUser.ID);
    }
@@ -119,10 +123,11 @@ export class TypesController extends HeliosController
    @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Type is read-only.'})
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TypesController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TypesController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Types.RestoreObject');
+      const id = await this.typesService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.RefTypeUncheckedUpdateInput = {
@@ -142,6 +147,7 @@ export class TypesController extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       return data as Prisma.RefTypeUncheckedCreateInput | Prisma.RefTypeUncheckedUpdateInput;
    }

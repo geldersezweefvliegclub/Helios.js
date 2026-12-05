@@ -1,5 +1,5 @@
 import {GetObjectsDateRequest} from "../../core/DTO/IHeliosFilter";
-import {IsInt, IsOptional} from "class-validator";
+import {IsInt, IsOptional, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 import {OptionalNumberTransform} from "../../core/helpers/Transformers";
 
@@ -7,27 +7,19 @@ import {OptionalNumberTransform} from "../../core/helpers/Transformers";
 export class GetLogboekRequest extends GetObjectsDateRequest
 {
    @IsOptional()
-   @OptionalNumberTransform()
-   @IsInt()
-   @ApiProperty(
-      {
-         name: 'LID_ID',
-         description: 'Logboek van een specifiek lid, als vlieger of als inzittende. Standaard het ingelogde lid',
-         required: false,
-         type: Number
-      })
+   @IsUUID()
+   @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'Logboek van een specifiek lid, als vlieger of als inzittende. Standaard het ingelogde lid'})
+   public LID_GUID?: string;
+
+   // intern: het ID na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
    public LID_ID?: number;
 
    @IsOptional()
-   @OptionalNumberTransform()
-   @IsInt()
-   @ApiProperty(
-      {
-         name: 'VLIEGTUIG_ID',
-         description: 'Logboek beperken tot een specifiek vliegtuig',
-         required: false,
-         type: Number
-      })
+   @IsUUID()
+   @ApiProperty({name: 'VLIEGTUIG_GUID', required: false, type: String, description: 'Logboek beperken tot een specifiek vliegtuig'})
+   public VLIEGTUIG_GUID?: string;
+
+   // intern: het ID na het omzetten van VLIEGTUIG_GUID door de controller (geen decorator: van buiten niet toegestaan)
    public VLIEGTUIG_ID?: number;
 
    @IsOptional()

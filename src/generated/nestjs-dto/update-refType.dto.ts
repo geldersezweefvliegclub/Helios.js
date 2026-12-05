@@ -22,6 +22,16 @@ export class UpdateRefTypeDto {
   @IsInt()
   ID?: number;
   @ApiProperty({
+    description:
+      "Unieke, niet te raden sleutel van het record (v7 GUID: oplopend, met willekeurig deel). De API vraagt records op en wijzigt ze met de GUID, niet met het ID",
+    type: "string",
+    default: "dbgenerated",
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  GUID?: string;
+  @ApiProperty({
     description: "Verwijzing naar de RefTypesGroepen",
     type: "integer",
     format: "int32",

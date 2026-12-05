@@ -37,10 +37,11 @@ export class WinterwerkController extends HeliosController
    @HeliosGetObject(OperWinterwerkDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<OperWinterwerkDto>
+      @Query('GUID') guid: string): Promise<OperWinterwerkDto>
    {
-      this.logger.verbose(`WinterwerkController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`WinterwerkController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Winterwerk.GetObject');
+      const id = await this.WinterwerkService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       const obj = await this.WinterwerkService.GetObject(id);
       return {
@@ -58,6 +59,7 @@ export class WinterwerkController extends HeliosController
    {
       this.logger.verbose(`WinterwerkController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Winterwerk.GetObjects');
+      await this.WinterwerkService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.WinterwerkService.GetObjects(queryParams);
    }
@@ -85,11 +87,11 @@ export class WinterwerkController extends HeliosController
    @HeliosUpdateObject(UpdateOperWinterwerkDto, OperWinterwerkDto)
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateOperWinterwerkDto): Promise<OperWinterwerkDto>
+      @Query('GUID') guid: string, @Body() data: UpdateOperWinterwerkDto): Promise<OperWinterwerkDto>
    {
-      id = id ?? data.ID;
-      this.logger.verbose(`WinterwerkController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`WinterwerkController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Winterwerk.UpdateObject');
+      const id = await this.WinterwerkService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -106,10 +108,11 @@ export class WinterwerkController extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`WinterwerkController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`WinterwerkController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Winterwerk.DeleteObject');
+      const id = await this.WinterwerkService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperWinterwerkUncheckedUpdateInput = {
@@ -121,10 +124,11 @@ export class WinterwerkController extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`WinterwerkController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`WinterwerkController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Winterwerk.RemoveObject');
+      const id = await this.WinterwerkService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.WinterwerkService.RemoveObject(id, currentUser.ID);
    }
@@ -132,10 +136,11 @@ export class WinterwerkController extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`WinterwerkController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`WinterwerkController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Winterwerk.RestoreObject');
+      const id = await this.WinterwerkService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperWinterwerkUncheckedUpdateInput = {
@@ -152,6 +157,8 @@ export class WinterwerkController extends HeliosController
       // VERWIJDERD en LAATSTE_AANPASSING zijn nooit direct instelbaar door de client - ook al accepteert de
       // DTO ze (zodat een eerder opgehaald record ongewijzigd teruggestuurd kan worden), een meegegeven
       // waarde wordt hier altijd genegeerd
+      delete data.ID;
+      delete data.GUID;
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
 

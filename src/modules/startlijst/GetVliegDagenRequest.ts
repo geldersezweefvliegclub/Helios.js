@@ -1,4 +1,4 @@
-import {IsDate, IsInt, IsOptional, IsString} from "class-validator";
+import {IsDate, IsInt, IsOptional, IsString, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 import {OptionalDateTransform, OptionalNumberTransform} from "../../core/helpers/Transformers";
 
@@ -65,14 +65,10 @@ export class GetVliegDagenRequest
    public EIND_DATUM?: Date;
 
    @IsOptional()
-   @OptionalNumberTransform()
-   @IsInt()
-   @ApiProperty(
-      {
-         name: 'LID_ID',
-         description: 'Alleen de vliegdagen van een specifiek lid, als vlieger of als inzittende',
-         required: false,
-         type: Number
-      })
+   @IsUUID()
+   @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'Alleen de vliegdagen van een specifiek lid, als vlieger of als inzittende'})
+   public LID_GUID?: string;
+
+   // intern: het ID na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
    public LID_ID?: number;
 }

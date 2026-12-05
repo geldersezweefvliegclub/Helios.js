@@ -1,6 +1,6 @@
 import {forwardRef, HttpException, HttpStatus, Inject, Injectable, Logger} from '@nestjs/common';
 import {DbService} from "../../database/db-service/db.service";
-import {IHeliosService} from "../../core/services/IHeliosService";
+import {GuidModel, IHeliosService} from "../../core/services/IHeliosService";
 import {EventEmitter2} from "@nestjs/event-emitter";
 import {DatabaseEvents} from "../../core/helpers/Events";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
@@ -244,6 +244,7 @@ export class StartlijstService extends IHeliosService
 
       const dataset = resultaat.dataset.map(vlucht => ({
          ID: vlucht.ID,
+         GUID: vlucht.GUID,
          DATUM: vlucht.DATUM,
          REG_CALL: vlucht.REG_CALL,
          VLIEGTUIG_ID: vlucht.VLIEGTUIG_ID,
@@ -1257,5 +1258,11 @@ export class StartlijstService extends IHeliosService
       const result = instructievlucht;
       this.logger.verbose(`StartlijstService.ValideerInstructieVlucht() => ${safeStringify(result)}`);
       return result;
+   }
+
+   // de eigen tabel, voor het omzetten van een GUID naar het ID (zie IHeliosService.IdVanGuid)
+   protected guidModel(): GuidModel
+   {
+      return this.dbService.operStartlijst;
    }
 }

@@ -39,6 +39,7 @@ import {GetLogboekTotalenResponse} from "./GetLogboekTotalenResponse";
 import {GetVliegDagenRequest} from "./GetVliegDagenRequest";
 import {GetVliegDagenResponse} from "./GetVliegDagenResponse";
 
+import {LedenService} from "../leden/leden.service";
 @Controller('Startlijst')
 @ApiTags('Startlijst')
 export class StartlijstController extends HeliosController
@@ -49,7 +50,8 @@ export class StartlijstController extends HeliosController
                private readonly vliegtuigenService: VliegtuigenService,
                private readonly permissieService: PermissieService,
                private readonly roosterService: RoosterService,
-               private readonly dienstenService: DienstenService)
+               private readonly dienstenService: DienstenService,
+               private readonly ledenService: LedenService)
    {
       super()
    }
@@ -57,10 +59,11 @@ export class StartlijstController extends HeliosController
    @HeliosGetObject(OperStartlijstDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<OperStartlijstDto>
+      @Query('GUID') guid: string): Promise<OperStartlijstDto>
    {
-      this.logger.verbose(`StartlijstController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`StartlijstController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetObject');
+      const id = await this.startlijstService.IdVanGuid(guid);
       const obj = await this.startlijstService.GetObject(id);
       await this.heeftDataToegangGetObject(currentUser, obj);
       return {
@@ -78,6 +81,9 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetObjects');
+      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
+      queryParams.VLIEGTUIG_ID = await this.vliegtuigenService.OptioneelIdVanGuid(queryParams.VLIEGTUIG_GUID);
+      await this.startlijstService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
       const beperking = await this.BeperkingGetObjects(currentUser);
@@ -108,11 +114,11 @@ export class StartlijstController extends HeliosController
    @HeliosUpdateObject(UpdateOperStartlijstDto, OperStartlijstDto)
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateOperStartlijstDto): Promise<OperStartlijstDto>
+      @Query('GUID') guid: string, @Body() data: UpdateOperStartlijstDto): Promise<OperStartlijstDto>
    {
-      id = id ?? data.ID;
-      this.logger.verbose(`StartlijstController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`StartlijstController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.UpdateObject');
+      const id = await this.startlijstService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       await this.heeftDataToegangUpdateObject(currentUser, id, data);
       bodyHeeftData(data);
 
@@ -130,10 +136,11 @@ export class StartlijstController extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`StartlijstController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`StartlijstController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.DeleteObject');
+      const id = await this.startlijstService.IdVanGuid(guid);
       await this.heeftDataToegangDeleteObject(currentUser, id);
 
       const data: Prisma.OperStartlijstUpdateInput = {
@@ -145,10 +152,11 @@ export class StartlijstController extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`StartlijstController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`StartlijstController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.RemoveObject');
+      const id = await this.startlijstService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.startlijstService.RemoveObject(id, currentUser.ID);
    }
@@ -156,10 +164,11 @@ export class StartlijstController extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`StartlijstController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`StartlijstController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.RestoreObject');
+      const id = await this.startlijstService.IdVanGuid(guid);
       await this.heeftDataToegangRestoreObject(currentUser, id);
 
       const data: Prisma.OperStartlijstUpdateInput = {
@@ -180,13 +189,14 @@ export class StartlijstController extends HeliosController
    @ApiResponse({status: HttpStatus.OK, description: 'Recency opgehaald.', schema: {'$ref': getSchemaPath(RecencyResponse)}})
    async GetRecency(
       @CurrentUser() currentUser: RefLid,
-      @Query('VLIEGER_ID') vliegerId: number,
+      @Query('VLIEGER_GUID') vliegerGuid: string,
       @Query('DATUM') datum?: string): Promise<RecencyResponse>
    {
-      this.logger.verbose(`StartlijstController.GetRecency(${safeStringify({currentUser, vliegerId, datum})})`);
-      if (vliegerId === undefined)
-         throw new HttpException("VLIEGER_ID moet ingevuld zijn", HttpStatus.NOT_ACCEPTABLE);
+      this.logger.verbose(`StartlijstController.GetRecency(${safeStringify({currentUser, vliegerGuid, datum})})`);
+      if (vliegerGuid === undefined)
+         throw new HttpException("VLIEGER_GUID moet ingevuld zijn", HttpStatus.NOT_ACCEPTABLE);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetRecency');
+      const vliegerId = await this.ledenService.IdVanGuid(vliegerGuid);
       this.heeftDataToegangGetRecency(currentUser, Number(vliegerId));
 
       const gevraagdeDatum = datum ? parseDateOnly(datum) as Date : undefined;
@@ -204,13 +214,14 @@ export class StartlijstController extends HeliosController
    @ApiResponse({status: HttpStatus.OK, description: 'Recency opgehaald.', schema: {'$ref': getSchemaPath(RecencyResponse)}})
    async GetRecencyClubZonderInstructie(
       @CurrentUser() currentUser: RefLid,
-      @Query('VLIEGER_ID') vliegerId: number,
+      @Query('VLIEGER_GUID') vliegerGuid: string,
       @Query('DATUM') datum?: string): Promise<RecencyResponse>
    {
-      this.logger.verbose(`StartlijstController.GetRecencyClubZonderInstructie(${safeStringify({currentUser, vliegerId, datum})})`);
-      if (vliegerId === undefined)
-         throw new HttpException("VLIEGER_ID moet ingevuld zijn", HttpStatus.NOT_ACCEPTABLE);
+      this.logger.verbose(`StartlijstController.GetRecencyClubZonderInstructie(${safeStringify({currentUser, vliegerGuid, datum})})`);
+      if (vliegerGuid === undefined)
+         throw new HttpException("VLIEGER_GUID moet ingevuld zijn", HttpStatus.NOT_ACCEPTABLE);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetRecencyClubZonderInstructie');
+      const vliegerId = await this.ledenService.IdVanGuid(vliegerGuid);
       this.heeftDataToegangGetRecencyClubZonderInstructie(currentUser, Number(vliegerId));
 
       // zie route Startlijst/GetRecencyClubZonderInstructie: GetRecency($vliegerID, $datum, false, true)
@@ -240,6 +251,8 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.GetLogboek(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetLogboek');
+      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
+      queryParams.VLIEGTUIG_ID = await this.vliegtuigenService.OptioneelIdVanGuid(queryParams.VLIEGTUIG_GUID);
       this.heeftDataToegangGetLogboek(currentUser, queryParams.LID_ID ?? currentUser.ID);
 
       const lidId = queryParams.LID_ID ?? currentUser.ID;
@@ -268,9 +281,10 @@ export class StartlijstController extends HeliosController
       @Query() queryParams: GetVliegtuigLogboekRequest): Promise<IHeliosGetObjectsResponse<GetVliegtuigLogboekResponse>>
    {
       this.logger.verbose(`StartlijstController.GetVliegtuigLogboek(${safeStringify({currentUser, queryParams})})`);
-      if (queryParams.ID === undefined)
-         throw new HttpException("ID ontbreekt in aanroep", HttpStatus.NOT_ACCEPTABLE);
+      if (queryParams.GUID === undefined)
+         throw new HttpException("GUID ontbreekt in aanroep", HttpStatus.NOT_ACCEPTABLE);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetVliegtuigLogboek');
+      queryParams.ID = await this.vliegtuigenService.IdVanGuid(queryParams.GUID);
       const vliegtuig = await this.vliegtuigenService.GetObject(queryParams.ID);
       await this.heeftDataToegangGetVliegtuigLogboek(currentUser, vliegtuig);
 
@@ -291,9 +305,10 @@ export class StartlijstController extends HeliosController
       @Query() queryParams: GetVliegtuigLogboekTotalenRequest): Promise<GetVliegtuigLogboekTotalenResponse>
    {
       this.logger.verbose(`StartlijstController.GetVliegtuigLogboekTotalen(${safeStringify({currentUser, queryParams})})`);
-      if (queryParams.ID === undefined)
-         throw new HttpException("ID ontbreekt in aanroep", HttpStatus.NOT_ACCEPTABLE);
+      if (queryParams.GUID === undefined)
+         throw new HttpException("GUID ontbreekt in aanroep", HttpStatus.NOT_ACCEPTABLE);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetVliegtuigLogboekTotalen');
+      queryParams.ID = await this.vliegtuigenService.IdVanGuid(queryParams.GUID);
       const vliegtuig = await this.vliegtuigenService.GetObject(queryParams.ID);
       await this.heeftDataToegangGetVliegtuigLogboekTotalen(currentUser, vliegtuig);
 
@@ -316,6 +331,7 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.GetLogboekTotalen(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetLogboekTotalen');
+      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
       this.heeftDataToegangGetLogboekTotalen(currentUser, queryParams.LID_ID ?? currentUser.ID);
 
       const lidId = queryParams.LID_ID ?? currentUser.ID;
@@ -346,6 +362,7 @@ export class StartlijstController extends HeliosController
    {
       this.logger.verbose(`StartlijstController.GetVliegDagen(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Startlijst.GetVliegDagen');
+      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
       this.heeftDataToegangGetVliegDagen(currentUser);
 
       const beperking = await this.BeperkingGetVliegDagen(currentUser);
@@ -371,6 +388,7 @@ export class StartlijstController extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       // DATUM is optioneel op de update-DTO maar verplicht op de create-DTO: cast om deze union-brede
       // toewijzing toe te staan

@@ -42,10 +42,11 @@ export class BrandstofController  extends HeliosController
    @HeliosGetObject(OperBrandstofDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<OperBrandstofDto>
+      @Query('GUID') guid: string): Promise<OperBrandstofDto>
    {
-      this.logger.verbose(`BrandstofController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`BrandstofController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.GetObject');
+      const id = await this.brandstofService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       const obj = await this.brandstofService.GetObject(id);
       return {...obj, TIJDSTIP: toDateOnly(obj.TIJDSTIP) as unknown as Date};
@@ -58,6 +59,7 @@ export class BrandstofController  extends HeliosController
    {
       this.logger.verbose(`BrandstofController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.GetObjects');
+      await this.brandstofService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.brandstofService.GetObjects(queryParams);
    }
@@ -83,11 +85,11 @@ export class BrandstofController  extends HeliosController
    @HeliosUpdateObject(UpdateOperBrandstofDto, OperBrandstofDto)
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateOperBrandstofDto): Promise<OperBrandstofDto>
+      @Query('GUID') guid: string, @Body() data: UpdateOperBrandstofDto): Promise<OperBrandstofDto>
    {
-      id = id ?? data.ID;
-      this.logger.verbose(`BrandstofController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`BrandstofController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.UpdateObject');
+      const id = await this.brandstofService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -99,10 +101,11 @@ export class BrandstofController  extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`BrandstofController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`BrandstofController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.DeleteObject');
+      const id = await this.brandstofService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperBrandstofUpdateInput = {
@@ -114,10 +117,11 @@ export class BrandstofController  extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`BrandstofController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`BrandstofController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.RemoveObject');
+      const id = await this.brandstofService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.brandstofService.RemoveObject(id, currentUser.ID);
    }
@@ -125,10 +129,11 @@ export class BrandstofController  extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`BrandstofController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`BrandstofController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Brandstof.RestoreObject');
+      const id = await this.brandstofService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperBrandstofUpdateInput = {
@@ -150,6 +155,7 @@ export class BrandstofController  extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       // TIJDSTIP zit niet op de DTO maar wel op het Prisma create-/update-input, vandaar de cast
       const prismaData = data as Prisma.OperBrandstofCreateInput | Prisma.OperBrandstofUpdateInput;

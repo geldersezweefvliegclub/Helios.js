@@ -1,6 +1,6 @@
-import {GetObjectsDateRequest } from "../../core/DTO/IHeliosFilter";
-import {IsInt, IsOptional} from "class-validator";
-import {OptionalBooleanTransform, OptionalNumberTransform} from "../../core/helpers/Transformers";
+import {GetObjectsDateRequest} from "../../core/DTO/IHeliosFilter";
+import {IsOptional, IsUUID} from "class-validator";
+import {OptionalBooleanTransform} from "../../core/helpers/Transformers";
 import {ApiProperty} from "@nestjs/swagger";
 
 
@@ -8,16 +8,12 @@ export class GetObjectsOperDienstenRequest extends GetObjectsDateRequest
 {
    // specifieke velden voor GetObjects
     @IsOptional()
-    @OptionalNumberTransform()
-    @IsInt()
-    @ApiProperty(
-        {
-            name: "LID_ID",
-            required: false,
-            description: 'Opvragen documenten van een specifiek lid',
-            type: Number
-        })
-    LID_ID?: number;
+    @IsUUID()
+    @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'Opvragen documenten van een specifiek lid'})
+    public LID_GUID?: string;
+
+    // intern: het ID na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
+    public LID_ID?: number;
 
     @IsOptional()
     @OptionalBooleanTransform()

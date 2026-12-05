@@ -89,6 +89,7 @@ const HOOFDSTUKKEN = [
             {id: 'service', titel: 'De service'},
             {id: 'verzoek', titel: 'Van verzoek tot database'},
             {id: 'rest', titel: 'REST API en Swagger'},
+            {id: 'overerving', titel: 'Overerving: de gedeelde basis'},
             {id: 'getobjects', titel: 'GetObjects: de standaard parameters'},
         ],
     },

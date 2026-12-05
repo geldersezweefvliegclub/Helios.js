@@ -29,6 +29,7 @@ import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
 import {TotaalDienstenRequest} from "./TotaalDienstenRequest";
 import {TotaalDienstenResponse} from "./TotaalDienstenResponse";
 
+import {LedenService} from "../leden/leden.service";
 @Controller('Diensten')
 @ApiTags('Diensten')
 export class DienstenController  extends HeliosController
@@ -37,7 +38,8 @@ export class DienstenController  extends HeliosController
 
    constructor(private readonly DienstenService: DienstenService,
                private readonly permissieService:PermissieService,
-               private readonly roosterService: RoosterService)
+               private readonly roosterService: RoosterService,
+               private readonly ledenService: LedenService)
    {
       super()
    }
@@ -45,10 +47,11 @@ export class DienstenController  extends HeliosController
    @HeliosGetObject(GetOperDienstenResponse)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<GetOperDienstenResponse>
+      @Query('GUID') guid: string): Promise<GetOperDienstenResponse>
    {
-      this.logger.verbose(`DienstenController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`DienstenController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.GetObject');
+      const id = await this.DienstenService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       const dienst = await this.DienstenService.GetObject(id);
       return this.maskeerUitbetaaldVoorGebruiker(dienst, currentUser);
@@ -61,6 +64,8 @@ export class DienstenController  extends HeliosController
    {
       this.logger.verbose(`DienstenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.GetObjects');
+      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
+      await this.DienstenService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
       const toegestaneDatums = await this.bepaalToegestaneDatums(currentUser, queryParams);
@@ -106,11 +111,11 @@ export class DienstenController  extends HeliosController
    @HeliosUpdateObject(UpdateOperDienstDto, GetOperDienstenResponse)
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateOperDienstDto): Promise<GetOperDienstenResponse>
+      @Query('GUID') guid: string, @Body() data: UpdateOperDienstDto): Promise<GetOperDienstenResponse>
    {
-      id = id ?? data.ID;
-      this.logger.verbose(`DienstenController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`DienstenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.UpdateObject');
+      const id = await this.DienstenService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -127,10 +132,11 @@ export class DienstenController  extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`DienstenController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`DienstenController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.DeleteObject');
+      const id = await this.DienstenService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const bestaandeDienst = await this.DienstenService.GetObject(id);
@@ -145,10 +151,11 @@ export class DienstenController  extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`DienstenController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`DienstenController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.RemoveObject');
+      const id = await this.DienstenService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.DienstenService.RemoveObject(id, currentUser.ID);
    }
@@ -156,10 +163,11 @@ export class DienstenController  extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`DienstenController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`DienstenController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.RestoreObject');
+      const id = await this.DienstenService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperDienstUncheckedUpdateInput = {
@@ -187,6 +195,7 @@ export class DienstenController  extends HeliosController
    {
       this.logger.verbose(`DienstenController.TotaalDiensten(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Diensten.TotaalDiensten');
+      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
       this.heeftDataToegangTotaalDiensten(currentUser);
       return await this.DienstenService.TotaalDiensten(queryParams.JAAR, queryParams.LID_ID);
    }
@@ -202,6 +211,7 @@ export class DienstenController  extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       // zorg dat de datum omgezet wordt in ISO 8601 formaat
       data.DATUM = parseDateOnly(data.DATUM as Date | string) as Date;

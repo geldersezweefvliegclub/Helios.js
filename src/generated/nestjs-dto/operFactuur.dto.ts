@@ -9,6 +9,12 @@ export class OperFactuurDto {
   })
   ID: number;
   @ApiProperty({
+    description:
+      "Unieke, niet te raden sleutel van het record (v7 GUID: oplopend, met willekeurig deel). De API vraagt records op en wijzigt ze met de GUID, niet met het ID",
+    type: "string",
+  })
+  GUID: string;
+  @ApiProperty({
     description: "Jaar van het lidmaatschap",
     minimum: 2025,
     type: "integer",

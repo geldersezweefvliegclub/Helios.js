@@ -16,7 +16,7 @@ services:
 
   # ---------- database ----------
   mariadb:
-    image: mariadb:11
+    image: mariadb:11.8          # minimaal 11.7: de GUID kolommen gebruiken UUID_v7()
     container_name: helios-mariadb
     restart: unless-stopped
     environment:

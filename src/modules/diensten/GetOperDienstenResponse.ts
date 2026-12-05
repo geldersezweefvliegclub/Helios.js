@@ -9,6 +9,7 @@ export class GetOperDienstenResponse extends OperDienstDto {
         super();
 
         this.ID = dienst?.ID;
+        this.GUID = dienst?.GUID;
         this.DATUM = toDateOnly(dienst?.DATUM) as unknown as Date;
         this.LID_ID = dienst?.LID_ID;
         this.ROOSTER_ID = dienst?.ROOSTER_ID;

@@ -21,6 +21,7 @@ import {safeStringify} from "../../core/helpers/LogHelper";
 import {bodyHeeftData} from "../../core/helpers/RequestGuards";
 
 
+import {LedenService} from "../leden/leden.service";
 @Controller('Documenten')
 @ApiTags('Documenten')
 export class DocumentenController extends HeliosController
@@ -28,7 +29,8 @@ export class DocumentenController extends HeliosController
    private readonly logger = new Logger(DocumentenController.name);
 
    constructor(private readonly documentenService: DocumentenService,
-               private readonly permissieService:PermissieService)
+               private readonly permissieService:PermissieService,
+               private readonly ledenService: LedenService)
    {
       super()
    }
@@ -36,10 +38,11 @@ export class DocumentenController extends HeliosController
    @HeliosGetObject(HeliosDocumentDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<HeliosDocumentDto>
+      @Query('GUID') guid: string): Promise<HeliosDocumentDto>
    {
-      this.logger.verbose(`DocumentenController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`DocumentenController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Documenten.GetObject');
+      const id = await this.documentenService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       return await this.documentenService.GetObject(id);
    }
@@ -52,6 +55,8 @@ export class DocumentenController extends HeliosController
       this.logger.verbose(`DocumentenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       // controleer of de gebruiker de juiste rechten heeft
       this.permissieService.heeftToegang(currentUser, 'Documenten.GetObjects');
+      queryParams.LID_ID = await this.ledenService.IdsVanGuids(queryParams.LID_GUID);
+      await this.documentenService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
       // haal de objects op uit de database op basis van de query parameters
@@ -80,12 +85,12 @@ export class DocumentenController extends HeliosController
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
       @Req() request: Request,
-      @Query('ID') id: number, @Body() data: UpdateHeliosDocumentRequest): Promise<HeliosDocument>
+      @Query('GUID') guid: string, @Body() data: UpdateHeliosDocumentRequest): Promise<HeliosDocument>
    {
-      id = id ?? data.ID;
-      this.logger.verbose(`DocumentenController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`DocumentenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       // TODO: PHP vereist hier isBeheerder() || isCIMT() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Documenten.UpdateObject');
+      const id = await this.documentenService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -97,11 +102,12 @@ export class DocumentenController extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`DocumentenController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`DocumentenController.DeleteObject(${safeStringify({currentUser, guid})})`);
       // TODO: PHP vereist hier isBeheerder() || isCIMT() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Documenten.DeleteObject');
+      const id = await this.documentenService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.HeliosDocumentUncheckedUpdateInput = {
@@ -113,10 +119,11 @@ export class DocumentenController extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`DocumentenController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`DocumentenController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Documenten.RemoveObject');
+      const id = await this.documentenService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.documentenService.RemoveObject(id, currentUser.ID);
    }
@@ -124,11 +131,12 @@ export class DocumentenController extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`DocumentenController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`DocumentenController.RestoreObject(${safeStringify({currentUser, guid})})`);
       // TODO: PHP vereist hier isBeheerder() || isCIMT() (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Documenten.RestoreObject');
+      const id = await this.documentenService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.HeliosDocumentUncheckedUpdateInput = {
@@ -151,6 +159,7 @@ export class DocumentenController extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
       delete data.DOC_NAAM;
       delete data.BASE64_DOC;
       delete data.OVERSCHRIJVEN;

@@ -1,7 +1,7 @@
-import {GetObjectsDateRequest } from "../../core/DTO/IHeliosFilter";
-import {CSVTransform, OptionalNumberTransform} from "../../core/helpers/Transformers";
+import {GetObjectsDateRequest} from "../../core/DTO/IHeliosFilter";
+import {OptionalNumberTransform, CSVStringTransform} from "../../core/helpers/Transformers";
 import {ApiProperty} from "@nestjs/swagger";
-import {IsOptional} from "class-validator";
+import {IsOptional, IsUUID} from "class-validator";
 
 export class GetObjectsOperFacturenRequest extends GetObjectsDateRequest
 {
@@ -17,13 +17,12 @@ export class GetObjectsOperFacturenRequest extends GetObjectsDateRequest
    public JAAR?: number;
 
    @IsOptional()
-   @CSVTransform()
-   @ApiProperty(
-      {
-         required: false,
-         description: 'CSV lijst van LID_IDs',
-         type: String
-      })
+   @CSVStringTransform()
+   @IsUUID(undefined, {each: true})
+   @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'CSV lijst van LID_GUIDs'})
+   public LID_GUID?: string[];
+
+   // intern: het ID na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
    public LID_ID?: number[];
 
    @IsOptional()

@@ -1,7 +1,6 @@
-import {IsInt, IsOptional} from "class-validator";
+import {IsInt, IsOptional, IsUUID} from "class-validator";
 import {Type} from "class-transformer";
 import {ApiProperty} from "@nestjs/swagger";
-import {OptionalNumberTransform} from "../../core/helpers/Transformers";
 
 // DTO voor Diensten/TotaalDiensten, zie TotaalDiensten() in class.Diensten.inc.php
 export class TotaalDienstenRequest {
@@ -16,13 +15,10 @@ export class TotaalDienstenRequest {
    JAAR: number;
 
    @IsOptional()
-   @OptionalNumberTransform()
-   @IsInt()
-   @ApiProperty({
-      name: 'LID_ID',
-      required: false,
-      type: Number,
-      description: 'Beperk de telling tot een specifiek lid'
-   })
-   LID_ID?: number;
+   @IsUUID()
+   @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'Beperk de telling tot een specifiek lid'})
+   public LID_GUID?: string;
+
+   // intern: het ID na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
+   public LID_ID?: number;
 }

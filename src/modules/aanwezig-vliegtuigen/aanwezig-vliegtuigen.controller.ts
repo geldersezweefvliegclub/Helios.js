@@ -39,10 +39,11 @@ export class AanwezigVliegtuigenController  extends HeliosController
    @HeliosGetObject(OperAanwezigVliegtuigDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<OperAanwezigVliegtuigDto>
+      @Query('GUID') guid: string): Promise<OperAanwezigVliegtuigDto>
    {
-      this.logger.verbose(`AanwezigVliegtuigenController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`AanwezigVliegtuigenController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'AanwezigVliegtuigen.GetObject');
+      const id = await this.AanwezigVliegtuigenService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       const obj = await this.AanwezigVliegtuigenService.GetObject(id);
       return {
@@ -60,6 +61,7 @@ export class AanwezigVliegtuigenController  extends HeliosController
    {
       this.logger.verbose(`AanwezigVliegtuigenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'AanwezigVliegtuigen.GetObjects');
+      await this.AanwezigVliegtuigenService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.AanwezigVliegtuigenService.GetObjects(queryParams);
    }
@@ -87,11 +89,11 @@ export class AanwezigVliegtuigenController  extends HeliosController
    @HeliosUpdateObject(UpdateOperAanwezigVliegtuigDto, OperAanwezigVliegtuigDto)
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateOperAanwezigVliegtuigDto): Promise<OperAanwezigVliegtuigDto>
+      @Query('GUID') guid: string, @Body() data: UpdateOperAanwezigVliegtuigDto): Promise<OperAanwezigVliegtuigDto>
    {
-      id = id ?? data.ID;
-      this.logger.verbose(`AanwezigVliegtuigenController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`AanwezigVliegtuigenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'AanwezigVliegtuigen.UpdateObject');
+      const id = await this.AanwezigVliegtuigenService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -108,10 +110,11 @@ export class AanwezigVliegtuigenController  extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`AanwezigVliegtuigenController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`AanwezigVliegtuigenController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'AanwezigVliegtuigen.DeleteObject');
+      const id = await this.AanwezigVliegtuigenService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperAanwezigVliegtuigUncheckedUpdateInput = {
@@ -123,10 +126,11 @@ export class AanwezigVliegtuigenController  extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`AanwezigVliegtuigenController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`AanwezigVliegtuigenController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'AanwezigVliegtuigen.RemoveObject');
+      const id = await this.AanwezigVliegtuigenService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.AanwezigVliegtuigenService.RemoveObject(id, currentUser.ID);
    }
@@ -134,10 +138,11 @@ export class AanwezigVliegtuigenController  extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`AanwezigVliegtuigenController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`AanwezigVliegtuigenController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'AanwezigVliegtuigen.RestoreObject');
+      const id = await this.AanwezigVliegtuigenService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperAanwezigVliegtuigUncheckedUpdateInput = {
@@ -191,6 +196,7 @@ export class AanwezigVliegtuigenController  extends HeliosController
    {
       this.logger.verbose(`AanwezigVliegtuigenController.Afmelden(${safeStringify({currentUser, data})})`);
       this.permissieService.heeftToegang(currentUser, 'AanwezigVliegtuigen.Afmelden');
+      data.ID = await this.AanwezigVliegtuigenService.OptioneelIdVanGuid(data.GUID);
       this.heeftDataToegangAfmelden(currentUser);
       bodyHeeftData(data);
 
@@ -214,6 +220,7 @@ export class AanwezigVliegtuigenController  extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       data.DATUM = parseDateOnly(data.DATUM as Date | string) as Date;
       data.AANKOMST = parseTimeOnly(data.AANKOMST as Date | string | null);

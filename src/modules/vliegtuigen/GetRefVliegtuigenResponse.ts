@@ -14,6 +14,7 @@ export class GetRefVliegtuigenResponse extends RefVliegtuigDto {
     }) {
         super();
         this.ID = obj?.ID;
+        this.GUID = obj?.GUID;
         this.REGISTRATIE = obj?.REGISTRATIE;
         this.CALLSIGN = obj?.CALLSIGN;
         this.ZITPLAATSEN = obj?.ZITPLAATSEN;

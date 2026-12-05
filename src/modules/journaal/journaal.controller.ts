@@ -23,6 +23,8 @@ import {UpdateOperJournaalDto} from "../../generated/nestjs-dto/update-operJourn
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {bodyHeeftData} from "../../core/helpers/RequestGuards";
 
+import {LedenService} from "../leden/leden.service";
+import {VliegtuigenService} from "../vliegtuigen/vliegtuigen.service";
 @Controller('Journaal')
 @ApiTags('Journaal')
 export class JournaalController extends HeliosController
@@ -30,7 +32,9 @@ export class JournaalController extends HeliosController
    private readonly logger = new Logger(JournaalController.name);
 
    constructor(private readonly journaalService: JournaalService,
-               private readonly permissieService:PermissieService)
+               private readonly permissieService:PermissieService,
+               private readonly ledenService: LedenService,
+               private readonly vliegtuigenService: VliegtuigenService)
    {
       super()
    }
@@ -38,10 +42,11 @@ export class JournaalController extends HeliosController
    @HeliosGetObject(OperJournaalDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<OperJournaalDto>
+      @Query('GUID') guid: string): Promise<OperJournaalDto>
    {
-      this.logger.verbose(`JournaalController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`JournaalController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Journaal.GetObject');
+      const id = await this.journaalService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       return await this.journaalService.GetObject(id);
    }
@@ -53,6 +58,10 @@ export class JournaalController extends HeliosController
    {
       this.logger.verbose(`JournaalController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Journaal.GetObjects');
+      queryParams.VLIEGTUIG_ID = await this.vliegtuigenService.IdsVanGuids(queryParams.VLIEGTUIG_GUID);
+      queryParams.MELDER_ID = await this.ledenService.IdsVanGuids(queryParams.MELDER_GUID);
+      queryParams.TECHNICUS_ID = await this.ledenService.IdsVanGuids(queryParams.TECHNICUS_GUID);
+      await this.journaalService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.journaalService.GetObjects (queryParams);
    }
@@ -74,11 +83,11 @@ export class JournaalController extends HeliosController
    @HeliosUpdateObject(UpdateOperJournaalDto, OperJournaalDto)
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateOperJournaalDto): Promise<OperJournaal>
+      @Query('GUID') guid: string, @Body() data: UpdateOperJournaalDto): Promise<OperJournaal>
    {
-      id = id ?? data.ID;
-      this.logger.verbose(`JournaalController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`JournaalController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Journaal.UpdateObject');
+      const id = await this.journaalService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
 
@@ -89,10 +98,11 @@ export class JournaalController extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`JournaalController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`JournaalController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Journaal.DeleteObject');
+      const id = await this.journaalService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperJournaalUncheckedUpdateInput = {
@@ -104,10 +114,11 @@ export class JournaalController extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`JournaalController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`JournaalController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Journaal.RemoveObject');
+      const id = await this.journaalService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.journaalService.RemoveObject(id, currentUser.ID);
    }
@@ -115,10 +126,11 @@ export class JournaalController extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`JournaalController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`JournaalController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Journaal.RestoreObject');
+      const id = await this.journaalService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperJournaalUncheckedUpdateInput = {
@@ -140,6 +152,7 @@ export class JournaalController extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       return data as Prisma.OperJournaalUncheckedCreateInput | Prisma.OperJournaalUncheckedUpdateInput;
    }

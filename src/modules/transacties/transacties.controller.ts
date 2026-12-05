@@ -21,6 +21,7 @@ import {bodyHeeftData} from "../../core/helpers/RequestGuards";
 import {parseDateOnly} from "../../core/helpers/TimeDate";
 import {TransactieResponse} from "./TransactieResponse";
 
+import {LedenService} from "../leden/leden.service";
 @Controller('Transacties')
 @ApiTags('Transacties')
 export class TransactiesController  extends HeliosController
@@ -28,7 +29,8 @@ export class TransactiesController  extends HeliosController
    private readonly logger = new Logger(TransactiesController.name);
 
    constructor(private readonly TransactiesService: TransactiesService,
-               private readonly permissieService:PermissieService)
+               private readonly permissieService:PermissieService,
+               private readonly ledenService: LedenService)
    {
       super()
    }
@@ -36,10 +38,11 @@ export class TransactiesController  extends HeliosController
    @HeliosGetObject(TransactieResponse)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<TransactieResponse>
+      @Query('GUID') guid: string): Promise<TransactieResponse>
    {
-      this.logger.verbose(`TransactiesController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TransactiesController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.GetObject');
+      const id = await this.TransactiesService.IdVanGuid(guid);
       const obj = await this.TransactiesService.GetObject(id);
       this.heeftDataToegangGetObject(currentUser, obj);
       return this.TransactiesService.MaakTransactieResponse(obj);
@@ -52,6 +55,8 @@ export class TransactiesController  extends HeliosController
    {
       this.logger.verbose(`TransactiesController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.GetObjects');
+      queryParams.LID_ID = await this.ledenService.OptioneelIdVanGuid(queryParams.LID_GUID);
+      await this.TransactiesService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
       // zonder beheerder of beheerder DDWV rechten alleen de eigen transacties, zie GetObjects() in class.Transacties.inc.php
@@ -77,13 +82,13 @@ export class TransactiesController  extends HeliosController
    @HeliosUpdateObject(UpdateOperTransactieDto, TransactieResponse)
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number, @Body() data: UpdateOperTransactieDto): Promise<TransactieResponse>
+      @Query('GUID') guid: string, @Body() data: UpdateOperTransactieDto): Promise<TransactieResponse>
    {
-      this.logger.verbose(`TransactiesController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`TransactiesController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.UpdateObject');
+      const id = await this.TransactiesService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
       bodyHeeftData(data);
-      id = id ?? data.ID;
 
       const update = await this.normaliserenData(currentUser, data, false) as Prisma.OperTransactieUncheckedUpdateInput;
       const obj = await this.TransactiesService.UpdateObject(id, update, currentUser.ID);
@@ -93,10 +98,11 @@ export class TransactiesController  extends HeliosController
    @HeliosDeleteObject()
    async DeleteObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TransactiesController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TransactiesController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.DeleteObject');
+      const id = await this.TransactiesService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperTransactieUncheckedUpdateInput = {
@@ -108,10 +114,11 @@ export class TransactiesController  extends HeliosController
    @HeliosRemoveObject()
    async RemoveObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TransactiesController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TransactiesController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.RemoveObject');
+      const id = await this.TransactiesService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.TransactiesService.RemoveObject(id, currentUser.ID);
    }
@@ -119,10 +126,11 @@ export class TransactiesController  extends HeliosController
    @HeliosRestoreObject()
    async RestoreObject(
       @CurrentUser() currentUser: RefLid,
-      @Query('ID') id: number): Promise<void>
+      @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`TransactiesController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`TransactiesController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Transacties.RestoreObject');
+      const id = await this.TransactiesService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperTransactieUncheckedUpdateInput = {
@@ -143,6 +151,7 @@ export class TransactiesController  extends HeliosController
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       // INGEVOERD_ID is altijd de ingelogde gebruiker bij nieuwe invoer, en kan daarna niet meer aangepast worden.
       // DATUM (tijdstip van aanmaken) en REFERENTIE (response van een extern systeem) worden niet door de client

@@ -36,10 +36,11 @@ export class AgendaController extends HeliosController
 @HeliosGetObject(OperAgendaDto)
 async GetObject(
    @CurrentUser() currentUser: RefLid,
-   @Query('ID') id: number): Promise<OperAgendaDto>
+   @Query('GUID') guid: string): Promise<OperAgendaDto>
    {
-      this.logger.verbose(`AgendaController.GetObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`AgendaController.GetObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.GetObject');
+      const id = await this.agendaService.IdVanGuid(guid);
       this.heeftDataToegangGetObject(currentUser);
       const obj = await this.agendaService.GetObject(id);
       return {
@@ -56,6 +57,7 @@ async GetObject(
    {
       this.logger.verbose(`AgendaController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.GetObjects');
+      await this.agendaService.GuidsNaarIds(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       return await this.agendaService.GetObjects(queryParams);
    }
@@ -82,12 +84,12 @@ async AddObject(
 @HeliosUpdateObject(UpdateOperAgendaDto, OperAgendaDto)
 async UpdateObject(
    @CurrentUser() currentUser: RefLid,
-   @Query('ID') id: number, @Body() data: UpdateOperAgendaDto): Promise<OperAgendaDto>
+   @Query('GUID') guid: string, @Body() data: UpdateOperAgendaDto): Promise<OperAgendaDto>
    {
       bodyHeeftData(data);
-      id = id ?? data.ID;
-      this.logger.verbose(`AgendaController.UpdateObject(${safeStringify({currentUser, id, data})})`);
+      this.logger.verbose(`AgendaController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.UpdateObject');
+      const id = await this.agendaService.IdVanGuid(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
 
       const update = await this.normaliserenData(data) as Prisma.OperAgendaUncheckedUpdateInput;
@@ -102,10 +104,11 @@ async UpdateObject(
 @HeliosDeleteObject()
 async DeleteObject(
    @CurrentUser() currentUser: RefLid,
-   @Query('ID') id: number): Promise<void>
+   @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`AgendaController.DeleteObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`AgendaController.DeleteObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.DeleteObject');
+      const id = await this.agendaService.IdVanGuid(guid);
       this.heeftDataToegangDeleteObject(currentUser);
 
       const data: Prisma.OperAgendaUncheckedUpdateInput = {
@@ -117,10 +120,11 @@ async DeleteObject(
 @HeliosRemoveObject()
 async RemoveObject(
    @CurrentUser() currentUser: RefLid,
-   @Query('ID') id: number): Promise<void>
+   @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`AgendaController.RemoveObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`AgendaController.RemoveObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.RemoveObject');
+      const id = await this.agendaService.IdVanGuid(guid);
       this.heeftDataToegangRemoveObject(currentUser);
       await this.agendaService.RemoveObject(id, currentUser.ID);
    }
@@ -128,10 +132,11 @@ async RemoveObject(
 @HeliosRestoreObject()
 async RestoreObject(
    @CurrentUser() currentUser: RefLid,
-   @Query('ID') id: number): Promise<void>
+   @Query('GUID') guid: string): Promise<void>
    {
-      this.logger.verbose(`AgendaController.RestoreObject(${safeStringify({currentUser, id})})`);
+      this.logger.verbose(`AgendaController.RestoreObject(${safeStringify({currentUser, guid})})`);
       this.permissieService.heeftToegang(currentUser, 'Agenda.RestoreObject');
+      const id = await this.agendaService.IdVanGuid(guid);
       this.heeftDataToegangRestoreObject(currentUser);
 
       const data: Prisma.OperAgendaUncheckedUpdateInput = {
@@ -151,6 +156,7 @@ async RestoreObject(
       delete data.VERWIJDERD;
       delete data.LAATSTE_AANPASSING;
       delete data.ID;
+      delete data.GUID;
 
       data.DATUM = parseDateOnly(data.DATUM as Date | string) as Date;
       data.TIJD = parseTimeOnly(data.TIJD as Date | string | null);

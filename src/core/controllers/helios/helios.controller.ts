@@ -22,15 +22,16 @@ export class HeliosController {
 //--------------------------------------------------------------------------------------------------
 
 // Swagger definitie voor het ophalen van een enkel record. Dit is universeel en kan in elke controller gebruikt worden.
-// Input is een ID en het resultaat is een enkel record. Indien record niet gevonden is wordt een NOT_FOUND status teruggegeven.
+// Input is de GUID van het record en het resultaat is een enkel record. Indien record niet gevonden is wordt een NOT_FOUND status teruggegeven.
 export const HeliosGetObject = <DataDto extends Type<unknown>>(dataDto: DataDto) =>
     applyDecorators(
       Get("GetObject"),
       ApiBasicAuth(),
       UseGuards(AuthGuard(['jwt', 'basic-auth'])),
       ApiExtraModels(dataDto),
-      ApiOperation({ summary: 'Ophalen enkel record op basis van ID.' }),
-      ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.' }),
+      ApiQuery({name: 'GUID', required: true, type: String, description: 'GUID van het record'}),
+      ApiOperation({ summary: 'Ophalen enkel record op basis van de GUID.' }),
+      ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data of ongeldige GUID.' }),
       ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.' }),
       ApiResponse({ status: HttpStatus.OK, description: 'Record opgehaald.',   schema: {
             '$ref': getSchemaPath(dataDto)
@@ -97,7 +98,8 @@ export const HeliosUpdateObject = <InputDto extends Type<unknown>, OutputDto ext
       ApiBasicAuth(),
       UseGuards(AuthGuard(['jwt', 'basic-auth'])),
       ApiExtraModels(inputDto),
-      ApiOperation({ summary: 'Update van bestaand record.' }),
+      ApiQuery({name: 'GUID', required: false, type: String, description: 'GUID van het record; mag ook als GUID in de body'}),
+      ApiOperation({ summary: 'Update van bestaand record, aangewezen met de GUID.' }),
       ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.' }),
       ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.' }),
       ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Record niet gevonden.' }),
@@ -110,13 +112,13 @@ export const HeliosUpdateObject = <InputDto extends Type<unknown>, OutputDto ext
    );
 
 // Swagger definitie voor het verwijderen van een record. Dit is universeel en kan in elke controller gebruikt worden.
-// Alleen het ID is noodzakelijk om een record te markeren als verwijderd.
+// Alleen de GUID is noodzakelijk om een record te markeren als verwijderd.
 export const HeliosDeleteObject = () =>
     applyDecorators(
       Delete("DeleteObject"),
       ApiBasicAuth(),
       UseGuards(AuthGuard(['jwt', 'basic-auth'])),
-      ApiQuery({name: 'ID', required: true, type: Number}),
+      ApiQuery({name: 'GUID', required: true, type: String, description: 'GUID van het record'}),
       HttpCode(HttpStatus.NO_CONTENT),
       ApiOperation({ summary: 'Markeer record als verwijderd door VERWIJDERD op true te zetten.' }),
       ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Het record is succesvol verwijderd.' }),
@@ -127,13 +129,13 @@ export const HeliosDeleteObject = () =>
    );
 
 // Swagger definitie voor het fysiek verwijderen van een record. Dit is universeel en kan in elke controller gebruikt worden.
-// Alleen het ID is noodzakelijk om een record uit de database te verwijderen. Dit is een permanente actie en kan niet teruggedraaid worden.
+// Alleen de GUID is noodzakelijk om een record uit de database te verwijderen. Dit is een permanente actie en kan niet teruggedraaid worden.
 export const HeliosRemoveObject = () =>
     applyDecorators(
       Delete("RemoveObject"),
       ApiBasicAuth(),
       UseGuards(AuthGuard(['jwt', 'basic-auth'])),
-      ApiQuery({name: 'ID', required: true, type: Number}),
+      ApiQuery({name: 'GUID', required: true, type: String, description: 'GUID van het record'}),
       HttpCode(HttpStatus.NO_CONTENT),
       ApiOperation({ summary: 'Verwijderen record uit de database, herstel niet mogelijk.' }),
       ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Het record is succesvol verwijderd.' }),
@@ -146,13 +148,13 @@ export const HeliosRemoveObject = () =>
    );
 
 // Swagger definitie voor het herstellen van een record. Dit is universeel en kan in elke controller gebruikt worden.
-// Alleen het ID is noodzakelijk om een record te herstellen. De markering als verwijderd wordt ongedaan gemaakt.
+// Alleen de GUID is noodzakelijk om een record te herstellen. De markering als verwijderd wordt ongedaan gemaakt.
 export const HeliosRestoreObject = () =>
     applyDecorators(
       Patch("RestoreObject"),
       ApiBasicAuth(),
       UseGuards(AuthGuard(['jwt', 'basic-auth'])),
-      ApiQuery({name: 'ID', required: true, type: Number}),
+      ApiQuery({name: 'GUID', required: true, type: String, description: 'GUID van het record'}),
       ApiOperation({ summary: 'Maak de verwijdering ongedaan door VERWIJDERD op false te zetten.' }),
       ApiResponse({ status: HttpStatus.OK, description: 'Het record is succesvol hersteld.' }),
       ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.' }),
