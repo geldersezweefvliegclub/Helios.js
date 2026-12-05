@@ -36,7 +36,7 @@
         <tr><td><code>OperJournaalDto</code></td><td>Gegenereerd; een journaalrecord zoals het in de database staat. Antwoord van GetObject, AddObject en UpdateObject.</td></tr>
         <tr><td><code>CreateOperJournaalDto</code></td><td>Gegenereerd; de invoer voor een nieuwe melding (<code>POST SaveObject</code>).</td></tr>
         <tr><td><code>UpdateOperJournaalDto</code></td><td>Gegenereerd; de invoer voor het wijzigen van een melding (<code>PUT SaveObject</code>).</td></tr>
-        <tr><td><code>GetObjectsOperJournaalRequest</code></td><td>Eigen DTO; de zoekparameters van GetObjects: vrije zoektekst (<code>SELECTIE</code>), vliegtuig, rollend materieel, melder, technicus, categorie, status, en of alleen meldingen met of zonder vliegtuig/rollend materieel getoond worden. Erft de datumfilters van <code>GetObjectsDateRequest</code>.</td></tr>
+        <tr><td><code>GetObjectsOperJournaalRequest</code></td><td>Eigen DTO; de zoekparameters van GetObjects: vrije zoektekst (<code>SELECTIE</code>), vliegtuig (<code>VLIEGTUIG_GUID</code>), rollend materieel (<code>ROLLEND_ID</code>, lijst types), melder, technicus, categorie, status, en of alleen meldingen met of zonder vliegtuig/rollend materieel getoond worden. Erft de datumfilters van <code>GetObjectsDateRequest</code>.</td></tr>
         <tr><td><code>GetObjectsOperJournaalResponse</code></td><td>Eigen DTO; een record in de lijst van GetObjects, aangevuld met leesbare namen en omschrijvingen (registratie/callsign, rollend materieel, status, categorie, melder, technicus, afgetekend).</td></tr>
         </tbody>
     </table></div>
