@@ -1,7 +1,7 @@
 import {GetObjectsRequest} from "../../core/DTO/IHeliosFilter";
 import {CSVTransform, OptionalBooleanTransform} from "../../core/helpers/Transformers";
 import {ApiProperty} from "@nestjs/swagger";
-import {IsOptional} from "class-validator";
+import {IsOptional, IsInt} from "class-validator";
 
 export class GetObjectsRefLedenRequest extends GetObjectsRequest
 {
@@ -17,6 +17,7 @@ export class GetObjectsRefLedenRequest extends GetObjectsRequest
 
    @IsOptional()
    @CSVTransform()
+   @IsInt({each: true})
    @ApiProperty(
       {
          required: false,

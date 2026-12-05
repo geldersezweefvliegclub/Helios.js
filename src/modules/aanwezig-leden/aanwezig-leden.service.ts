@@ -79,7 +79,7 @@ export class AanwezigLedenService extends IHeliosService
                     {ID: params.ID},
                     {VERWIJDERD: params.VERWIJDERD ?? false},
                     {ID: {in: params.IDs}},
-                    {LID_ID: params.IN ? {in: params.IN} : undefined},
+                    {LID_ID: params.LID_ID ? {in: params.LID_ID} : undefined},
                     {VERTREK: params.NIET_VERTROKKEN ? null : undefined},
                     {VELD_ID: params.VLIEGVELD},
                     {

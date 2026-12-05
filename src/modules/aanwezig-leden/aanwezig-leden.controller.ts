@@ -27,6 +27,7 @@ import {AanmeldenRequest} from "./AanmeldenRequest";
 import {AfmeldenRequest} from "./AfmeldenRequest";
 import {AanwezigLedenSamenvattingResponse} from "./AanwezigLedenSamenvattingResponse";
 import {LidType} from "../../core/enums/LidType";
+import {LedenService} from "../leden/leden.service";
 
 @Controller('AanwezigLeden')
 @ApiTags('AanwezigLeden')
@@ -37,7 +38,8 @@ export class AanwezigLedenController  extends HeliosController
    constructor(private readonly AanwezigLedenService: AanwezigLedenService,
                private readonly permissieService:PermissieService,
                private readonly roosterService: RoosterService,
-               private readonly dienstenService: DienstenService)
+               private readonly dienstenService: DienstenService,
+               private readonly ledenService: LedenService)
    {
       super()
    }
@@ -67,6 +69,7 @@ export class AanwezigLedenController  extends HeliosController
    {
       this.logger.verbose(`AanwezigLedenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'AanwezigLeden.GetObjects');
+      queryParams.LID_ID = await this.ledenService.Guids2Ids(queryParams.LID_GUID);
       await this.AanwezigLedenService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
       const objs = await this.AanwezigLedenService.GetObjects(queryParams);
@@ -201,6 +204,7 @@ export class AanwezigLedenController  extends HeliosController
    @ApiOperation({summary: 'Afmelden van een aangemeld lid.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
+   @ApiResponse({status: HttpStatus.NOT_FOUND, description: 'Lid of aanmelding met deze GUID niet gevonden.'})
    @ApiResponse({status: HttpStatus.NOT_ACCEPTABLE, description: 'LID_ID ontbreekt.'})
    @ApiResponse({status: HttpStatus.CONFLICT, description: 'Lid is niet aangemeld.'})
    @ApiResponse({status: HttpStatus.OK, description: 'Afmelding verwerkt.', schema: {'$ref': getSchemaPath(OperAanwezigLidDto)}})
@@ -211,6 +215,7 @@ export class AanwezigLedenController  extends HeliosController
       this.logger.verbose(`AanwezigLedenController.Afmelden(${safeStringify({currentUser, data})})`);
       this.permissieService.heeftToegang(currentUser, 'AanwezigLeden.Afmelden');
       data.ID = await this.AanwezigLedenService.OptioneelGuid2Id(data.GUID);
+      data.LID_ID = await this.ledenService.Guid2Id(data.LID_GUID);
       await this.heeftDataToegangAfmelden(currentUser, data);
       bodyHeeftData(data);
 

@@ -1,7 +1,7 @@
 import {GetObjectsDateRequest} from "../../core/DTO/IHeliosFilter";
 import {CSVTransform, OptionalBooleanTransform, CSVStringTransform} from "../../core/helpers/Transformers";
 import {ApiProperty} from "@nestjs/swagger";
-import {IsOptional, IsUUID} from "class-validator";
+import {IsOptional, IsUUID, IsInt} from "class-validator";
 
 export class GetObjectsOperJournaalRequest extends GetObjectsDateRequest
 {
@@ -26,6 +26,7 @@ export class GetObjectsOperJournaalRequest extends GetObjectsDateRequest
 
    @IsOptional()
    @CSVTransform()
+   @IsInt({each: true})
    @ApiProperty(
       {
          required: false,
@@ -74,6 +75,7 @@ export class GetObjectsOperJournaalRequest extends GetObjectsDateRequest
 
    @IsOptional()
    @CSVTransform()
+   @IsInt({each: true})
    @ApiProperty(
       {
          required: false,
@@ -84,6 +86,7 @@ export class GetObjectsOperJournaalRequest extends GetObjectsDateRequest
 
    @IsOptional()
    @CSVTransform()
+   @IsInt({each: true})
    @ApiProperty(
       {
          required: false,

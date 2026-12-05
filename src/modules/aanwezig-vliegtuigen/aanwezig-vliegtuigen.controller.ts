@@ -1,3 +1,4 @@
+import {VliegtuigenService} from "../vliegtuigen/vliegtuigen.service";
 import {Body, Controller, HttpStatus, Logger, Post, Query, UseGuards, HttpException} from '@nestjs/common';
 import {AanwezigVliegtuigenService} from "./aanwezig-vliegtuigen.service";
 import {PermissieService} from "../authorisatie/permissie.service";
@@ -31,7 +32,8 @@ export class AanwezigVliegtuigenController  extends HeliosController
    private readonly logger = new Logger(AanwezigVliegtuigenController.name);
 
    constructor(private readonly AanwezigVliegtuigenService: AanwezigVliegtuigenService,
-               private readonly permissieService:PermissieService)
+               private readonly permissieService:PermissieService,
+               private readonly vliegtuigenService: VliegtuigenService)
    {
       super()
    }
@@ -187,6 +189,7 @@ export class AanwezigVliegtuigenController  extends HeliosController
    @ApiOperation({summary: 'Afmelden van een aangemeld vliegtuig.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
+   @ApiResponse({status: HttpStatus.NOT_FOUND, description: 'Vliegtuig of aanmelding met deze GUID niet gevonden.'})
    @ApiResponse({status: HttpStatus.NOT_ACCEPTABLE, description: 'VLIEGTUIG_ID ontbreekt.'})
    @ApiResponse({status: HttpStatus.CONFLICT, description: 'Vliegtuig is niet aangemeld.'})
    @ApiResponse({status: HttpStatus.OK, description: 'Afmelding verwerkt.', schema: {'$ref': getSchemaPath(OperAanwezigVliegtuigDto)}})
@@ -197,6 +200,7 @@ export class AanwezigVliegtuigenController  extends HeliosController
       this.logger.verbose(`AanwezigVliegtuigenController.Afmelden(${safeStringify({currentUser, data})})`);
       this.permissieService.heeftToegang(currentUser, 'AanwezigVliegtuigen.Afmelden');
       data.ID = await this.AanwezigVliegtuigenService.OptioneelGuid2Id(data.GUID);
+      data.VLIEGTUIG_ID = await this.vliegtuigenService.Guid2Id(data.VLIEGTUIG_GUID);
       this.heeftDataToegangAfmelden(currentUser);
       bodyHeeftData(data);
 

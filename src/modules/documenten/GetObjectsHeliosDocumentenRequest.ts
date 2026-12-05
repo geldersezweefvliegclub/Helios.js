@@ -1,5 +1,5 @@
 import {GetObjectsRequest} from "../../core/DTO/IHeliosFilter";
-import {IsOptional, IsUUID} from "class-validator";
+import {IsOptional, IsUUID, IsInt} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 import {CSVTransform, CSVStringTransform} from "../../core/helpers/Transformers";
 
@@ -16,6 +16,7 @@ export class GetObjectsHeliosDocumentenRequest extends GetObjectsRequest {
 
     @IsOptional()
     @CSVTransform()
+    @IsInt({each: true})
     @ApiProperty(
         {
             required: false,

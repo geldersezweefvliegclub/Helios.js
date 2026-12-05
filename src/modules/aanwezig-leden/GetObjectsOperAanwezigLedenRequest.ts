@@ -1,20 +1,19 @@
 import {GetObjectsDateRequest } from "../../core/DTO/IHeliosFilter";
-import {CSVTransform, OptionalBooleanTransform, OptionalNumberTransform} from "../../core/helpers/Transformers";
+import {CSVStringTransform, CSVTransform, OptionalBooleanTransform, OptionalNumberTransform} from "../../core/helpers/Transformers";
 import {ApiProperty} from "@nestjs/swagger";
-import {IsOptional} from "class-validator";
+import {IsOptional, IsInt, IsUUID} from "class-validator";
 
 export class GetObjectsOperAanwezigLedenRequest extends GetObjectsDateRequest
 {
    // specifieke velden voor GetObjects
    @IsOptional()
-   @CSVTransform()
-   @ApiProperty(
-      {
-         required: false,
-         description: 'CSV lijst van LID_IDs die opgehaald moeten worden',
-         type: String
-      })
-   public IN?: number[];
+   @CSVStringTransform()
+   @IsUUID(undefined, {each: true})
+   @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'Alleen de aanmeldingen van deze leden, CSV lijst van GUIDs'})
+   public LID_GUID?: string[];
+
+   // intern: de IDs na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
+   public LID_ID?: number[];
 
    @IsOptional()
    @ApiProperty(
@@ -27,6 +26,7 @@ export class GetObjectsOperAanwezigLedenRequest extends GetObjectsDateRequest
 
    @IsOptional()
    @CSVTransform()
+   @IsInt({each: true})
    @ApiProperty(
       {
          required: false,

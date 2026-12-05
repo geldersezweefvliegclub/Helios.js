@@ -193,6 +193,7 @@ export class FacturenController  extends HeliosController
    {
       this.logger.verbose(`FacturenController.AanmakenFacturen(${safeStringify({currentUser, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.AanmakenFacturen');
+      data.LID_ID = await this.ledenGuids2Ids(data.LID_GUID);
       this.heeftDataToegangAanmakenFacturen(currentUser);
       bodyHeeftData(data);
       const facturen = await this.FacturenService.AanmakenFacturen(data.JAAR, data.LID_ID, currentUser.ID);
@@ -235,6 +236,7 @@ export class FacturenController  extends HeliosController
    {
       this.logger.verbose(`FacturenController.UploadTransactieFactuur(${safeStringify({currentUser, data})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.UploadTransactieFactuur');
+      data.LID_ID = await this.ledenService.Guid2Id(data.LID_GUID);
       this.heeftDataToegangUploadTransactieFactuur(currentUser);
       bodyHeeftData(data);
       await this.FacturenService.UploadTransactieFactuur(data.LID_ID, data.DATUM);
@@ -253,6 +255,17 @@ export class FacturenController  extends HeliosController
       delete data.GUID;
 
       return data as Prisma.OperFactuurUncheckedCreateInput | Prisma.OperFactuurUncheckedUpdateInput;
+   }
+
+   // de IDs van de leden in LID_GUID. Anders dan bij een zoekfilter is een onbekende GUID hier een fout (404): er
+   // wordt voor ieder opgegeven lid een factuur gemaakt, een lid mag niet stilletjes ontbreken
+   private async ledenGuids2Ids(guids: string[]): Promise<number[]>
+   {
+      const uniek = [...new Set(guids)];
+      const ids = await this.ledenService.Guids2Ids(uniek) ?? [];
+      if (ids.length !== uniek.length)
+         throw new HttpException("Een of meer leden in LID_GUID niet gevonden", HttpStatus.NOT_FOUND);
+      return ids;
    }
 
    //------------- Specifieke endpoints staan hieronder --------------------//

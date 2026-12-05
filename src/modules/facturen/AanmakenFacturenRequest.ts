@@ -1,5 +1,5 @@
 import {ApiProperty} from "@nestjs/swagger";
-import {IsArray, IsInt} from "class-validator";
+import {IsArray, IsInt, IsUUID} from "class-validator";
 
 // zie AanmakenFacturen() in class.Facturen.inc.php
 export class AanmakenFacturenRequest
@@ -14,12 +14,15 @@ export class AanmakenFacturenRequest
    JAAR: number;
 
    @IsArray()
-   @IsInt({each: true})
+   @IsUUID(undefined, {each: true})
    @ApiProperty(
       {
          required: true,
-         description: 'Lid IDs waarvoor een factuur aangemaakt wordt',
-         type: [Number]
+         description: 'GUIDs van de leden waarvoor een factuur aangemaakt wordt',
+         type: [String]
       })
-   LID_ID: number[];
+   public LID_GUID: string[];
+
+   // intern: de IDs na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
+   public LID_ID?: number[];
 }

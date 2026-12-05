@@ -1,5 +1,5 @@
 import {GetObjectsRequest} from "../../core/DTO/IHeliosFilter";
-import {IsOptional, IsUUID} from "class-validator";
+import {IsOptional, IsUUID, IsInt} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 import {CSVTransform} from "../../core/helpers/Transformers";
 
@@ -23,6 +23,7 @@ export class GetObjectsOperProgressieRequest extends GetObjectsRequest {
 
     @IsOptional()
     @CSVTransform()
+    @IsInt({each: true})
     @ApiProperty(
         {
             name: 'IN',

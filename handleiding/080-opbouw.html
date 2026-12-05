@@ -157,6 +157,9 @@
         Dezelfde controles en beschrijvingen als bij de gegenereerde DTO's (<code>@IsOptional</code>,
         <code>@ApiProperty</code>, ...), maar met de hand geschreven. Waarden uit de URL zijn altijd tekst; hulpfuncties
         als <code>@OptionalNumberTransform()</code> en <code>@CSVTransform()</code> zetten ze om naar een getal of lijst.
+        Een lijst getallen (bijv. <code>IN=253,263</code> of <code>TYPES=601,602</code>) krijgt altijd ook
+        <code>@IsInt({each: true})</code>: een waarde die geen geheel getal is geeft dan een <code>400</code>, in plaats van
+        dat hij stilletjes uit het filter verdwijnt. Lege waarden (<code>253,,263,</code>) worden overgeslagen.
     </p>
 
     <h3>Database migraties bij updates</h3>
@@ -690,17 +693,24 @@ export class VliegtuigenService extends IHeliosService
         <table>
             <thead><tr><th>Parameter</th><th>Gebruikt bij</th></tr></thead>
             <tbody>
-            <tr><td><code>LID_GUID</code></td><td>filters op een lid (startlijst, progressie, tracks, diensten, transacties, reserveringen, facturen, documenten, audit) en eigen endpoints als <code>GetLogboek</code>, <code>ProgressieKaart</code>, <code>StartAantekeningen</code></td></tr>
-            <tr><td><code>VLIEGTUIG_GUID</code></td><td>filters op een vliegtuig (startlijst, journaal, reserveringen); <code>GetVliegtuigLogboek</code> gebruikt <code>GUID</code></td></tr>
+            <tr><td><code>LID_GUID</code></td><td>Afmelden, AanmakenFacturen (lijst), UploadTransactieFactuur; filters op een lid (startlijst, progressie, tracks, diensten, transacties, reserveringen, facturen, documenten, audit; bij aanwezig leden een CSV lijst van GUIDs) en eigen endpoints als <code>GetLogboek</code>, <code>ProgressieKaart</code>, <code>StartAantekeningen</code></td></tr>
+            <tr><td><code>VLIEGTUIG_GUID</code></td><td>AanwezigVliegtuigen/Afmelden; filters op een vliegtuig (startlijst, journaal, reserveringen); <code>GetVliegtuigLogboek</code> gebruikt <code>GUID</code></td></tr>
             <tr><td><code>VLIEGER_GUID</code></td><td><code>GetRecency</code>, <code>GetRecencyClubZonderInstructie</code></td></tr>
             <tr><td><code>INSTRUCTEUR_GUID</code>, <code>MELDER_GUID</code>, <code>TECHNICUS_GUID</code></td><td>filters op een instructeur (progressie, tracks) of melder/technicus (journaal)</td></tr>
             </tbody>
         </table>
     </div>
     <p>
-        Integer blijven: <strong>foreign keys die je als gegevens meestuurt</strong> bij aanmaken of wijzigen (bijv.
-        <code>VLIEGER_ID</code> in een start, <code>LID_ID</code> bij <code>AanwezigLeden/Aanmelden</code> en
-        <code>Facturen/AanmakenFacturen</code>) en verwijzingen naar <strong>vaste referentiewaarden</strong>
+        De regel: <strong>wat een record aanwijst</strong> (om op te zoeken, te filteren of een actie op uit te voeren)
+        <strong>is een GUID</strong>, ook in de body van een eigen endpoint, bijv. <code>LID_GUID</code> bij
+        <code>AanwezigLeden/Afmelden</code>, <code>Facturen/AanmakenFacturen</code> en
+        <code>Facturen/UploadTransactieFactuur</code>, en <code>VLIEGTUIG_GUID</code> bij
+        <code>AanwezigVliegtuigen/Afmelden</code>.
+    </p>
+    <p>
+        Integer blijven: <strong>foreign keys die je als gegevens meestuurt</strong> en die in het record worden
+        opgeslagen (bijv. <code>VLIEGER_ID</code> in een start, <code>LID_ID</code> bij <code>AanwezigLeden/Aanmelden</code>,
+        <code>VLIEGTUIG_ID</code> bij <code>AanwezigVliegtuigen/Aanmelden</code>) en verwijzingen naar <strong>vaste referentiewaarden</strong>
         (<code>VELD_ID</code>, <code>STATUS_ID</code>, <code>STARTMETHODE_ID</code>, <code>ROL_ID</code>, …).
         In het antwoord staan bij ieder record zowel <code>ID</code> als <code>GUID</code>; de GUID van een gekoppeld
         record (bijv. de vlieger van een start) zoek je op in de lijst van die module.

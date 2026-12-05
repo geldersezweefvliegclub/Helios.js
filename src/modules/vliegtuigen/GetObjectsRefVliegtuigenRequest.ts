@@ -17,6 +17,7 @@ export class GetObjectsRefVliegtuigenRequest extends GetObjectsRequest
 
    @IsOptional()
    @CSVTransform()
+   @IsInt({each: true})
    @ApiProperty(
       {
          required: false,

@@ -1,18 +1,21 @@
 import {ApiProperty} from "@nestjs/swagger";
-import {IsDate, IsInt} from "class-validator";
+import {IsDate, IsUUID} from "class-validator";
 import {OptionalDateTransform} from "../../core/helpers/Transformers";
 
 // zie uploadTransactieFactuur() in class.Facturen.inc.php
 export class UploadTransactieFactuurRequest
 {
-   @IsInt()
+   @IsUUID()
    @ApiProperty(
       {
          required: true,
-         description: 'LID_ID van de vlieger waarvan de DDWV-transacties gefactureerd worden',
-         type: Number
+         description: 'GUID van de vlieger waarvan de DDWV-transacties gefactureerd worden',
+         type: String
       })
-   LID_ID: number;
+   public LID_GUID: string;
+
+   // intern: het ID na het omzetten van LID_GUID door de controller (geen decorator: van buiten niet toegestaan)
+   public LID_ID?: number;
 
    @IsDate()
    @OptionalDateTransform()

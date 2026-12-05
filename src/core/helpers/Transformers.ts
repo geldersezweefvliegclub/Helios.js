@@ -28,20 +28,13 @@ export const OptionalNumberTransform = () => Transform((options) => options.valu
 export const OptionalDateTransform = () => Transform((options) => options.value != null ? new Date(options.value) : null);
 
 
-// zet een string van komma-gescheiden waarden om naar een array van numbers.
-// Als de string null of undefined is, wordt null teruggegeven
-// Als een waarde geen number is, wordt deze eruit gefilterd
+// zet een string van komma-gescheiden waarden om naar een array van numbers, lege waarden eruit.
+// Als de string null of undefined is, wordt null teruggegeven.
+// Een waarde die geen getal is wordt NaN en niet weggelaten: gebruik altijd samen met @IsInt({each: true}), dan geeft
+// een ongeldige waarde een 400 in plaats van dat hij stilletjes uit het filter verdwijnt
 export const CSVTransform = () => Transform((options) =>
-{
-   const o = options.value != null ? options.value.split(",") : null;
-   if (o)
-   {
-      return o.map(item => item.trim())
-         .filter(item => !isNaN(Number(item)))
-         .map(Number);
-   }
-   return o;
-});
+   options.value != null ? String(options.value).split(",").map(item => item.trim()).filter(item => item !== "").map(Number) : null
+);
 
 // zet een string van komma-gescheiden waarden om naar een array van strings (bijv. GUIDs), lege waarden eruit.
 // Als de string null of undefined is, wordt null teruggegeven
