@@ -294,19 +294,7 @@ export class AanwezigLedenController  extends HeliosController
          return {
             ...aanmelding,
             NAAM: MASK,
-            VOORNAAM: MASK,
-            TUSSENVOEGSEL: MASK,
-            ACHTERNAAM: MASK,
-            ADRES: MASK,
-            POSTCODE: MASK,
-            WOONPLAATS: MASK,
-            LIDNR: MASK,
-            MOBIEL: MASK,
             EMAIL: MASK,
-            NOODNUMMER: MASK,
-            TELEFOON: MASK,
-            INLOGNAAM: MASK,
-            AVATAR: MASK,
          };
       });
    }

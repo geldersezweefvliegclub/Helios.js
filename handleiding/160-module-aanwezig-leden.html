@@ -36,7 +36,7 @@
         <thead><tr><th>Bestand</th><th>Bedoeling</th></tr></thead>
         <tbody>
         <tr><td><code>GetObjectsOperAanwezigLedenRequest.<wbr>ts</code></td><td>Zoekparameters van <code>GetObjects</code>, o.a. leden (<code>LID_GUID</code>, CSV lijst van GUIDs), lidtypes, niet vertrokken en vliegveld.</td></tr>
-        <tr><td><code>GetObjectsOperAanwezigLedenResponse.<wbr>ts</code></td><td>Een aanmelding met gegevens van het lid, gewenste vliegtuigtypes, vliegtijd, starts, of het lid nu vliegt en de barometer.</td></tr>
+        <tr><td><code>GetObjectsOperAanwezigLedenResponse.<wbr>ts</code></td><td>Een aanmelding met alleen de gegevens van het lid die gebruikt worden: naam, e-mail, lidtype, instructeur/lierist/startleider, zelfstart abonnement, vliegstatus (<code>STATUSTYPE_ID</code>, <code>STATUS</code>, <code>STATUS_SORTEER_VOLGORDE</code>), het overland vliegtuig (<code>REG_CALL</code>), vliegtijd en starts van die dag en de barometer. Adres, telefoon, geboortedatum en andere persoonsgegevens zitten er bewust niet in (de PHP view gaf het hele lid mee).</td></tr>
         <tr><td><code>AanmeldenRequest.<wbr>ts</code></td><td>Invoer voor <code>Aanmelden</code>: lid, datum en optioneel tijdstip, vliegtuigtype, overland vliegtuig en opmerkingen.</td></tr>
         <tr><td><code>AfmeldenRequest.<wbr>ts</code></td><td>Invoer voor <code>Afmelden</code>: lid (<code>LID_GUID</code>), optioneel de aanmelding (<code>GUID</code>) en vertrektijd.</td></tr>
         <tr><td><code>AanwezigLedenSamenvattingResponse.<wbr>ts</code></td><td>Samenvatting van een vliegdag: aantallen per vliegstatus en functie, gevraagde types en overland vliegtuigen.</td></tr>
@@ -75,7 +75,7 @@
         <tr><td><code>Afmelden</code></td><td><code>POST /<wbr>AanwezigLeden/<wbr>Afmelden</code><br><code>AanwezigLeden.<wbr>Afmelden</code></td><td>Een aangemeld lid afmelden (vertrektijd zetten).</td></tr>
         <tr><td><code>Samenvatting</code></td><td><code>GET /<wbr>AanwezigLeden/<wbr>Samenvatting</code><br><code>AanwezigLeden.<wbr>Samenvatting</code></td><td>Samenvatting van de aanmeldingen van een vliegdag, standaard vandaag.</td></tr>
         <tr><td><code>normaliserenData</code></td><td>privé</td><td>Klaarzetten van de invoer voor toevoegen en wijzigen: niet instelbare velden weghalen en datum en tijden in het juiste formaat zetten.</td></tr>
-        <tr><td><code>PrivacyMask</code></td><td>privé</td><td>Schermt gegevens af: de barometer alleen voor beheerder, instructeur en CIMT; een DDWV lid ziet van niet-DDWV leden geen persoonsgegevens.</td></tr>
+        <tr><td><code>PrivacyMask</code></td><td>privé</td><td>Schermt gegevens af: de barometer alleen voor beheerder, instructeur en CIMT; een DDWV lid ziet van niet-DDWV leden geen naam en e-mail (<code>***</code>).</td></tr>
         <tr><td><code>heeftDataToegangGetObject</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
         <tr><td><code>heeftDataToegangGetObjects</code></td><td>privé</td><td>Lege placeholder; geen extra regel.</td></tr>
         <tr><td><code>heeftDataToegangAddObject</code></td><td>privé</td><td>Controle voor <code>AddObject</code>: alleen een eigen aanmelding, tenzij volledige toegang op die datum.</td></tr>
@@ -108,7 +108,7 @@
         <tr><td><code>Aanmelden</code></td><td>Maakt een nieuwe aanmelding (achteraan de lijst) of werkt de bestaande bij, bijv. een extra gewenst vliegtuigtype of opnieuw aanwezig na vertrek.</td></tr>
         <tr><td><code>Afmelden</code></td><td>Zet de vertrektijd van een bestaande aanmelding; zonder aanmelding 409.</td></tr>
         <tr><td><code>Samenvatting</code></td><td>Telt de aanmeldingen van een dag per vliegstatus en functie, de gevraagde clubtypes en de overland clubkisten.</td></tr>
-        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de records om naar het <code>GetObjects</code> antwoord, met vliegtuigtypes, barometer en vluchtgegevens uit de startlijst.</td></tr>
+        <tr><td><code>MaakGetObjectsResponseDataset</code></td><td>Zet de records om naar het <code>GetObjects</code> antwoord, met barometer, vliegtijd en starts uit de startlijst. Prisma haalt van het lid en het vliegtuig alleen de velden op die in het antwoord komen.</td></tr>
         <tr><td><code>BestaandeAanmelding</code></td><td>Zoekt de actieve aanmelding van een lid op een datum.</td></tr>
         </tbody>
     </table></div>

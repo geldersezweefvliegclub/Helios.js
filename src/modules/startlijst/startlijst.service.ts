@@ -573,27 +573,6 @@ export class StartlijstService extends IHeliosService
       return result;
    }
 
-   // Is dit lid op dit moment aan het vliegen op deze datum, als vlieger of als inzittende?
-   async LidVliegt(lidId: number, datum: Date): Promise<boolean>
-   {
-      this.logger.verbose(`StartlijstService.LidVliegt(${safeStringify({lidId, datum})})`);
-      const openeStart = await this.dbService.operStartlijst.findFirst({
-         where: {
-            DATUM: datum,
-            VERWIJDERD: false,
-            LANDINGSTIJD: null,
-            OR: [
-               {VLIEGER_ID: lidId},
-               {INZITTENDE_ID: lidId},
-            ],
-         },
-         select: {ID: true}
-      });
-      const result = openeStart !== null;
-      this.logger.verbose(`StartlijstService.LidVliegt() => ${safeStringify(result)}`);
-      return result;
-   }
-
    // Is dit vliegtuig op dit moment aan het vliegen op deze datum?
    async VliegtuigVliegt(vliegtuigId: number, datum: Date): Promise<boolean>
    {
@@ -613,8 +592,8 @@ export class StartlijstService extends IHeliosService
    }
 
    // Totale vliegtijd (in minuten) van dit lid als vlieger (niet als inzittende) op deze datum, over al zijn
-   // starts die dag. Rechtstreekse query op oper_startlijst i.p.v. via GetObjects(), zelfde reden als
-   // LidVliegt() hierboven. Per start wordt de duur berekend via BerekenDuurMinutes() (zie DUUR in de
+   // starts die dag. Rechtstreekse query op oper_startlijst i.p.v. via GetObjects(): wordt per aanmelding
+   // aangeroepen (AanwezigLeden), een lichte query is veel goedkoper dan GetObjects() met alle relaties. Per start wordt de duur berekend via BerekenDuurMinutes() (zie DUUR in de
    // startlijst_view) - zonder LANDINGSTIJD telt een start dus mee tot "nu" als het vandaag is, of tot de
    // zonsondergang op Vliegveld Terlet als het een historische datum betreft.
    async LidVliegtijd(lidId: number, datum: Date): Promise<number>
@@ -640,7 +619,7 @@ export class StartlijstService extends IHeliosService
 
    // Aantal starts van dit lid als vlieger (niet als inzittende) op deze datum - telt ook een start zonder
    // STARTTIJD mee (nog niet vertrokken, wel al op de startlijst). Rechtstreekse COUNT-query op oper_startlijst
-   // i.p.v. via GetObjects(), zelfde reden als LidVliegt()/LidVliegtijd() hierboven.
+   // i.p.v. via GetObjects(), zelfde reden als LidVliegtijd() hierboven.
    async LidStarts(lidId: number, datum: Date): Promise<number>
    {
       this.logger.verbose(`StartlijstService.LidStarts(${safeStringify({lidId, datum})})`);
@@ -715,7 +694,7 @@ export class StartlijstService extends IHeliosService
    }
 
    // vliegcurrency-statistieken van een lid, zie GetRecency() in class.Startlijst.inc.php. Rechtstreekse
-   // query op oper_startlijst i.p.v. via GetObjects(), zelfde reden als LidVliegt()/LidVliegtijd() hierboven -
+   // query op oper_startlijst i.p.v. via GetObjects(), zelfde reden als LidVliegtijd() hierboven -
    // dit is een enkele, in zichzelf staande lookup voor 1 vlieger.
    async GetRecency(vliegerId: number, datum?: Date, inclusiefInstructie = true, alleenClubKisten = false): Promise<RecencyResponse>
    {

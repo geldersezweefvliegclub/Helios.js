@@ -10,7 +10,6 @@ import {GetObjectsOperAanwezigLedenRequest} from "./GetObjectsOperAanwezigLedenR
 import {GetObjectsOperAanwezigLedenResponse} from "./GetObjectsOperAanwezigLedenResponse";
 import {CreateOperAanwezigLidDto} from "../../generated/nestjs-dto/create-operAanwezigLid.dto";
 import {UpdateOperAanwezigLidDto} from "../../generated/nestjs-dto/update-operAanwezigLid.dto";
-import {TypesGroep} from "../../core/enums/TypesGroep";
 import {VliegStatus} from "../../core/enums/VliegStatus";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {DatumZonderTijd, MinutenNaarTijd, parseDateOnly, toDateOnly, toTimeOnly} from "../../core/helpers/TimeDate";
@@ -20,19 +19,23 @@ import {AanmeldenRequest} from "./AanmeldenRequest";
 import {AfmeldenRequest} from "./AfmeldenRequest";
 import {AanwezigLedenSamenvattingResponse} from "./AanwezigLedenSamenvattingResponse";
 import {StartlijstService} from "../startlijst/startlijst.service";
-import {TypesService} from "../types/types.service";
-import {GetObjectsRefTypesRequest} from "../types/GetObjectsRefTypesRequest";
 import {VliegtuigenService} from "../vliegtuigen/vliegtuigen.service";
 import {GetObjectsRefVliegtuigenRequest} from "../vliegtuigen/GetObjectsRefVliegtuigenRequest";
 
-// aanwezig lid record inclusief de relaties die de PHP aanwezig_leden_view samenvoegt
-type AanwezigLidMetRelaties = Prisma.OperAanwezigLidGetPayload<{
-   include: {
-      RefLid: { include: { LidType: true, VliegStatus: true } },
-      RefVliegtuig: true,
-      Veld: true,
-   }
-}>;
+// de velden van de relaties die GetObjects nodig heeft (zie GetObjectsOperAanwezigLedenResponse). De PHP
+// aanwezig_leden_view voegde het hele lid toe, Helios.js haalt alleen op wat gebruikt wordt
+const AANWEZIG_LID_RELATIES = {
+   RefLid: {
+      select: {
+         NAAM: true, EMAIL: true, LIDTYPE_ID: true, INSTRUCTEUR: true, STARTLEIDER: true, LIERIST: true,
+         ZELFSTART_ABONNEMENT: true, STATUSTYPE_ID: true,
+         VliegStatus: {select: {CODE: true, SORTEER_VOLGORDE: true}},
+      }
+   },
+   RefVliegtuig: {select: {REGISTRATIE: true, CALLSIGN: true}},
+} satisfies Prisma.OperAanwezigLidInclude;
+
+type AanwezigLidMetRelaties = Prisma.OperAanwezigLidGetPayload<{include: typeof AANWEZIG_LID_RELATIES}>;
 
 @Injectable()
 export class AanwezigLedenService extends IHeliosService
@@ -42,7 +45,6 @@ export class AanwezigLedenService extends IHeliosService
    constructor(private readonly dbService: DbService,
                private readonly eventEmitter: EventEmitter2,
                @Inject(forwardRef(() => StartlijstService)) private readonly startlijstService: StartlijstService,
-               private readonly typesService: TypesService,
                private readonly vliegtuigenService: VliegtuigenService)
    {
       super();
@@ -108,16 +110,7 @@ export class AanwezigLedenService extends IHeliosService
          orderBy: this.SortStringToSortObj<Prisma.OperAanwezigLidOrderByWithRelationInput>(params.SORT ?? "DATUM"),
          take: params.MAX,
          skip: params.START,
-         include: {
-            RefLid: {
-               include: {
-                  LidType: true,
-                  VliegStatus: true,
-               }
-            },
-            RefVliegtuig: true,
-            Veld: true,
-         }
+         include: AANWEZIG_LID_RELATIES
       });
 
       const dataset = await this.MaakGetObjectsResponseDataset(objs);
@@ -373,23 +366,15 @@ export class AanwezigLedenService extends IHeliosService
          return result;
       }
 
-      const dbVliegtuigTypes = await this.typesService.GetObjects(MaakGetObjectsRequest(GetObjectsRefTypesRequest, {
-         GROEP: TypesGroep.VliegtuigTypes,
-      }));
-      const vliegtuigTypes = dbVliegtuigTypes.dataset;
-
       // vliegcurrency per lid, gebatcht voor alle leden. Wie dit mag zien bepaalt PrivacyMask() in de controller
       const barometers = await this.startlijstService.GetStatusBarometers(objs.map(obj => ({LID_ID: obj.LID_ID, INSTRUCTEUR: obj.RefLid.INSTRUCTEUR})));
 
       const result = await Promise.all(objs.map(async obj =>
       {
-         const {RefLid: lid, RefVliegtuig: vliegtuig, Veld: veld, ...aanwezigLid} = obj;
+         const {RefLid: lid, RefVliegtuig: vliegtuig, ...aanwezigLid} = obj;
 
-         const gewensteTypes = vliegtuigTypes.filter(type => aanwezigLid.VOORKEUR_VLIEGTUIG_TYPE?.includes(String(type.ID)));
-
-         // VLIEGT / VLIEGTIJD / STARTS: rechtstreekse, lichtgewicht queries op Startlijst
-         const [vliegtNu, vliegtijdMinuten, starts] = await Promise.all([
-            this.startlijstService.LidVliegt(obj.LID_ID, obj.DATUM),
+         // VLIEGTIJD / STARTS: rechtstreekse, lichtgewicht queries op Startlijst
+         const [vliegtijdMinuten, starts] = await Promise.all([
             this.startlijstService.LidVliegtijd(obj.LID_ID, obj.DATUM),
             this.startlijstService.LidStarts(obj.LID_ID, obj.DATUM),
          ]);
@@ -401,46 +386,17 @@ export class AanwezigLedenService extends IHeliosService
             VERTREK: toTimeOnly(aanwezigLid.VERTREK) as unknown as Date,
             REG_CALL: vliegtuig ? RegCall(vliegtuig.REGISTRATIE, vliegtuig.CALLSIGN) : null,
             NAAM: lid.NAAM,
-            VOORNAAM: lid.VOORNAAM,
-            TUSSENVOEGSEL: lid.TUSSENVOEGSEL,
-            ACHTERNAAM: lid.ACHTERNAAM,
-            ADRES: lid.ADRES,
-            POSTCODE: lid.POSTCODE,
-            WOONPLAATS: lid.WOONPLAATS,
-            LIDNR: lid.LIDNR,
-            LIDTYPE_ID: lid.LIDTYPE_ID,
-            MOBIEL: lid.MOBIEL,
             EMAIL: lid.EMAIL,
-            NOODNUMMER: lid.NOODNUMMER,
-            TELEFOON: lid.TELEFOON,
+            LIDTYPE_ID: lid.LIDTYPE_ID,
             INSTRUCTEUR: lid.INSTRUCTEUR,
             STARTLEIDER: lid.STARTLEIDER,
             LIERIST: lid.LIERIST,
-            CIMT: lid.CIMT,
-            DDWV_CREW: lid.DDWV_CREW,
-            DDWV_BEHEERDER: lid.DDWV_BEHEERDER,
-            BEHEERDER: lid.BEHEERDER,
-            STARTTOREN: lid.STARTTOREN,
-            ROOSTER: lid.ROOSTER,
-            CLUBBLAD_POST: lid.CLUBBLAD_POST,
-            MEDICAL: lid.MEDICAL,
-            GEBOORTE_DATUM: lid.GEBOORTE_DATUM,
-            ZUSTERCLUB_ID: lid.ZUSTERCLUB_ID,
-            INLOGNAAM: lid.INLOGNAAM,
-            AVATAR: lid.AVATAR,
-            STARTVERBOD: lid.STARTVERBOD,
-            PRIVACY: lid.PRIVACY,
-            STATUSTYPE_ID: lid.STATUSTYPE_ID,
-            VELD: veld?.OMSCHRIJVING ?? null,
             ZELFSTART_ABONNEMENT: lid.ZELFSTART_ABONNEMENT,
-            LIDTYPE: lid.LidType?.OMSCHRIJVING,
+            STATUSTYPE_ID: lid.STATUSTYPE_ID,
             STATUS: lid.VliegStatus?.CODE ?? null,
             STATUS_SORTEER_VOLGORDE: lid.VliegStatus?.SORTEER_VOLGORDE ?? null,
-            VLIEGTUIGTYPE_CODE: gewensteTypes.length ? gewensteTypes.map(type => type.CODE).join(',') : null,
-            VLIEGTUIGTYPE_OMS: gewensteTypes.length ? gewensteTypes.map(type => type.OMSCHRIJVING).join(',') : null,
             VLIEGTIJD: vliegtijdMinuten > 0 ? MinutenNaarTijd(vliegtijdMinuten) : null,
             STARTS: starts,
-            VLIEGT: vliegtNu ? 1 : 0,
             STATUS_BAROMETER: barometers.get(obj.LID_ID),
          } as GetObjectsOperAanwezigLedenResponse;
       }));
