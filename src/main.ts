@@ -6,6 +6,8 @@ import {BadRequestException, INestApplication, ValidationPipe} from "@nestjs/com
 import {DocumentBuilder, SwaggerModule} from '@nestjs/swagger';
 import {WinstonModule} from 'nest-winston';
 import * as winston from 'winston';
+import {HeartbeatTransport} from './mqtt/heartbeat.transport';
+import {APPLICATIE} from './mqtt/heartbeat.bericht';
 import * as fs from 'fs';
 import * as cookieParser from 'cookie-parser';
 import {json, NextFunction, Request, Response, urlencoded} from 'express';
@@ -44,6 +46,7 @@ const ignoreExcludedFunctions = winston.format((info) => {
  */
 const createLogger = async () => {
    const transports: winston.transport[] = [
+      new HeartbeatTransport(),          // iedere ERROR geeft een heartbeat (zie HeartbeatService)
       new winston.transports.Console({
          level: 'info',
          format: winston.format.combine(
@@ -112,7 +115,7 @@ const createLogger = async () => {
          winston.format.json(),
       ),
       defaultMeta: {
-         Application: 'Helios API',
+         Application: APPLICATIE,
          Instance: process.env.INSTANCE || 'Local',
          Environment: process.env.NODE_ENV || 'Local',
       },
@@ -223,6 +226,8 @@ async function bootstrap()
          res.setHeader('Cache-Control', 'no-store');
       next();
    });
+   // bij SIGTERM/SIGINT netjes afsluiten: de HeartbeatService meldt dan nog "Applicatie gestopt"
+   app.enableShutdownHooks();
    await app.listen(3000);
 
    // getUrl() geeft het IPv6/IPv4 loopback adres terug (bv. http://[::1]:3000), localhost leest prettiger

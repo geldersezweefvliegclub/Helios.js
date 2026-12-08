@@ -164,6 +164,249 @@ client.on('message', (topic, bericht) =&gt; {
             (met het ID kan dat niet, zie <a href="080-opbouw.html#getobjects">8.9</a>).</li>
     </ul>
 
+    <h2 id="module">7.5 De MqttModule</h2>
+    <p>
+        Alles van MQTT staat in <code>src/mqtt</code>, opgezet zoals in helios2chat. Andere modules praten niet zelf met
+        de broker: ze publiceren via <code>MqttService.publish()</code> of luisteren met <code>@OnEvent</code> naar een
+        event dat <code>MqttService</code> verstuurt bij een ontvangen bericht.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Bestand</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>mqtt.module.ts</code></td><td><code>MqttModule</code>: levert <code>MqttService</code> en <code>MqttEventsListener</code>, en stelt <code>MqttService</code> beschikbaar aan andere modules (bijv. Facturen).</td></tr>
+        <tr><td><code>mqtt.service.ts</code></td><td>Maakt bij het opstarten één verbinding met de broker (<code>MQTT_HOST</code>, zie <a href="040-configuratie.html#helios">4.2</a>) en abonneert op de topics waar Helios.js naar luistert. Na een storing verbindt (iedere 5 seconden) en abonneert de MQTT client vanzelf opnieuw. <code>handleMessage()</code> verdeelt een ontvangen bericht per topic; de verwerking controleert het bericht en stuurt een event. <code>publish()</code> verstuurt een bericht in de envelope <code>{type, table, data, timestamp}</code>; zonder verbinding is dat een fout, het bericht wordt niet bewaard.</td></tr>
+        <tr><td><code>mqtt-events.listener.ts</code></td><td><code>MqttEventsListener</code>: publiceert iedere database wijziging op <code>gezc/helios</code> (7.3).</td></tr>
+        <tr><td><code>heartbeat.service.ts</code>, <code>heartbeat.transport.ts</code></td><td>De eigen heartbeat van Helios.js, zie 7.6.</td></tr>
+        <tr><td><code>mqtt.events.ts</code></td><td>De events: <code>MQTT_HEARTBEAT</code> (<code>mqtt.heartbeat</code>) met een <code>HeartbeatEvent</code> voor een ontvangen heartbeat, en <code>MQTT_VERBONDEN</code> (<code>mqtt.verbonden</code>) na iedere (her)verbinding met de broker.</td></tr>
+        <tr><td><code>mqtt.types.ts</code></td><td>De topics (<code>gezc/helios</code>, <code>gezc/heartbeat</code>) en de vorm van de berichten.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Luisteren naar een nieuw topic:</p>
+    <ol>
+        <li>Zet het topic in <code>mqtt.types.ts</code> en voeg het toe aan <code>topics</code> in <code>MqttService</code>.</li>
+        <li>Maak in <code>mqtt.events.ts</code> een event naam en een event class.</li>
+        <li>Voeg in <code>handleMessage()</code> een <code>case</code> toe met een eigen <code>handle…Message()</code> die het bericht controleert en het event verstuurt.</li>
+        <li>Luister in de module die het bericht verwerkt met <code>@OnEvent(&lt;event&gt;)</code>.</li>
+    </ol>
+
+    <h2 id="heartbeat">7.6 Heartbeat</h2>
+    <p>
+        Helios.js en alle koppelingen (helios-sync, helios2chat, helios2email, Flarm.js) laten met een
+        <em>heartbeat</em> weten dat ze draaien en of het goed gaat. Iedere instantie verstuurt die op een eigen topic
+        <code>gezc/heartbeat/&lt;applicatie&gt;/&lt;INSTANCE&gt;</code>, bijv.
+        <code>gezc/heartbeat/helios-sync/Productie</code>; Helios.js verzamelt ze en toont het overzicht via de module Systeemstatus
+        (<a href="340-module-systeem-status.html">34</a>). Valt een applicatie stil, dan wordt hij daar na
+        <code>HEARTBEAT_TIMEOUT</code> seconden (standaard 180, 3 minuten) vanzelf rood. <code>GetBoolStatus</code> vat alles samen in één <code>true</code>/<code>false</code>.
+    </p>
+
+    <h3>De onderdelen</h3>
+    <p>Iedere applicatie heeft dezelfde drie bestanden in zijn <code>mqtt</code> map; de code is in alle applicaties gelijk:</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Bestand</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>heartbeat.transport.ts</code></td><td><code>HeartbeatTransport</code>: een winston transport dat in <code>main.ts</code> aan de logger is toegevoegd, naast de console en Seq. Het ziet alleen berichten op niveau ERROR en geeft ze door aan de <code>HeartbeatService</code>. Een module hoeft dus niets bijzonders te doen: <code>this.logger.error(...)</code> is genoeg.</td></tr>
+        <tr><td><code>heartbeat.service.ts</code></td><td><code>HeartbeatService</code>: houdt de status bij en verstuurt de heartbeat via <code>MqttService.publishRaw()</code>.</td></tr>
+        <tr><td><code>heartbeat.bericht.ts</code></td><td><code>APPLICATIE</code> (de naam van de applicatie in de log en in de heartbeat), de naam en het topic van deze instantie, de versie, en de Last Will (zie hieronder). Een los bestand, omdat zowel <code>MqttService</code> (de Last Will hoort bij het verbinden) als <code>HeartbeatService</code> het nodig hebben.</td></tr>
+        </tbody>
+    </table></div>
+    <div class="stroom">
+        <span>module logt een fout<br><small><code>this.logger.error()</code></small></span><b>&rarr;</b>
+        <span>winston<br><small><code>HeartbeatTransport</code></small></span><b>&rarr;</b>
+        <span>buffer van 1 seconde<br><small><code>HeartbeatService</code></small></span><b>&rarr;</b>
+        <span>MQTT, retained<br><small>topic <code>gezc/heartbeat/…</code></small></span><b>&rarr;</b>
+        <span>Helios.js<br><small>Systeemstatus</small></span>
+    </div>
+    <p>
+        De logger bestaat al voordat NestJS de services maakt (hij wordt in <code>main.ts</code> gemaakt). Het transport
+        kan de <code>HeartbeatService</code> daarom niet via dependency injection krijgen; de service meldt zich bij het
+        aanmaken zelf aan bij het transport (<code>HeartbeatTransport.zetOntvanger()</code>). Fouten die gelogd worden
+        voordat dat gebeurd is, bewaart het transport en geeft het daarna alsnog door. Zo telt ook een fout tijdens het
+        opstarten mee.
+    </p>
+
+    <h3>Wanneer gaat er een heartbeat?</h3>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Moment</th><th>Hoe</th><th><code>STATUS_GOED</code></th></tr></thead>
+        <tbody>
+        <tr><td>Na het opstarten</td><td><code>onApplicationBootstrap</code>, of als de MQTT verbinding er dan nog niet is, zodra hij er is (event <code>mqtt.verbonden</code>).</td><td><code>false</code> als er tijdens het opstarten een fout gelogd is.</td></tr>
+        <tr><td>Na een herverbinding</td><td><code>MqttService</code> stuurt na iedere geslaagde (her)verbinding het event <code>mqtt.verbonden</code>.</td><td>Zie iedere minuut.</td></tr>
+        <tr><td>Iedere minuut</td><td>Cron <code>@Cron('0 * * * * *')</code> op <code>minuutHeartbeat()</code>: op seconde 0 van iedere minuut, in alle applicaties tegelijk.</td><td><code>false</code> als er sinds de vorige heartbeat een fout gelogd is, anders <code>true</code>.</td></tr>
+        <tr><td>Bij een fout in de log</td><td>Een seconde na de eerste fout, voor alle fouten in die seconde samen (zie 7.7).</td><td>Altijd <code>false</code>.</td></tr>
+        <tr><td>Bij netjes afsluiten</td><td><code>beforeApplicationShutdown</code>, bij <code>SIGTERM</code>/<code>SIGINT</code> (bijv. <code>docker stop</code>), vóór de MQTT verbinding gesloten wordt.</td><td><code>false</code>, <code>LAATSTE_FOUT</code> = <code>Applicatie gestopt</code>.</td></tr>
+        <tr><td>Bij een onverwachte verbreking</td><td>De broker, namens de applicatie: de MQTT <em>Last Will</em> (zie hieronder).</td><td><code>false</code>, met de reden in <code>LAATSTE_FOUT</code>.</td></tr>
+        </tbody>
+    </table></div>
+    <p>
+        Een fout maakt dus precies één heartbeat rood: de fout heartbeat zelf. De volgende minuut heartbeat is weer
+        groen, tenzij er intussen nieuwe fouten zijn. <code>LAATSTE_FOUT</code> en <code>LAATSTE_FOUT_TIJD</code> blijven
+        wel staan, zodat je kunt zien wanneer het voor het laatst mis ging.
+    </p>
+    <p>
+        Een heartbeat gaat alleen weg als de applicatie opgestart is en er een MQTT verbinding is. De verbinding wordt
+        bij het opstarten gemaakt; valt hij weg, dan probeert de MQTT client het iedere 5 seconden opnieuw
+        (<code>reconnectPeriod</code> in <code>MqttService</code>). Zonder broker-URL staat MQTT uit en is er geen
+        heartbeat; de applicatie zet dan een waarschuwing in de log.
+    </p>
+
+    <h3>Bewaard op de broker (retained) en de Last Will</h3>
+    <p>
+        Iedere heartbeat gaat met de vlag <em>retained</em>: de broker bewaart per topic het laatste bericht en geeft het
+        direct aan iedereen die (opnieuw) abonneert. Omdat iedere instantie een eigen topic heeft, bewaart de broker zo
+        van iedere applicatie de laatste heartbeat. Na een herstart van Helios.js is de Systeemstatus daardoor meteen
+        compleet, ook met applicaties die gestopt zijn; er hoeft niet een minuut gewacht te worden.
+    </p>
+    <p>
+        Bij het verbinden geeft iedere applicatie de broker een <em>Last Will</em> mee (<code>lastWill()</code> in
+        <code>heartbeat.bericht.ts</code>): een heartbeat met <code>STATUS_GOED = false</code> op het eigen topic, ook
+        retained. Valt de verbinding weg zonder dat de applicatie netjes afsluit (crash, netwerkstoring, container
+        gestopt met <code>kill</code>), dan verstuurt de broker die heartbeat. Een gestopte applicatie is zo binnen
+        seconden rood, in plaats van na 3 minuten (<code>HEARTBEAT_TIMEOUT</code>). De broker merkt een verbreking direct
+        bij een gesloten verbinding, of na de <em>keepalive</em> (60 seconden) als het netwerk zomaar wegvalt.
+    </p>
+    <p>
+        Omdat een bewaarde heartbeat oud kan zijn, staat in iedere heartbeat de tijd van versturen (<code>TIJD</code>).
+        Helios.js rekent de leeftijd daarmee uit, niet met het moment van ontvangst. De Last Will heeft geen
+        <code>TIJD</code> (hij wordt bij het verbinden opgegeven); dan telt het moment van ontvangst.
+    </p>
+
+    <h3>Het bericht</h3>
+    <p>Een los JSON bericht, zonder de envelope <code>{type, table, data, timestamp}</code> van <code>gezc/helios</code>:</p>
+    <pre><code>{
+   "NAAM": "helios-sync/Productie",
+   "STATUS_GOED": false,
+   "TIJD": "2026-12-07T20:54:00.012Z",
+   "DETAILS": {
+      "UPTIME": 26.4,
+      "VERSIE": "1.0.0",
+      "LAATSTE_FOUT_TIJD": "2026-12-07T20:53:45.048Z",
+      "LAATSTE_FOUT": "[EboekhoudenWorker] Lid 123 niet bijgewerkt: timeout"
+   }
+}</code></pre>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Veld</th><th>Inhoud</th></tr></thead>
+        <tbody>
+        <tr><td><code>NAAM</code></td><td>De instantie: <code>&lt;applicatie&gt;/&lt;INSTANCE&gt;</code>, bijv. <code>Helios API/Productie</code>. <code>INSTANCE</code> komt uit <code>.env</code> (standaard <code>Local</code>), net als in de log. Geef iedere installatie een eigen <code>INSTANCE</code>, anders overschrijven hun heartbeats elkaar in de Systeemstatus.</td></tr>
+        <tr><td><code>STATUS_GOED</code></td><td>Zie de tabel hierboven.</td></tr>
+        <tr><td><code>TIJD</code></td><td>Tijdstip van versturen (ISO). Ontbreekt in de Last Will.</td></tr>
+        <tr><td><code>UPTIME</code></td><td>Hoe lang de applicatie draait, in uren met 1 decimaal; <code>null</code> in de Last Will.</td></tr>
+        <tr><td><code>VERSIE</code></td><td>Het versienummer uit <code>package.json</code>.</td></tr>
+        <tr><td><code>LAATSTE_FOUT_TIJD</code></td><td>Tijdstip van de laatste fout, of <code>null</code>.</td></tr>
+        <tr><td><code>LAATSTE_FOUT</code></td><td>De laatste fout uit de log (<code>[context] melding</code>, maximaal 500 tekens), <code>Heel veel fouten</code>, <code>Applicatie gestopt</code>, de reden uit de Last Will, of <code>null</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>Ontvangen in Helios.js</h3>
+    <p>
+        Helios.js abonneert op <code>gezc/heartbeat/#</code> (alle instanties, ook <code>gezc/heartbeat</code> zelf) en
+        krijgt zo ook zijn eigen heartbeat. <code>MqttService</code> controleert het bericht (geldige JSON met een
+        <code>NAAM</code>) en stuurt het event <code>mqtt.heartbeat</code>; de module Systeemstatus onthoudt per
+        <code>NAAM</code> de laatste heartbeat. Een leeg bericht is geen heartbeat: zo wist
+        <code>ResetSystemStatus</code> een bewaard bericht op de broker. Meelezen (ook de bewaarde berichten) en testen:
+    </p>
+    <pre><code>docker exec -it helios-mqtt mosquitto_sub -t 'gezc/heartbeat/#' -v
+docker exec -it helios-mqtt mosquitto_pub -t 'gezc/heartbeat/test/Local' -m '{"NAAM":"test/Local","STATUS_GOED":true}'</code></pre>
+    <p>
+        Een bewaard bericht met de hand wissen (bijv. van een applicatie die niet meer bestaat):
+        <code>mosquitto_pub -t 'gezc/heartbeat/test/Local' -r -n</code>, of <code>ResetSystemStatus</code> voor alles.
+    </p>
+
+    <h3>In Pegasus</h3>
+    <p>
+        Voor de beheerder haalt Pegasus na het inloggen, en daarna iedere minuut, <code>SysteemStatus/GetBoolStatus</code>
+        op (<code>SysteemStatusService</code> in <code>src/app/services/apiservice</code>). Is het antwoord
+        <code>false</code>, of lukt het ophalen niet, dan staat rechtsboven op iedere pagina een rood hartje met
+        kruisje. Op de pagina <em>Audit</em> staat er voor de beheerder ook een groen kloppend hartje
+        (<code>fa-heart-pulse</code>) als alles goed is, zodat de status ook dan te bekijken is. Voor andere gebruikers
+        wordt er niets opgehaald en is er geen hartje.
+    </p>
+    <p>
+        Een klik op het hartje opent de popup <em>Systeemstatus</em> (<code>PopupSysteemStatusComponent</code> in
+        <code>src/app/shared/components/popup-systeem-status</code>). Die toont de gegevens van
+        <code>GetSystemStatus</code>: per applicatie een groen of rood teken, de tijd van de laatste heartbeat, uptime,
+        versie, een eventuele melding (bijv. geen heartbeat in de laatste 3 minuten) en de laatste fout met tijdstip.
+        Onderaan staan <strong>Vernieuwen</strong> en <strong>Reset</strong>; Reset roept <code>ResetSystemStatus</code>
+        aan, haalt daarna direct <code>GetBoolStatus</code> opnieuw op en verbergt het hartje als alles weer goed is.
+    </p>
+
+    <h2 id="stortvloed">7.7 Geen stortvloed aan heartbeats</h2>
+    <p>
+        Gaat er iets structureel mis, bijvoorbeeld de database is weg, dan kan een applicatie in korte tijd honderden
+        fouten loggen. Als iedere fout een heartbeat zou geven, komt er een stortvloed aan berichten op de MQTT bus en
+        heeft iedere ontvanger het daar druk mee, precies op het moment dat het systeem al in de problemen zit. Daarom
+        zit er een aantal remmen in, allemaal in de <code>HeartbeatService</code> van de verzendende applicatie: de bus
+        ziet de stortvloed nooit.
+    </p>
+
+    <h3>1. Fouten worden een seconde verzameld</h3>
+    <p>
+        Een fout wordt niet direct verstuurd. De eerste fout zet een timer van 1 seconde
+        (<code>FOUTEN_BUFFER</code>); de fouten die in die seconde nog komen, worden alleen geteld en de laatste wordt
+        onthouden. Na de seconde gaat er <strong>één</strong> heartbeat weg voor alle fouten samen
+        (<code>foutHeartbeat()</code>). Pas de eerste fout daarna start een nieuwe timer.
+    </p>
+    <p>
+        Gevolg: per applicatie hooguit één fout heartbeat per seconde, hoeveel fouten er ook gelogd worden. Met vijf
+        applicaties zijn dat er in het ergste geval vijf per seconde op de hele bus.
+    </p>
+
+    <h3>2. Meer dan 5 fouten per seconde: "Heel veel fouten"</h3>
+    <p>
+        Zijn er in die seconde meer dan 5 fouten (<code>MAX_FOUTEN</code>), dan is de melding in
+        <code>LAATSTE_FOUT</code> niet de laatste fout maar de vaste tekst <code>Heel veel fouten</code>. Bij een storm
+        is de laatste losse foutmelding toch willekeurig; de details staan in de log (Seq). Het bericht blijft zo kort
+        en voorspelbaar.
+    </p>
+
+    <h3>3. Geen minuut heartbeat vlak na een fout heartbeat</h3>
+    <p>
+        Valt de minuut heartbeat binnen 10 seconden (<code>OVERSLAAN_NA_FOUT</code>) na een fout heartbeat, dan wordt
+        hij overgeslagen: de ontvanger heeft net de actuele status gekregen. Een volgende fout heartbeat wordt nooit
+        overgeslagen.
+    </p>
+
+    <h3>4. Geen terugkoppeling via de log</h3>
+    <p>
+        Mislukt het versturen van een heartbeat, dan logt de <code>HeartbeatService</code> dat als
+        <strong>waarschuwing</strong>, niet als fout. Een fout zou via het transport weer een heartbeat geven, die weer
+        mislukt, enzovoort. Ook de fouten die de MQTT client zelf logt als de broker weg is, lopen dood: zonder
+        verbinding wordt er niets verstuurd (zie 5).
+    </p>
+
+    <h3>5. Zonder verbinding niets in de wachtrij</h3>
+    <p>
+        Zonder MQTT verbinding wordt een heartbeat niet bewaard om later te versturen
+        (<code>publishRaw()</code> geeft dan een fout, de <code>HeartbeatService</code> verstuurt niet; de MQTT client
+        bewaart ook niets in een eigen wachtrij). Er staat dus nooit
+        een stapel oude heartbeats klaar die na het herstel van de verbinding in één keer op de bus komt. Wat bewaard
+        blijft is alleen de status: <code>STATUS_GOED</code> blijft <code>false</code> en <code>LAATSTE_FOUT</code> staat
+        er nog. Na het herstel gaat er één heartbeat weg met die status.
+    </p>
+
+    <h3>6. Overige grenzen</h3>
+    <ul>
+        <li>Een foutmelding in de heartbeat is maximaal 500 tekens; stack traces gaan niet mee, die staan in de log.</li>
+        <li>Fouten van voor de start van de <code>HeartbeatService</code> bewaart het transport, maximaal 100.</li>
+        <li>Heartbeats gaan met QoS 0. Ze zijn wel <em>retained</em>, maar de broker bewaart per topic alleen het
+            laatste bericht: per instantie één heartbeat, geen geschiedenis.</li>
+        <li>De koppelingen abonneren standaard alleen op <code>gezc/helios</code>; Flarm.js, helios-sync en helios2chat
+            negeren berichten op andere topics. Een koppeling krijgt de heartbeats van de anderen dus niet binnen.</li>
+    </ul>
+
+    <h3>Voorbeeld</h3>
+    <p>De database valt om 12:00:30 weg en helios-sync logt 200 fouten in 3 seconden:</p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Tijd</th><th>Gebeurtenis</th><th>Op de bus</th></tr></thead>
+        <tbody>
+        <tr><td>12:00:00</td><td>minuut heartbeat (cron)</td><td><code>STATUS_GOED: true</code></td></tr>
+        <tr><td>12:00:30</td><td>eerste fout, de buffer timer start</td><td>niets</td></tr>
+        <tr><td>12:00:31</td><td>70 fouten in de buffer</td><td><code>STATUS_GOED: false</code>, <code>Heel veel fouten</code></td></tr>
+        <tr><td>12:00:32</td><td>70 fouten in de buffer</td><td><code>STATUS_GOED: false</code>, <code>Heel veel fouten</code></td></tr>
+        <tr><td>12:00:33</td><td>60 fouten in de buffer, daarna geen fouten meer</td><td><code>STATUS_GOED: false</code>, <code>Heel veel fouten</code></td></tr>
+        <tr><td>12:01:00</td><td>minuut heartbeat, geen fouten sinds 12:00:33</td><td><code>STATUS_GOED: true</code>, <code>LAATSTE_FOUT</code> nog gevuld</td></tr>
+        </tbody>
+    </table></div>
+    <p>200 fouten in de log, 3 heartbeats op de bus.</p>
+
     <footer>Helios — GeZC</footer>
 </main>
 </div>

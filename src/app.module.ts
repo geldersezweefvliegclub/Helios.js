@@ -30,6 +30,8 @@ import {TracksModule} from './modules/tracks/tracks.module';
 import {ReserveringModule} from './modules/reservering/reservering.module';
 import {StartlijstModule} from './modules/startlijst/startlijst.module';
 import {ProgressieModule} from './modules/progressie/progressie.module';
+import {SysteemStatusModule} from './modules/systeem-status/systeem-status.module';
+import {MqttModule} from './mqtt/mqtt.module';
 import config from './config/configuration';
 
 
@@ -59,6 +61,7 @@ import config from './config/configuration';
       ScheduleModule.forRoot(),
       ConfigModule,
       HeliosCoreModule,
+      MqttModule,
       TypesGroepenModule,
       TypesModule,
       AuditModule,
@@ -84,6 +87,7 @@ import config from './config/configuration';
       ReserveringModule,
       StartlijstModule,
       ProgressieModule,
+      SysteemStatusModule,
    ],
    controllers: [HeliosController],
    providers: [],

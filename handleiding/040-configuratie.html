@@ -104,6 +104,7 @@
             <tr><td><code>MQTT_PORT</code></td><td>Poort, standaard 1883.</td><td>leeg</td></tr>
             <tr><td><code>MQTT_CLIENT_ID</code></td><td>Naam waarmee Helios.js zich bij de broker meldt, standaard <code>helios-js</code>.</td><td>leeg</td></tr>
             <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inloggegevens bij de broker. Leeg = zonder wachtwoord verbinden.</td><td>leeg</td></tr>
+            <tr><td><code>HEARTBEAT_TIMEOUT</code></td><td>Aantal seconden zonder heartbeat op <code>gezc/heartbeat</code> waarna een applicatie in de systeemstatus als gestopt telt (ook voor <code>GetBoolStatus</code>), standaard 180 (3 minuten) (zie <a href="340-module-systeem-status.html">34</a>).</td><td>leeg</td></tr>
             </tbody>
         </table>
     </div>
@@ -115,7 +116,7 @@
             <tbody>
             <tr><td><code>LOGGER_LEVEL</code></td><td>Hoeveel er naar Seq en het logbestand gaat: <code>error</code>, <code>warn</code>, <code>info</code> (standaard), <code>verbose</code>, <code>debug</code> of <code>silly</code>. De console toont altijd vanaf <code>info</code>.</td></tr>
             <tr><td><code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logging ook naar Seq sturen, zie 4.5. Leeg = alleen de console.</td></tr>
-            <tr><td><code>INSTANCE</code></td><td>Naam van deze installatie, bij ieder logbericht meegestuurd (standaard <code>Local</code>).</td></tr>
+            <tr><td><code>INSTANCE</code></td><td>Naam van deze installatie, bij ieder logbericht meegestuurd (standaard <code>Local</code>). Ook deel van de naam in de heartbeat (<code>Helios API/&lt;INSTANCE&gt;</code>, zie <a href="070-audit-mqtt.html#heartbeat">7.6</a>).</td></tr>
             <tr><td><code>LOGGER_FILE_DIR</code>, <code>LOGGER_FILE_LEVEL</code></td><td>Logging ook naar een bestand in deze (bestaande) map, met een eigen niveau.</td></tr>
             <tr><td><code>IGNORE_LOGGING</code></td><td>Functies die niet gelogd worden, bijv. <code>*.GetObjects</code>. Geldt alleen voor debug en verbose.</td></tr>
             <tr><td><code>LOGGING_SQL</code></td><td><code>true</code> = alle database opdrachten loggen.</td></tr>

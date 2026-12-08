@@ -4,7 +4,7 @@ import {GuidModel, IHeliosService} from "../../core/services/IHeliosService";
 import {EventEmitter2} from "@nestjs/event-emitter";
 import {DatabaseEvents} from "../../core/helpers/Events";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
-import {MqttService} from "../../core/services/mqtt.service";
+import {MqttService} from "../../mqtt/mqtt.service";
 
 import {Prisma, OperFactuur} from "@prisma/client";
 import {GetObjectsOperFacturenRequest} from "./GetObjectsOperFacturenRequest";
@@ -343,7 +343,7 @@ export class FacturenService extends IHeliosService
    }
 
    // publiceert het FactuurBericht op de MQTT bus - vertaalt een publish-fout (bijv. MQTT_HOST
-   // ontbreekt in .env, of de broker is onbereikbaar) naar een dezelfde X-Error-Message afhandeling als de rest
+   // ontbreekt in .env, of er is geen verbinding met de broker) naar een dezelfde X-Error-Message afhandeling als de rest
    // van de applicatie, in plaats van de generieke 500 die MqttService's eigen Error anders zou opleveren
    private async publiceerFactuurBericht(table: string, bericht: FactuurBericht): Promise<void>
    {

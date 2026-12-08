@@ -103,7 +103,8 @@
         <a href="080-opbouw.html#service">8.5</a>). Leden worden opgehaald via <code>LedenService</code> en de
         lidmaatschapstypes met hun contributiebedrag via <code>TypesService</code>. Wijzigingen worden als event
         verstuurd voor audit en MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>); de factuurberichten gaan via de
-        <code>MqttService</code>.
+        <code>MqttService</code> uit de <code>MqttModule</code> (<a href="070-audit-mqtt.html#module">7.5</a>). Is er geen
+        verbinding met de broker, dan geeft het uploaden een fout (500) en wordt het bericht niet bewaard.
     </p>
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>

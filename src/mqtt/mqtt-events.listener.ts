@@ -1,7 +1,8 @@
 import {Injectable, Logger} from '@nestjs/common';
 import {OnEvent} from '@nestjs/event-emitter';
 import {MqttService} from './mqtt.service';
-import {DatabaseEvents} from '../helpers/Events';
+import {DatabaseEvents} from '../core/helpers/Events';
+import {MqttEventData} from './mqtt.types';
 
 // queue waarop alle database wijzigingen gepubliceerd worden: topic gezc/helios, zoals in de PHP versie
 export const MQTT_EVENTS_QUEUE = 'helios';
@@ -36,16 +37,6 @@ const TABEL_PER_SERVICE: Record<string, string> = {
 
 // velden die nooit op de bus mogen: wachtwoord hashes en tokens. Iedere subscriber kan meelezen
 const GEHEIME_VELDEN = ['WACHTWOORD', 'REFRESH_TOKEN', 'INGEVOERD_WACHTWOORD'];
-
-// het bericht in data, gelijk aan postMqttMessage() in include/helios.php
-interface MqttEventData
-{
-   voor: unknown[] | null;
-   data: unknown;
-   resultaat: unknown[] | null;
-   record_id: number;
-   record_guid: string | null;    // de GUID van het record: daarmee vraagt een koppeling het record op (GetObject?GUID=)
-}
 
 // Publiceert iedere database wijziging op de MQTT bus, zoals de PHP versie dat in de gedeelde basisklasse deed.
 // Luistert naar dezelfde events als de audit trail. Types zoals in PHP:

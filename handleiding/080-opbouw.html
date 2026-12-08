@@ -256,8 +256,9 @@ UNIQUE INDEX `GUID`(`GUID`)</code></pre>
             <tr><td><code>src/app.module.ts</code></td><td>Voegt alle modules samen.</td></tr>
             <tr><td><code>src/config</code></td><td>Leest de instellingen uit de <code>.env</code> (zie hoofdstuk 4).</td></tr>
             <tr><td><code>src/modules</code></td><td>De modules: één map per onderwerp, bijv. <code>leden</code>, <code>vliegtuigen</code>, <code>startlijst</code>.</td></tr>
-            <tr><td><code>src/core</code></td><td>Gedeelde basis: de standaard endpoints (<code>HeliosController</code>), de basis van iedere service (<code>IHeliosService</code>), MQTT, hulpfuncties, enums (rollen, lidtypes).</td></tr>
+            <tr><td><code>src/core</code></td><td>Gedeelde basis: de standaard endpoints (<code>HeliosController</code>), de basis van iedere service (<code>IHeliosService</code>), hulpfuncties, enums (rollen, lidtypes).</td></tr>
             <tr><td><code>src/database</code></td><td><code>DbService</code>: de verbinding met de database (Prisma).</td></tr>
+            <tr><td><code>src/mqtt</code></td><td><code>MqttModule</code>: de verbinding met de MQTT broker, het publiceren van wijzigingen en het ontvangen van berichten (zie <a href="070-audit-mqtt.html#module">7.5</a>).</td></tr>
             <tr><td><code>src/generated</code></td><td>Gegenereerde code (DTO's) uit het Prisma schema. <strong>Niet met de hand wijzigen.</strong></td></tr>
             <tr><td><code>prisma/schema</code></td><td>Het datamodel: één <code>.prisma</code> bestand per tabel.</td></tr>
             <tr><td><code>prisma/schema/migrations</code></td><td>De wijzigingen aan de database, in volgorde (zie 8.1).</td></tr>

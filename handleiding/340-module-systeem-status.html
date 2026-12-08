@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Systeemstatus</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>34. Systeemstatus</h1>
+    <p>
+        De module <code>systeem-status</code> laat zien of de applicaties van Helios goed werken. Iedere applicatie
+        (Helios.js zelf, helios-sync, helios2chat, helios2email, Flarm.js) verstuurt regelmatig een
+        <em>heartbeat</em> op MQTT, topic <code>gezc/heartbeat/&lt;applicatie&gt;/&lt;INSTANCE&gt;</code>. De module luistert naar die topics en onthoudt per
+        applicatie de laatste heartbeat. Er zijn drie endpoints:
+    </p>
+    <ul>
+        <li><code>GetSystemStatus</code>: de volledige dataset, per applicatie de laatst ontvangen heartbeat.</li>
+        <li><code>GetBoolStatus</code>: één <code>true</code>/<code>false</code>: is alles goed?</li>
+        <li><code>ResetSystemStatus</code>: wist de ontvangen heartbeats, bijvoorbeeld nadat een applicatie bewust
+            gestopt is.</li>
+    </ul>
+    <p>
+    </p>
+    <p>
+        Helios.js en alle koppelingen versturen hun heartbeat na het opstarten, iedere minuut en bij een fout in de log;
+        hoe en met welke details staat in <a href="070-audit-mqtt.html#heartbeat">7.6</a>.
+    </p>
+
+    <h2 id="tabel">34.1 Gegevens en DTO's</h2>
+    <p>
+        Er is geen tabel. De laatste heartbeat per applicatie staat in het geheugen van Helios.js en is na een herstart
+        leeg, tot iedere applicatie weer een heartbeat verstuurd heeft. Daarom heeft de module ook geen GUID, geen
+        audit en geen MQTT berichten op <code>gezc/helios</code>.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>DTO</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetSystemStatusRequest</code></td><td>Query voor GetSystemStatus; alleen <code>HASH</code> (304 als de status ongewijzigd is).</td></tr>
+        <tr><td><code>GetSystemStatusResponse</code></td><td>De status van één applicatie: <code>NAAM</code>, <code>STATUS_GOED</code> (true/false) en <code>DETAILS</code> (een string met JSON).</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>De heartbeat</h3>
+    <p>Een applicatie verstuurt op <code>gezc/heartbeat/&lt;applicatie&gt;/&lt;INSTANCE&gt;</code> (retained) een JSON bericht:</p>
+    <pre><code>{
+   "NAAM": "helios-sync/Productie",
+   "STATUS_GOED": true,
+   "DETAILS": { "UPTIME": 26.4, "VERSIE": "1.0.0", "LAATSTE_FOUT_TIJD": null, "LAATSTE_FOUT": null }
+}</code></pre>
+    <ul>
+        <li><code>NAAM</code> is verplicht en is de sleutel: een nieuwe heartbeat met dezelfde naam vervangt de vorige.
+            Een bericht zonder <code>NAAM</code> of zonder geldige JSON negeert <code>MqttService</code> (met een waarschuwing in de log).</li>
+        <li><code>STATUS_GOED</code> is optioneel; zonder is de status goed. De applicatie zet hem op <code>false</code>
+            als ze zelf een probleem ziet, bijvoorbeeld als een externe dienst niet bereikbaar is.</li>
+        <li><code>DETAILS</code> is optioneel en vrij in te vullen. Het liefst een object, dan worden de velden
+            samengevoegd met die van Helios.js (zie hieronder).</li>
+        <li>Het bericht mag ook in de standaard envelope staan, zoals <code>MqttService.publish()</code> die maakt:
+            <code>{type, table, data, timestamp}</code> met de heartbeat in <code>data</code>.</li>
+        <li>MQTT topics zijn hoofdlettergevoelig: het begint met precies <code>gezc/heartbeat</code>, in kleine letters
+            zoals <code>gezc/helios</code>.</li>
+        <li>Met <code>TIJD</code> (ISO) rekent Helios.js de leeftijd van de heartbeat uit; zonder telt het moment van
+            ontvangst. Zie <a href="070-audit-mqtt.html#heartbeat">7.6</a> voor retained en de Last Will.</li>
+    </ul>
+
+    <h3>Het antwoord</h3>
+    <p>
+        <code>GetSystemStatus</code> geeft het standaard antwoord van een GetObjects (<code>dataset</code>,
+        <code>totaal</code>, <code>hash</code>, zie <a href="080-opbouw.html#getobjects">8.9</a>), gesorteerd op naam:
+    </p>
+    <pre><code>{
+   "dataset": [
+      {
+         "NAAM": "helios-sync/Productie",
+         "STATUS_GOED": true,
+         "DETAILS": "{\"LAATSTE_HEARTBEAT\":\"2026-12-06T09:23:50.036Z\",\"UPTIME\":26.4,\"VERSIE\":\"1.0.0\",\"LAATSTE_FOUT_TIJD\":null,\"LAATSTE_FOUT\":null}"
+      }
+   ],
+   "totaal": 1,
+   "hash": "1e8d501c"
+}</code></pre>
+    <ul>
+        <li><code>DETAILS</code> bevat altijd <code>LAATSTE_HEARTBEAT</code>, het tijdstip waarop Helios.js de heartbeat
+            ontving, gevolgd door de <code>DETAILS</code> uit de heartbeat.</li>
+        <li>Is de laatste heartbeat ouder dan <code>HEARTBEAT_TIMEOUT</code> seconden (standaard 180, 3 minuten, zie
+            <a href="040-configuratie.html#helios">4.2</a>), dan is <code>STATUS_GOED</code> <code>false</code> en staat
+            er een <code>MELDING</code> in <code>DETAILS</code>. Een applicatie die stil valt wordt zo vanzelf rood.</li>
+        <li>De applicaties versturen iedere minuut een heartbeat; na 3 minuten zijn er dus drie gemist en is de
+            applicatie gestopt.</li>
+    </ul>
+
+    <h3>GetBoolStatus</h3>
+    <p>
+        Geeft alleen <code>true</code> of <code>false</code> terug, handig voor een signaal (zoals het hartje in Pegasus)
+        of een externe monitor. Standaard is het <code>true</code>; het is <code>false</code> zodra voor minstens één
+        applicatie geldt:
+    </p>
+    <ul>
+        <li>de laatste heartbeat heeft <code>STATUS_GOED = false</code> (de applicatie heeft een fout gelogd), of</li>
+        <li>de laatste heartbeat is ouder dan <code>HEARTBEAT_TIMEOUT</code> (standaard 3 minuten): de applicatie is
+            gestopt.</li>
+    </ul>
+    <p>
+        Een fout maakt <code>GetBoolStatus</code> tot de volgende goede minuut heartbeat <code>false</code>
+        (zie <a href="070-audit-mqtt.html#heartbeat">7.6</a>). Een gestopte applicatie blijft <code>false</code> geven
+        tot hij weer draait of tot <code>ResetSystemStatus</code>. Zonder heartbeats (net opgestart, of na een reset)
+        is het antwoord <code>true</code>.
+    </p>
+
+    <h3>ResetSystemStatus</h3>
+    <p>
+        Wist alle ontvangen heartbeats, ook de bewaarde (retained) heartbeats op de MQTT broker; anders zouden ze na een
+        herstart van Helios.js terugkomen. Gebruik dit als een applicatie bewust gestopt is: anders blijft hij als
+        gestopt in de lijst staan (met <code>Applicatie gestopt</code> of de Last Will) en blijft
+        <code>GetBoolStatus</code> <code>false</code>. De applicaties die wel draaien melden
+        zich binnen een minuut weer (bij de volgende minuut heartbeat). Alleen de beheerder mag dit; wie het deed staat
+        in de log.
+    </p>
+
+    <h2 id="swagger">34.2 Swagger</h2>
+    <p>
+        Het endpoint staat in de Swagger pagina onder <strong>SysteemStatus</strong>.
+    </p>
+    <ul>
+        <li>Ontwikkelomgeving: <a href="http://localhost:3000/docs#/SysteemStatus"><code>http://localhost:3000/docs#/SysteemStatus</code></a></li>
+        <li>Operationeel systeem: <code>https://&lt;api domein&gt;/docs#/SysteemStatus</code></li>
+    </ul>
+    <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
+
+    <h2 id="controller">34.3 Controller</h2>
+    <p>
+        <code>src/modules/systeem-status/systeem-status.controller.ts</code>, route <code>/SysteemStatus</code>. De
+        standaard endpoints (GetObject, SaveObject, ...) zijn er niet. Er staan nog geen permissies voor deze endpoints
+        in <code>ref_permissie</code>, dus alleen de beheerder heeft toegang; geef andere rollen toegang tot
+        <code>GetSystemStatus</code> of <code>GetBoolStatus</code> via de permissietabel
+        (<a href="060-autorisatie.html#permissies">6.4</a>). <code>ResetSystemStatus</code> blijft altijd alleen voor de
+        beheerder.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetSystemStatus</code></td><td><code>GET /<wbr>SysteemStatus/<wbr>GetSystemStatus</code><br><code>SysteemStatus.<wbr>GetSystemStatus</code></td><td>De status van alle applicaties waarvan een heartbeat ontvangen is.</td></tr>
+        <tr><td><code>GetBoolStatus</code></td><td><code>GET /<wbr>SysteemStatus/<wbr>GetBoolStatus</code><br><code>SysteemStatus.<wbr>GetBoolStatus</code></td><td><code>true</code> als alles goed is, <code>false</code> als een applicatie een fout meldt of gestopt is.</td></tr>
+        <tr><td><code>ResetSystemStatus</code></td><td><code>POST /<wbr>SysteemStatus/<wbr>ResetSystemStatus</code><br><code>SysteemStatus.<wbr>ResetSystemStatus</code></td><td>Wist de ontvangen heartbeats; antwoord 204.</td></tr>
+        <tr><td><code>heeftDataToegangGetSystemStatus</code></td><td>privé</td><td>Geen extra regels: de permissietabel bepaalt wie de status mag zien.</td></tr>
+        <tr><td><code>heeftDataToegangGetBoolStatus</code></td><td>privé</td><td>Geen extra regels: de permissietabel bepaalt wie de status mag zien.</td></tr>
+        <tr><td><code>heeftDataToegangResetSystemStatus</code></td><td>privé</td><td>Alleen de beheerder (401), ook als de permissietabel het endpoint aan een andere rol geeft.</td></tr>
+        </tbody>
+    </table></div>
+
+    <h2 id="service">34.4 Service</h2>
+    <p>
+        <code>src/modules/systeem-status/systeem-status.service.ts</code>. De service erft van <code>IHeliosService</code>
+        (<a href="080-opbouw.html#overerving">8.8</a>) voor <code>buildGetObjectsResponse()</code>; zonder tabel heeft
+        <code>guidModel()</code> geen betekenis en geeft een fout. De service praat zelf niet met MQTT:
+        <code>MqttService</code> abonneert op <code>gezc/heartbeat/#</code>, controleert het bericht en stuurt het event
+        <code>mqtt.heartbeat</code> (<a href="070-audit-mqtt.html#module">7.5</a>). Staat MQTT uit, dan komen er geen
+        heartbeats en blijft de dataset leeg.
+    </p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>GetSystemStatus</code></td><td>Zet de bewaarde heartbeats om naar het antwoord, gesorteerd op naam, en past de timeout toe; 304 als de <code>HASH</code> gelijk is.</td></tr>
+        <tr><td><code>GetBoolStatus</code></td><td><code>true</code> als iedere bewaarde heartbeat <code>STATUS_GOED</code> heeft en niet verlopen is; zonder heartbeats <code>true</code>.</td></tr>
+        <tr><td><code>ResetSystemStatus</code></td><td>Wist alle bewaarde heartbeats, en per topic het retained bericht op de broker (<code>MqttService.wisRetained()</code>). Lukt dat laatste niet (geen verbinding), dan een waarschuwing in de log.</td></tr>
+        <tr><td><code>VerwerkHeartbeat</code></td><td>Luistert naar het event <code>mqtt.heartbeat</code> (<code>@OnEvent</code>) en bewaart de heartbeat met zijn topic en tijd (<code>TIJD</code>, of het moment van ontvangst); een nieuwe heartbeat met dezelfde naam vervangt de vorige.</td></tr>
+        <tr><td><code>isVerlopen</code></td><td>Is de laatste heartbeat ouder dan <code>HEARTBEAT_TIMEOUT</code>?</td></tr>
+        <tr><td><code>MaakSystemStatusResponse</code></td><td>Maakt van één heartbeat een record voor de dataset, met <code>LAATSTE_HEARTBEAT</code> en zo nodig de <code>MELDING</code> in <code>DETAILS</code>.</td></tr>
+        </tbody>
+    </table></div>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

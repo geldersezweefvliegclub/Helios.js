@@ -77,6 +77,9 @@ const HOOFDSTUKKEN = [
             {id: 'audit', titel: 'Audit'},
             {id: 'mqtt', titel: 'MQTT berichten'},
             {id: 'abonneren', titel: 'Abonneren vanuit een andere applicatie'},
+            {id: 'module', titel: 'De MqttModule'},
+            {id: 'heartbeat', titel: 'Heartbeat'},
+            {id: 'stortvloed', titel: 'Geen stortvloed aan heartbeats'},
         ],
     },
     {
@@ -343,6 +346,15 @@ const HOOFDSTUKKEN = [
             {id: 'service', titel: "Service"},
             {id: 'strategies', titel: "Strategies en guards"},
             {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
+    {
+        nr: 34, titel: "Systeemstatus", pagina: '340-module-systeem-status.html', groep: 'Operationele data',
+        paragrafen: [
+            {id: 'tabel', titel: "Gegevens en DTO's"},
+            {id: 'swagger', titel: "Swagger"},
+            {id: 'controller', titel: "Controller"},
+            {id: 'service', titel: "Service"},
         ],
     },
 ];
