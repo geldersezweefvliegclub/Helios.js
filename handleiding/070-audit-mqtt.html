@@ -324,7 +324,7 @@ docker exec -it helios-mqtt mosquitto_pub -t 'gezc/heartbeat/test/Local' -m '{"N
         <code>src/app/shared/components/popup-systeem-status</code>). Die toont de gegevens van
         <code>GetSystemStatus</code>: per applicatie een groen of rood teken, de tijd van de laatste heartbeat, uptime,
         versie, een eventuele melding (bijv. geen heartbeat in de laatste 3 minuten) en de laatste fout met tijdstip.
-        Onderaan staan <strong>Vernieuwen</strong> en <strong>Reset</strong>; Reset roept <code>ResetSystemStatus</code>
+        Onderaan staan de vernieuw knop en <strong>Reset</strong>; Reset roept <code>ResetSystemStatus</code>
         aan, haalt daarna direct <code>GetBoolStatus</code> opnieuw op en verbergt het hartje als alles weer goed is.
     </p>
 
