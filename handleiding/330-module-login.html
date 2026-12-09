@@ -197,8 +197,23 @@
     <ul>
         <li>Het refresh token staat nooit in de URL, in het antwoord of in javascript: alleen in de httpOnly cookie
             <code>Refresh</code>. Het antwoord van Login/Login en Login/refresh bevat alleen het access token
-            (<code>Authentication</code>). Een koppeling zonder browser logt na het verlopen van het access token opnieuw
-            in, of gebruikt Basic authentication.</li>
+            (<code>Authentication</code>).</li>
+        <li><strong>Koppelingen blijven ingelogd.</strong> De starttoren en de koppelingen (helios-sync, helios2chat,
+            helios2email, Flarm.js) hebben geen Google account; ze loggen lokaal in en blijven op dezelfde manier
+            ingelogd:
+            <ol>
+                <li>Eén keer inloggen met inlognaam en wachtwoord (<code>GET Login/Login</code>, Basic authentication).
+                    Een koppeling bewaart de <code>Refresh</code> cookie uit het antwoord zelf, zoals een browser dat doet.</li>
+                <li>Iedere 10 minuten het access token vernieuwen met <code>POST Login/refresh</code> en de cookie
+                    (header <code>Cookie: Refresh=...</code>). Het antwoord bevat een nieuw access token en een nieuwe
+                    cookie, zodat de sessie steeds verlengd wordt.</li>
+                <li>Krijgt een verzoek toch een 401 (access token verlopen), dan eerst vernieuwen en het verzoek één keer
+                    opnieuw versturen.</li>
+                <li>Pas als vernieuwen niet lukt (refresh token verlopen of verwijderd) opnieuw inloggen met inlognaam en
+                    wachtwoord.</li>
+            </ol>
+            Zo maakt een koppeling niet bij iedere taak een nieuwe sessie (een nieuw record in de database dat 30 dagen
+            blijft staan).</li>
         <li>Na een refresh blijft het oude refresh token nog 30 seconden geldig, zodat gelijktijdige verzoeken (meerdere
             tabbladen) elkaar niet uitloggen.</li>
         <li>De blokkade na te veel mislukte pogingen (5 binnen 15 minuten) wordt in het geheugen bijgehouden, per

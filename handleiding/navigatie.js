@@ -1,7 +1,7 @@
 // Inhoudsopgave van de Helios handleiding, links op iedere pagina.
 // De enige plek waar de hoofdstukken en paragrafen staan: een nieuwe pagina is een nieuw hoofdstuk,
 // de koppen <h2 id="..."> op die pagina zijn de paragrafen. Een hoofdstuk met een blok staat in de zijbalk onder een
-// in- en uitklapbaar kopje met die naam (Modules, helios-sync, helios2chat, helios2email); een hoofdstuk met een groep (de modules) staat in
+// in- en uitklapbaar kopje met die naam (Modules, helios-sync, helios2chat, helios2email, Flarm.js); een hoofdstuk met een groep (de modules) staat in
 // het blok Modules, onder het kopje van de groep. De bestandsnamen beginnen met een volgnummer in stappen van 10
 // (hoofdstuk 9 = 090-...), zodat ze in de map in dezelfde volgorde staan.
 const HOOFDSTUKKEN = [
@@ -68,6 +68,7 @@ const HOOFDSTUKKEN = [
             {id: 'heeftdatatoegang', titel: 'heeftDataToegang'},
             {id: 'velden', titel: 'Velden en privacy'},
             {id: 'pegasus', titel: 'Pegasus'},
+            {id: 'sessie', titel: 'Ingelogd blijven'},
             {id: 'nieuw', titel: 'Een nieuw endpoint beveiligen'},
         ],
     },
@@ -502,6 +503,46 @@ const HOOFDSTUKKEN = [
             {id: 'dbo', titel: "DBO maandoverzicht"},
         ],
     },
+    {
+        nr: 50, titel: "Flarm.js", pagina: '500-flarm.html', blok: 'Flarm.js',
+        paragrafen: [
+            {id: 'wat', titel: "Wat doet Flarm.js"},
+            {id: 'werking', titel: "Hoe het werkt"},
+            {id: 'helios', titel: "Toegang tot Helios.js"},
+            {id: 'configuratie', titel: "Configuratie"},
+            {id: 'fouten', titel: "Fouten, log en heartbeat"},
+            {id: 'code', titel: "Opbouw van de code"},
+        ],
+    },
+    {
+        nr: 51, titel: "Vluchtstatus", pagina: '510-flarm-vluchtstatus.html', blok: 'Flarm.js',
+        paragrafen: [
+            {id: 'ontvangst', titel: "Ontvangst en filtering"},
+            {id: 'koppelen', titel: "Starts koppelen aan Flarm"},
+            {id: 'status', titel: "Hoe de vluchtstatus werkt"},
+            {id: 'circuit', titel: "Het circuit en landing zonder signaal"},
+            {id: 'overland', titel: "Buiten het ontvangstgebied"},
+            {id: 'geofence', titel: "De baan en het vliegveld (GeoJSON)"},
+            {id: 'aanmelden', titel: "Aanmelden als aanwezig"},
+        ],
+    },
+    {
+        nr: 52, titel: "Startlijst bijwerken", pagina: '520-flarm-startlijst.html', blok: 'Flarm.js',
+        paragrafen: [
+            {id: 'starttijd', titel: "Starttijd"},
+            {id: 'landingstijd', titel: "Landingstijd"},
+            {id: 'startmethode', titel: "Startmethode en sleepvliegtuig"},
+            {id: 'sleephoogte', titel: "Sleephoogte"},
+        ],
+    },
+    {
+        nr: 53, titel: "Live posities in Pegasus", pagina: '530-flarm-pegasus.html', blok: 'Flarm.js',
+        paragrafen: [
+            {id: 'websocket', titel: "De websocket"},
+            {id: 'wanneer', titel: "Welke vliegtuigen en wanneer"},
+            {id: 'berichten', titel: "De berichten"},
+        ],
+    },
 ];
 
 (function () {
@@ -521,7 +562,7 @@ const HOOFDSTUKKEN = [
 
     const lijst = document.createElement('ol');
 
-    // de blokken (Modules, helios-sync, helios2chat, helios2email) ieder in een eigen uitklapbaar kopje, alleen open als we op een pagina
+    // de blokken (Modules, helios-sync, helios2chat, helios2email, Flarm.js) ieder in een eigen uitklapbaar kopje, alleen open als we op een pagina
     // van dat blok zijn. Een hoofdstuk met een groep zonder blok hoort bij Modules
     const blokVan = h => h.blok ?? (h.groep ? 'Modules' : null);
     const blokken = new Map();

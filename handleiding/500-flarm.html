@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Flarm.js</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>50. Flarm.js</h1>
+    <p>
+        Flarm.js is een losse applicatie (NestJS) die de vliegtuigen op en rond het vliegveld live volgt via het Open
+        Glider Network (OGN). Uit de ontvangen Flarm posities leidt het per vliegtuig af of het opstijgt, vliegt, in het
+        circuit zit of landt, en daarmee vult het de startlijst in Helios aan: starttijd, landingstijd, sleepvliegtuig,
+        sleephoogte en een controle van de startmethode. Daarnaast stuurt het de live posities via een websocket naar
+        Pegasus. De broncode staat in de repository
+        <a href="https://github.com/geldersezweefvliegclub/Flarm.js">Flarm.js</a>. Dit hoofdstuk beschrijft de werking
+        in het algemeen; hoofdstuk 51 tot en met 53 beschrijven de vluchtstatus, het bijwerken van de startlijst en de
+        live posities in Pegasus.
+    </p>
+
+    <h2 id="wat">50.1 Wat doet Flarm.js</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Taak</th><th>Wanneer</th><th>Hoofdstuk</th></tr></thead>
+            <tbody>
+            <tr><td>Vluchtstatus per vliegtuig bepalen (opstijgen, vliegen, circuit, landen, op de grond)</td><td>Bij ieder Flarm bericht</td><td><a href="510-flarm-vluchtstatus.html#status">51.3</a></td></tr>
+            <tr><td>Starttijd in de startlijst zetten</td><td>Zodra een vliegtuig opstijgt</td><td><a href="520-flarm-startlijst.html#starttijd">52.1</a></td></tr>
+            <tr><td>Landingstijd in de startlijst zetten</td><td>Zodra een vliegtuig geland is, of als het signaal in het circuit wegvalt</td><td><a href="520-flarm-startlijst.html#landingstijd">52.2</a></td></tr>
+            <tr><td>Startmethode controleren en het sleepvliegtuig invullen</td><td>30 seconden na het opstijgen</td><td><a href="520-flarm-startlijst.html#startmethode">52.3</a></td></tr>
+            <tr><td>Sleephoogte bij de start van het zweefvliegtuig zetten</td><td>Zodra het sleepvliegtuig geland is</td><td><a href="520-flarm-startlijst.html#sleephoogte">52.4</a></td></tr>
+            <tr><td>Vliegtuig aanmelden als aanwezig</td><td>Zodra een vliegtuig binnen het vliegveld stilstaat</td><td><a href="510-flarm-vluchtstatus.html#aanmelden">51.7</a></td></tr>
+            <tr><td>Live posities naar Pegasus</td><td>Bij iedere wijziging die de moeite waard is</td><td><a href="530-flarm-pegasus.html">hoofdstuk 53</a></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Flarm.js herkent alleen vliegtuigen die in Helios een <code>FLARMCODE</code> hebben. helios-sync vult die code
+        iedere nacht aan uit de Glidernet database (<a href="390-sync-flarm.html">hoofdstuk 39</a>). Van vliegtuigen
+        zonder Flarm-code, of die niet in Helios staan, doet Flarm.js niets.
+    </p>
+
+    <h2 id="werking">50.2 Hoe het werkt</h2>
+    <p>
+        De onderdelen van Flarm.js praten niet rechtstreeks met elkaar maar via events (NestJS
+        <code>EventEmitter2</code>). Een Flarm bericht gaat zo door de applicatie:
+    </p>
+    <ol>
+        <li><strong>Ontvangen.</strong> <code>FlarmOgnService</code> houdt een TCP verbinding open met de APRS server van
+            het OGN (<code>aprs.glidernet.org</code>) en ontvangt alle Flarm posities binnen het ingestelde gebied. Ieder
+            bericht wordt geparst, gefilterd en per vliegtuig door een Kalman filter gehaald
+            (<a href="510-flarm-vluchtstatus.html#ontvangst">51.1</a>).</li>
+        <li><strong>Vluchtstatus.</strong> <code>ProcessingService</code> zoekt het vliegtuig op in Helios (op
+            Flarm-code), en de start van vandaag die nog niet geland is. Uit snelheid en hoogte bepaalt het de nieuwe
+            status (<a href="510-flarm-vluchtstatus.html#status">51.3</a>).</li>
+        <li><strong>Naar Helios.</strong> Bij een overgang (bijv. van op de grond naar opstijgen) volgt een event dat
+            <code>HeliosOutboundWorker</code> verwerkt: die werkt de start bij via de REST API van Helios.js
+            (<a href="520-flarm-startlijst.html">hoofdstuk 52</a>).</li>
+        <li><strong>Naar Pegasus.</strong> <code>PegasusService</code> bepaalt of de nieuwe status de moeite waard is om
+            te versturen; zo ja, dan gaat hij via de websocket naar Pegasus
+            (<a href="530-flarm-pegasus.html">hoofdstuk 53</a>).</li>
+    </ol>
+    <p>
+        Om de startlijst te kunnen koppelen houdt <code>HeliosInboundWorker</code> een kopie van de gegevens uit Helios
+        in het geheugen:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Gegevens</th><th>Ververst</th></tr></thead>
+            <tbody>
+            <tr><td>Starts van vandaag op het eigen vliegveld die nog niet geland zijn</td><td>Direct bij iedere wijziging (MQTT <code>oper_startlijst</code>), en iedere 5 minuten tussen 09:00 en 22:00 als vangnet</td></tr>
+            <tr><td>Vliegtuigen met een Flarm-code</td><td>Ieder uur tussen 09:00 en 21:00</td></tr>
+            <tr><td>Het vliegveld (type uit groep 9 met de code <code>VLIEGVELD_CODE</code>)</td><td>Ieder uur tussen 09:00 en 21:00</td></tr>
+            <tr><td>Aanwezige vliegtuigen van vandaag</td><td>Iedere 5 minuten tussen 09:00 en 22:00</td></tr>
+            <tr><td>De actieve baan (uit de daginfo) en de bijbehorende polygoon</td><td>Iedere 10 minuten</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Flarm.js bewaart verder niets: na een herstart begint het met een lege toestand. Een vliegtuig dat tijdens de
+        herstart in de lucht was krijgt pas weer een status als het boven de 220 meter vliegt of stilstaat op de grond
+        (<a href="510-flarm-vluchtstatus.html#status">51.3</a>); een landing in de tussentijd wordt niet herkend (zie ook <a href="510-flarm-vluchtstatus.html#overland">51.5</a>).
+    </p>
+
+    <h2 id="helios">50.3 Toegang tot Helios.js</h2>
+    <p>
+        Flarm.js gebruikt de REST API van Helios.js met een eigen lokaal account. De url, de inlognaam en het
+        wachtwoord staan in <code>.env</code>:
+    </p>
+    <pre><code>HELIOS_URL=https://&lt;helios.js api&gt;/
+HELIOS_USERNAME=flarm
+HELIOS_PASSWORD=...</code></pre>
+    <p>
+        Bij het opstarten logt Flarm.js in met <code>Login/Login</code> (Basic authentication) en gebruikt het access
+        token voor de volgende aanroepen. Daarna blijft het ingelogd zoals de starttoren: iedere 10 minuten vernieuwt het
+        het access token met de <code>Refresh</code> cookie (<code>Login/refresh</code>), bij een 401 vernieuwt het en
+        probeert het verzoek opnieuw, en alleen als vernieuwen niet lukt logt het opnieuw in
+        (<a href="330-module-login.html#bijzonderheden">33.6</a>). Het account heeft de rol <strong>Systeem koppeling</strong>
+        (<a href="060-autorisatie.html#rollen">6.3</a>) en via de
+        <a href="060-autorisatie.html#permissies">permissietabel</a> deze endpoints:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Endpoint</th><th>Voor</th></tr></thead>
+            <tbody>
+            <tr><td><code>Startlijst.GetObjects</code>, <code>Startlijst.GetObject</code></td><td>De starts van vandaag; de actuele stand van een start voordat die gewijzigd wordt</td></tr>
+            <tr><td><code>Startlijst.UpdateObject</code></td><td>Starttijd, landingstijd, sleepvliegtuig, sleephoogte en opmerking (52)</td></tr>
+            <tr><td><code>Vliegtuigen.GetObjects</code></td><td>Vliegtuigen met hun Flarm-code, of het een sleepvliegtuig is en of het kan zelfstarten</td></tr>
+            <tr><td><code>Types.GetObjects</code></td><td>Het vliegveld (groep 9)</td></tr>
+            <tr><td><code>Daginfo.GetObjects</code></td><td>De actieve baan van vandaag (51.6)</td></tr>
+            <tr><td><code>AanwezigVliegtuigen.GetObjects</code>, <code>AanwezigVliegtuigen.Aanmelden</code></td><td>Welke vliegtuigen al aanwezig zijn; een vliegtuig aanmelden (51.7)</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="configuratie">50.4 Configuratie</h2>
+    <p>
+        Alle instellingen staan in <code>.env</code>, net als bij de andere koppelingen. <code>example.env</code> bevat
+        alle instellingen met een voorbeeldwaarde. Alleen de baangeometrie staat in een apart GeoJSON bestand
+        (<a href="510-flarm-vluchtstatus.html#geofence">51.6</a>).
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>OGN_APRS_SERVER</code>, <code>OGN_APRS_PORT</code></td><td>APRS server van het OGN, standaard <code>aprs.glidernet.org</code> en <code>14580</code>.</td></tr>
+            <tr><td><code>OGN_APRS_USER</code></td><td>Naam waarmee Flarm.js inlogt bij de APRS server, bijv. <code>GEZC-EHTL</code>. Zonder waarde een willekeurige naam. Alleen lezen, dus geen wachtwoord nodig.</td></tr>
+            <tr><td><code>OGN_APRS_FILTER</code></td><td>Het gebied waarvan Flarm.js berichten ontvangt: <code>r/&lt;lat&gt;/&lt;lon&gt;/&lt;straal in km&gt;</code>, bijv. <code>r/52.06/5.94/15</code>.</td></tr>
+            <tr><td><code>OGN_SIMULATOR</code></td><td>Pad naar een opname (zie <code>OGN_LOG_DIR</code>) die afgespeeld wordt in plaats van de live verbinding. Alleen voor ontwikkelen en testen (<a href="#fouten">50.5</a>).</td></tr>
+            <tr><td><code>VLIEGVELD_CODE</code></td><td>Code van het gevolgde vliegveld; moet gelijk zijn aan de <code>CODE</code> van het vliegveld in Helios (types groep 9), bijv. <code>EHTL</code>.</td></tr>
+            <tr><td><code>VLIEGVELD_HOOGTE</code></td><td>Veldhoogte in meters. Flarm geeft de hoogte boven zeeniveau; Flarm.js rekent met de hoogte boven het veld.</td></tr>
+            <tr><td><code>VLIEGVELD_GEOJSON</code></td><td>Pad naar het GeoJSON bestand met een polygoon per baan (<a href="510-flarm-vluchtstatus.html#geofence">51.6</a>). Zonder waarde geldt iedere positie als binnen het vliegveld.</td></tr>
+            <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api.</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met de rol Systeem koppeling.</td></tr>
+            <tr><td><code>MQTT_BROKER_URL</code></td><td>Url van de MQTT broker, bijv. <code>mqtt://mosquitto:1883</code>. Leeg = MQTT uit: de starts worden dan alleen iedere 5 minuten opgehaald, en er is geen heartbeat.</td></tr>
+            <tr><td><code>MQTT_TOPIC</code></td><td>Topic met de wijzigingen van Helios.js, standaard <code>gezc/helios</code>.</td></tr>
+            <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inloggen bij de broker.</td></tr>
+            <tr><td><code>OGN_LOG_DIR</code>, <code>PARSED_LOG_DIR</code></td><td>Mappen voor de opname van de ruwe en de verwerkte Flarm berichten (<a href="#fouten">50.5</a>). Leeg = niet opnemen.</td></tr>
+            <tr><td><code>LOGGER_LEVEL</code>, <code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logniveau en de Seq server (<a href="040-configuratie.html#logging">4.5</a>).</td></tr>
+            <tr><td><code>INSTANCE</code></td><td>Naam van de installatie, bijv. <code>Productie</code>; in de log en de heartbeat.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Het GeoJSON bestand zit niet in de image; het wordt met een volume aan de container gekoppeld, op het pad dat
+        in <code>VLIEGVELD_GEOJSON</code> staat. De websocket voor Pegasus luistert op poort 3000; het adres staat in
+        Pegasus als <code>flarm_url</code> (<a href="040-configuratie.html#pegasus">4.3</a>).
+    </p>
+    <pre><code>flarm:
+  image: gezc/flarm.js:latest
+  env_file: flarm.env
+  volumes:
+    - ./EHTL.geojson:/app/EHTL.geojson:ro    # VLIEGVELD_GEOJSON=./EHTL.geojson
+  networks: [backend, proxy]</code></pre>
+    <p>De instellingen worden gelezen als de applicatie start; na een wijziging moet Flarm.js opnieuw gestart worden.</p>
+
+    <h2 id="fouten">50.5 Fouten, log en heartbeat</h2>
+    <ul>
+        <li>Mislukt een aanroep van Helios.js, dan logt Flarm.js de fout en gaat verder met het volgende bericht. Een
+            starttijd of landingstijd die daardoor niet is opgeslagen wordt niet opnieuw geprobeerd; de starttoren vult
+            hem dan zelf in.</li>
+        <li>Flarm.js verstuurt een heartbeat op <code>gezc/heartbeat/Flarm API/&lt;INSTANCE&gt;</code>, iedere minuut en
+            direct na een fout (<a href="070-audit-mqtt.html#heartbeat">7.6</a>). In Pegasus is de status te zien bij
+            Systeemstatus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>).</li>
+        <li>De log gaat naar de console en, als <code>LOGGER_SERVER_URL</code> gezet is, naar Seq. Iedere start, landing,
+            gedetecteerde startmethode en sleephoogte staat in de log (<code>------- STARTING</code>,
+            <code>------- LANDING</code>, <code>StartMethode</code>, <code>------- SLEEPHOOGTE</code>), zodat achteraf
+            na te gaan is wat Flarm.js gezien heeft.</li>
+        <li><strong>Opname.</strong> Met <code>OGN_LOG_DIR</code> schrijft Flarm.js ieder ontvangen APRS bericht weg, met
+            <code>PARSED_LOG_DIR</code> ieder verwerkt bericht met de bepaalde status. Per uur een nieuw bestand; na een
+            uur wordt het gecomprimeerd, na 14 dagen verwijderd.</li>
+        <li><strong>Simulator.</strong> Een opname uit <code>OGN_LOG_DIR</code> kan met <code>OGN_SIMULATOR</code> opnieuw
+            afgespeeld worden, in het oorspronkelijke tempo. Zo is een vliegdag na te spelen om de detectie te testen.
+            Tijdens het afspelen wordt er niets opgenomen. Let op: ook tijdens het afspelen werkt Flarm.js de starts
+            in Helios bij; gebruik daarvoor een test omgeving van Helios.js.</li>
+    </ul>
+
+    <h2 id="code">50.6 Opbouw van de code</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>
+            <tbody>
+            <tr><td><code>src/flarm-ogn</code></td><td><code>FlarmOgnService</code>: verbinding met de APRS server, parsen (<code>AprsMessage</code>), filteren en het Kalman filter (<code>KalmanFilter3D</code>); de simulator en de opname van ruwe berichten (<code>ogn-recorder.ts</code>).</td></tr>
+            <tr><td><code>src/processing</code></td><td><code>ProcessingService</code> (<code>processing.ts</code>): de vluchtstatus, landing zonder signaal, startmethode, sleepvliegtuig zoeken en aanmelden. De opname van verwerkte berichten (<code>parsed-logger.ts</code>).</td></tr>
+            <tr><td><code>src/helios</code></td><td><code>HeliosInboundWorker</code> (gegevens uit Helios in het geheugen, de polygoon), <code>HeliosOutboundWorker</code> (wijzigingen naar Helios) en in <code>apiservice</code> een service per endpoint.</td></tr>
+            <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (wijzigingen van Helios.js) en de heartbeat.</td></tr>
+            <tr><td><code>src/pegasus</code></td><td><code>PegasusService</code> (welke updates gaan naar Pegasus) en de websocket (<code>websocket.gateway.ts</code>).</td></tr>
+            <tr><td><code>src/shared</code></td><td>De namen van de events en de <code>GliderStatus</code>.</td></tr>
+            <tr><td><code>src/common</code></td><td>Configuratie (<code>configuration.ts</code>) en hulpfuncties.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>De README in de repository beschrijft alle events en hun payload.</p>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

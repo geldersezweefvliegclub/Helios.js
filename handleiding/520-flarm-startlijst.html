@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Startlijst bijwerken</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>52. Startlijst bijwerken</h1>
+    <p>
+        De starttoren voert de starts in via Pegasus (<a href="150-module-startlijst.html">hoofdstuk 15</a>). Flarm.js
+        vult ze aan zodra het een start of landing ziet (<a href="510-flarm-vluchtstatus.html#status">51.3</a>). Flarm.js
+        maakt zelf nooit een start aan: staat een vliegtuig niet op de startlijst, dan komt de start of landing alleen
+        in de log (<code>NO START</code>). Zie <a href="500-flarm.html">hoofdstuk 50</a> voor de algemene werking.
+    </p>
+    <p>
+        <strong>Welke start.</strong> Hoe Flarm.js een Flarm bericht aan een vliegtuig en een start koppelt staat in
+        <a href="510-flarm-vluchtstatus.html#koppelen">51.2</a>. Bij het opstijgen gaat een start zonder starttijd voor
+        (<a href="#starttijd">52.1</a>). Voordat Flarm.js een start wijzigt haalt het de actuele stand op uit Helios
+        (<code>Startlijst/GetObject</code>) en slaat het alleen de gewijzigde velden op (<code>PUT Startlijst/SaveObject</code>,
+        met de GUID van de start).
+    </p>
+
+    <h2 id="starttijd">52.1 Starttijd</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Het vliegtuig gaat van <code>On_Ground</code> naar <code>TakeOff</code>: sneller dan 30 km/h en hoger dan 50 meter.</td></tr>
+            <tr><td>Welke start</td><td>De eerst ingevoerde start van het vliegtuig zonder starttijd. Is de vorige vlucht niet afgesloten (de landing is gemist, dus die start heeft een starttijd maar geen landingstijd), dan krijgt toch de klaargezette start de starttijd: het vliegtuig stond op de grond, dus dit is een nieuwe vlucht. De vorige vlucht blijft open; de toren vult de landingstijd in. Is er geen start zonder starttijd, dan de huidige start (zie hierboven).</td></tr>
+            <tr><td>Wat</td><td><code>STARTTIJD</code> wordt het huidige tijdstip (uren en minuten). Vanaf dan horen de landing, startmethode en sleephoogte bij deze start.</td></tr>
+            <tr><td>Niet als</td><td>De start al een starttijd heeft (bijv. door de toren ingevuld) of al een landingstijd. Een ingevulde starttijd wordt nooit overschreven.</td></tr>
+            <tr><td>Daarna</td><td>De gewijzigde start gaat naar Pegasus (<a href="530-flarm-pegasus.html#berichten">53.3</a>).</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Het moment van 50 meter hoogte ligt een paar seconden na het loskomen; voor een tijd in minuten maakt dat niet uit.</p>
+
+    <h2 id="landingstijd">52.2 Landingstijd</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Het vliegtuig gaat van <code>Circuit</code> of <code>Landing</code> naar <code>On_Ground</code>, of de landing wordt ingeschat omdat het signaal in het circuit wegviel (<a href="510-flarm-vluchtstatus.html#circuit">51.4</a>).</td></tr>
+            <tr><td>Wat</td><td><code>LANDINGSTIJD</code> wordt het huidige tijdstip.</td></tr>
+            <tr><td>Niet als</td><td>De start al een landingstijd heeft, of nog geen starttijd. In het laatste geval is de start gemist; Flarm.js schrijft dan alleen een waarschuwing in de log en de toren vult beide tijden in.</td></tr>
+            <tr><td>Daarna</td><td>De gewijzigde start gaat naar Pegasus. Is het vliegtuig een sleepvliegtuig, dan volgt de sleephoogte (<a href="#sleephoogte">52.4</a>).</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="startmethode">52.3 Startmethode en sleepvliegtuig</h2>
+    <p>
+        De starttoren voert bij een start de startmethode in (lier, sleep of zelfstart) en bij een sleepstart het
+        sleepvliegtuig. Flarm.js controleert dat met de Flarm data, en vult het sleepvliegtuig zo nodig aan
+        (<code>bepaalStartMethode</code> in <code>processing.ts</code>).
+    </p>
+    <p>
+        <strong>Wanneer.</strong> Niet op het moment van opstijgen, maar 30 seconden later. Pas dan is er genoeg data:
+        bij een lierstart is het vliegtuig dan al zo'n 300 tot 400 meter geklommen, bij een sleepstart vliegen
+        sleepvliegtuig en zweefvliegtuig dan al even achter elkaar. Flarm.js bewaart daarvoor van ieder vliegtuig de
+        berichten van de laatste 3 minuten. De startmethode wordt alleen bepaald als het vliegtuig een start op de
+        startlijst heeft.
+    </p>
+    <p>
+        <strong>Sleepvliegtuigen worden overgeslagen.</strong> Een sleepvliegtuig dat zelf opstijgt sleept niemand
+        achter zich aan, en heeft ook geen sleepvliegtuig voor zich. De regels hieronder zouden zijn eigen start als
+        lierstart zien, met bij iedere sleep een onterechte opmerking als gevolg. Voor vliegtuigen met
+        <code>SLEEPKIST</code> in Helios bepaalt Flarm.js daarom geen startmethode.
+    </p>
+    <p>Voor de andere vliegtuigen gaat Flarm.js de mogelijkheden in deze volgorde langs; de eerste die klopt is de uitkomst:</p>
+    <ol>
+        <li><strong>Sleepstart: vliegt er een sleepvliegtuig vlak voor?</strong> Een zweefvliegtuig aan de kabel volgt het
+            sleepvliegtuig, dus beide vliegen even snel, in dezelfde richting, op kabellengte van elkaar. Flarm.js
+            vergelijkt het vliegtuig met ieder sleepvliegtuig (<code>SLEEPKIST</code> in Helios) dat het op dat moment
+            volgt. Over de berichten van de laatste 30 seconden moeten:
+            <ul>
+                <li>de gemiddelde snelheden hooguit 15 km/h verschillen;</li>
+                <li>de gemiddelde koersen hooguit 25° verschillen;</li>
+                <li>en de laatst bekende afstand tussen beide moet 40 tot 200 meter zijn, de lengte van de sleepkabel.</li>
+            </ul>
+            Er wordt met gemiddelden gerekend omdat de berichten van de twee vliegtuigen niet op hetzelfde moment
+            binnenkomen; een enkel bericht van elk zou een vertekend beeld geven. Klopt het voor een sleepvliegtuig, dan
+            is het een sleepstart, met dat vliegtuig als sleepvliegtuig. Deze controle komt als eerste omdat een gevonden
+            sleepvliegtuig het sterkste bewijs is: een sleepstart kan kort ook snel klimmen en zou anders voor een
+            lierstart aangezien kunnen worden.</li>
+        <li><strong>Lierstart: klimt het vliegtuig heel snel?</strong> Aan de lier klimt een zweefvliegtuig met meer dan
+            10 m/s, veel sneller dan aan een sleepvliegtuig of op eigen kracht (enkele m/s). Is de klimsnelheid minstens 5
+            berichten achter elkaar hoger dan 10 m/s, dan is het een lierstart. Door 5 opeenvolgende berichten te eisen
+            telt een enkele uitschieter niet mee.</li>
+        <li><strong>Zelfstart: kan het vliegtuig zelf starten?</strong> Geen sleepvliegtuig en geen snelle klim, en het
+            vliegtuig heeft in Helios <code>ZELFSTART</code>: dan is het een zelfstart.</li>
+        <li><strong>Anders lierstart.</strong> Een zweefvliegtuig zonder motor en zonder sleepvliegtuig kan alleen aan de
+            lier gestart zijn, ook als de klim niet hoog genoeg was (bijv. bij een kabelbreuk).</li>
+    </ol>
+    <p>Met de uitkomst werkt Flarm.js de start bij:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Veld</th><th>Wat Flarm.js doet</th></tr></thead>
+            <tbody>
+            <tr><td><code>SLEEPKIST_ID</code></td><td>Bij een sleepstart met een herkend sleepvliegtuig: invullen of corrigeren als het afwijkt van wat de toren heeft ingevoerd. Een ingevuld sleepvliegtuig wordt nooit leeggemaakt.</td></tr>
+            <tr><td><code>STARTMETHODE_ID</code></td><td>Wordt nooit gewijzigd; de detectie kan ook fout zijn.</td></tr>
+            <tr><td><code>OPMERKINGEN</code></td><td>Wijkt de ingevoerde startmethode af van de gedetecteerde (lier 550, sleep 501, zelfstart 506), of is er nog geen startmethode ingevoerd, dan komt vooraan de opmerking <code>Controleer startmethode, &lt;methode&gt; gedetecteerd</code>. Een bestaande opmerking blijft erachter staan.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Het juiste <code>SLEEPKIST_ID</code> is nodig voor de sleephoogte (<a href="#sleephoogte">52.4</a>). In de log staat iedere uitkomst als <code>StartMethode: &lt;registratie&gt; → &lt;methode&gt; (towPlane: &lt;vliegtuig ID&gt;)</code>.</p>
+    <p><strong>Wanneer gaat het mis.</strong></p>
+    <ul>
+        <li>Het sleepvliegtuig wordt niet ontvangen, heeft geen Flarm-code in Helios of staat er niet als
+            <code>SLEEPKIST</code>: dan wordt de sleep niet gevonden. Een zweefvliegtuig zonder motor wordt dan als
+            lierstart gezien, een zelfstarter als zelfstart, en er komt een opmerking.</li>
+        <li>Een zelfstarter die aan de lier of achter een sleepvliegtuig start, wordt herkend aan de snelle klim of
+            aan het sleepvliegtuig. Een vliegtuig dat op eigen kracht start maar in Helios geen <code>ZELFSTART</code>
+            heeft, wordt als lierstart gezien.</li>
+        <li>Vliegt het zweefvliegtuig na 30 seconden net verder dan 200 meter achter het sleepvliegtuig (bijv. door
+            vertraagde berichten), dan wordt de sleep gemist. De opmerking maakt dat zichtbaar, zodat de toren het kan
+            nakijken.</li>
+    </ul>
+
+    <h2 id="sleephoogte">52.4 Sleephoogte</h2>
+    <p>
+        Een sleepvliegtuig klimt tot het zweefvliegtuig ontkoppelt en daalt dan weer. De hoogste hoogte boven het veld
+        tijdens zijn vlucht is dus ongeveer de sleephoogte. Als het sleepvliegtuig landt zoekt Flarm.js de start van het
+        zweefvliegtuig dat het gesleept heeft:
+    </p>
+    <ul>
+        <li><code>SLEEPKIST_ID</code> van de start is het sleepvliegtuig dat nu landt;</li>
+        <li>de start heeft een starttijd en nog geen landingstijd (het zweefvliegtuig vliegt nog);</li>
+        <li>zijn dat er meer, dan de laatst gestarte.</li>
+    </ul>
+    <p>
+        Bij die start wordt <code>SLEEP_HOOGTE</code> de hoogste hoogte van het sleepvliegtuig, in meters. Is er geen
+        start gevonden (bijv. <code>SLEEPKIST_ID</code> niet ingevuld en niet herkend, of het zweefvliegtuig is al
+        geland), dan gebeurt er niets. Het sleepvliegtuig zelf krijgt als gewone start ook een starttijd en een
+        landingstijd.
+    </p>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

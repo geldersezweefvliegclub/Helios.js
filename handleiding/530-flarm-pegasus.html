@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Live posities in Pegasus</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>53. Live posities in Pegasus</h1>
+    <p>
+        In het scherm met de vluchten (de startlijst) laat Pegasus live zien welke vliegtuigen Flarm.js ziet, met hoogte,
+        snelheid en status, en bij welke starts Flarm data is. Die gegevens komen van Flarm.js, via een websocket
+        (<code>flarm-input.service.ts</code> in Pegasus). Zie <a href="500-flarm.html">hoofdstuk 50</a> voor de algemene
+        werking.
+    </p>
+
+    <h2 id="websocket">53.1 De websocket</h2>
+    <p>
+        Flarm.js heeft een socket.io server op poort 3000 (<code>websocket.gateway.ts</code>). Pegasus maakt verbinding
+        met het adres in <code>flarm_url</code> (<a href="040-configuratie.html#pegasus">4.3</a>). Er is geen inloggen:
+        iedereen die het adres kan bereiken krijgt de berichten. Bij een nieuwe verbinding stuurt Flarm.js meteen de
+        status van alle gevolgde vliegtuigen, zodat Pegasus direct een volledig beeld heeft. Daarna gaan alleen
+        wijzigingen over de verbinding, en iedere 5 minuten nog eens alles.
+    </p>
+
+    <h2 id="wanneer">53.2 Welke vliegtuigen en wanneer</h2>
+    <p>Om de verbinding rustig te houden bepaalt <code>PegasusService</code> per nieuw bericht of het verstuurd wordt:</p>
+    <ul>
+        <li>Sleepvliegtuigen en vliegtuigen die niet in Helios staan worden nooit verstuurd.</li>
+        <li>Een vliegtuig dat op de grond staat binnen de polygoon van het vliegveld
+            (<a href="510-flarm-vluchtstatus.html#geofence">51.6</a>) wordt altijd verstuurd.</li>
+        <li>Een ander vliegtuig alleen als het een start op de startlijst heeft of bij ons gestart is, en dan alleen als
+            er iets veranderd is ten opzichte van het vorige verstuurde bericht: de status of de start, de hoogte meer
+            dan 50 meter, de snelheid meer dan 10 km/h, de klimsnelheid meer dan 1 m/s, of het vorige bericht is meer
+            dan 5 minuten oud.</li>
+    </ul>
+
+    <h2 id="berichten">53.3 De berichten</h2>
+    <p>Flarm.js verstuurt twee soorten berichten:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Event</th><th>Velden</th><th>Wanneer</th></tr></thead>
+            <tbody>
+            <tr><td><code>flarm</code></td><td><code>REG_CALL</code>, <code>VLIEGTUIG_ID</code>, <code>START_ID</code>, <code>VELD_ID</code>, <code>flarmID</code>, <code>starttijd</code>, <code>landingstijd</code>, <code>altitude_agl</code> (meter boven het veld), <code>speed</code> (km/h), <code>climb</code> (m/s), <code>status</code> (<a href="510-flarm-vluchtstatus.html#status">51.3</a>), <code>ts</code> (tijdstip van ontvangst in minuten na middernacht)</td><td>Bij een nieuwe status of positie, zie 53.2.</td></tr>
+            <tr><td><code>start</code></td><td><code>START_ID</code>, <code>STARTTIJD</code>, <code>LANDINGSTIJD</code>, <code>OPMERKINGEN</code></td><td>Een seconde nadat Flarm.js een starttijd of landingstijd in Helios heeft opgeslagen (<a href="520-flarm-startlijst.html">hoofdstuk 52</a>).</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Met het <code>start</code> bericht werkt Pegasus de start- en landingstijd in de startlijst direct bij. Komt er van
+        een vliegtuig 15 minuten geen <code>flarm</code> bericht, dan haalt Pegasus het uit de lijst.
+    </p>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

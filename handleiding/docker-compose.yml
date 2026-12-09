@@ -141,6 +141,8 @@ services:
   #   networks: [backend, proxy]
   # flarm:
   #   image: gezc/flarm.js:latest
+  #   volumes:
+  #     - ./EHTL.geojson:/app/EHTL.geojson:ro   # baanpolygonen, VLIEGVELD_GEOJSON=./EHTL.geojson
   #   networks: [backend, proxy]
 
 volumes:

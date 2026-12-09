@@ -65,7 +65,7 @@
     <ul>
         <li>Helios.js geeft een <strong>access token</strong> (1 uur) en een <strong>refresh token</strong> (30 dagen, in een
             httpOnly cookie). Ieder verzoek stuurt het access token mee (<code>Authorization: Bearer …</code>); is het
-            verlopen, dan haalt Pegasus met de cookie een nieuw op via <code>Login/refresh</code>.</li>
+            verlopen, dan haalt Pegasus met de cookie een nieuw op via <code>Login/refresh</code> (zie 6.9).</li>
         <li>In het token staat <em>hoe</em> iemand ingelogd is (<code>google</code> of <code>lokaal</code>). Een clublid
             met een Google account wordt geweigerd als zijn token van een lokale login komt.</li>
         <li>Een clublid met een Google account kan niet lokaal inloggen (403 "Clubleden loggen in met Google").</li>
@@ -238,7 +238,77 @@ private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data
         weigert, dan krijgt de gebruiker pas bij het opslaan een foutmelding.
     </div>
 
-    <h2 id="nieuw">6.9 Een nieuw endpoint beveiligen</h2>
+    <h2 id="sessie">6.9 Ingelogd blijven</h2>
+    <p>
+        Pegasus houdt de gebruiker ingelogd met twee tokens van Helios.js. Iemand logt dus niet bij ieder bezoek opnieuw
+        in, en een scherm dat de hele dag openstaat (zoals in de starttoren) blijft werken.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th></th><th>Access token</th><th>Refresh token</th></tr></thead>
+            <tbody>
+            <tr><td>Waarvoor</td><td>Bij ieder verzoek meegestuurd (<code>Authorization: Bearer …</code>); hiermee weet Helios.js wie het is.</td><td>Alleen om een nieuw access token te halen (<code>POST Login/refresh</code>).</td></tr>
+            <tr><td>Geldig</td><td>1 uur (<code>JWT_ACCESS_TOKEN_EXPIRATION_MS</code>)</td><td>30 dagen (<code>JWT_REFRESH_TOKEN_EXPIRATION_MS</code>); lokaal account met beheerrol 1 dag (6.2). Iedere refresh begint opnieuw te tellen.</td></tr>
+            <tr><td>Bewaard in</td><td>De <em>sessionStorage</em> van het tabblad (<code>bearer</code>), samen met de gegevens van de gebruiker (<code>userInfo</code>). Weg zodra het tabblad of de browser sluit.</td><td>De cookie <code>Refresh</code>: httpOnly (javascript kan er niet bij) en met een vervaldatum, dus blijft bewaard als de browser sluit. In de database (tabel <code>oper_login</code>) staat alleen een hash, per login een eigen record, zodat iemand op meerdere apparaten ingelogd kan zijn.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Bij iedere refresh krijgt de browser een <strong>nieuw</strong> refresh token (en dus weer 30 dagen); het oude
+        blijft nog 30 seconden geldig, zodat twee tabbladen die tegelijk vernieuwen elkaar niet uitloggen. Gelijktijdige
+        vernieuwingen binnen één tabblad delen één verzoek (<code>APIService.vernieuwToken()</code>).
+    </p>
+
+    <h3>De browser opstarten en Pegasus openen</h3>
+    <ol class="stappen">
+        <li>Pegasus start en leest de configuratie (de url van Helios.js). Een nieuw tabblad heeft een lege
+            sessionStorage: er is nog geen access token.</li>
+        <li>Nog voor het eerste scherm (<code>provideAppInitializer</code> in <code>main.ts</code>,
+            <code>LoginService.herstelSessieBijStart()</code>) vraagt Pegasus met de <code>Refresh</code> cookie een
+            access token aan (<code>Login/refresh</code>) en haalt daarna de gegevens van de gebruiker op
+            (<code>Login/GetUserInfo</code>).</li>
+        <li><strong>Gelukt</strong> (de cookie is er en het refresh token is nog geldig): de gebruiker is ingelogd zonder
+            iets te doen en ziet direct de gevraagde pagina. De 30 dagen beginnen opnieuw.</li>
+        <li><strong>Niet gelukt</strong> (geen cookie, verlopen, uitgelogd of het lid is verwijderd): de
+            <code>ingelogdGuard</code> stuurt naar de login pagina. De gevraagde url wordt 5 minuten onthouden; na het
+            inloggen gaat Pegasus daar alsnog naartoe.</li>
+    </ol>
+    <p>
+        Het refresh token geldt per browser. In een privévenster, een andere browser of na het wissen van de cookies moet
+        opnieuw ingelogd worden. Een tweede tabblad in dezelfde browser logt via de cookie vanzelf in.
+    </p>
+
+    <h3>De browser blijft de hele dag open (starttoren)</h3>
+    <ul>
+        <li><strong>Iedere 10 minuten</strong> vernieuwt Pegasus het access token (<code>AppComponent</code>, timer na
+            het inloggen, <code>LoginService.relogin()</code> → <code>Login/refresh</code>). Het access token van 1 uur
+            verloopt daardoor nooit, en het refresh token begint steeds opnieuw met 30 dagen (of 1 dag).</li>
+        <li><strong>Als vangnet</strong>: krijgt een verzoek toch een 401 (bijv. de computer heeft in slaapstand gestaan en
+            de timer liep niet), dan vernieuwt Pegasus het token één keer en doet het verzoek opnieuw
+            (<code>APIService.verstuur()</code>). De gebruiker merkt er niets van.</li>
+        <li>Een herstart van Helios.js maakt niet uit: de refresh tokens staan in de database.</li>
+        <li>Zolang de computer aan staat en Pegasus open is, blijft de gebruiker dus onbeperkt ingelogd, ook 's nachts.
+            Staat de computer langer uit dan het refresh token geldig is (30 dagen, of 1 dag voor een lokaal account met
+            beheerrol), dan moet opnieuw ingelogd worden. Gebruik in de starttoren daarom een account met de rol
+            Starttoren en geen beheerrol.</li>
+        <li><strong>Lukt vernieuwen niet</strong> (het refresh token is ingetrokken of verlopen, het lid is verwijderd, of
+            de <code>JWT_REFRESH_TOKEN_SECRET</code> is gewijzigd), dan logt de timer de gebruiker uit en toont de login
+            pagina. Tot de volgende timer (hooguit 10 minuten) geeft een verzoek een foutmelding.</li>
+    </ul>
+
+    <h3>Uitloggen</h3>
+    <p>
+        De knop Uitloggen roept <code>Login/Logout</code> aan: Helios.js verwijdert het refresh token uit de database en
+        de cookie uit de browser, Pegasus wist de sessionStorage. Alleen dit apparaat wordt uitgelogd; op andere
+        apparaten blijft het lid ingelogd. Iemand overal uitloggen kan door zijn records in <code>oper_login</code> te
+        verwijderen; binnen een uur (de levensduur van het access token) is hij dan overal uitgelogd.
+    </p>
+    <div class="let-op">
+        <code>AppComponent</code> logt ook uit bij een 501 van Helios.js. Dat komt uit de PHP versie; Helios.js geeft geen
+        501, dus in de praktijk is de timer van 10 minuten de plek waar een verlopen sessie opgemerkt wordt.
+    </div>
+
+    <h2 id="nieuw">6.10 Een nieuw endpoint beveiligen</h2>
     <ol class="stappen">
         <li>Begin de controller methode met <code>this.permissieService.heeftToegang(currentUser, '&lt;Module&gt;.&lt;Methode&gt;')</code>.</li>
         <li>Roep direct daarna <code>this.heeftDataToegang&lt;Methode&gt;(currentUser, ...)</code> aan, en maak die private

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vluchtstatus</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>51. Vluchtstatus</h1>
+    <p>
+        Uit de Flarm berichten bepaalt Flarm.js per vliegtuig de vluchtstatus. De overgangen tussen de statussen zijn de
+        momenten waarop Flarm.js de startlijst bijwerkt (<a href="520-flarm-startlijst.html">hoofdstuk 52</a>). Zie
+        <a href="500-flarm.html">hoofdstuk 50</a> voor de algemene werking.
+    </p>
+
+    <h2 id="ontvangst">51.1 Ontvangst en filtering</h2>
+    <p>
+        Een Flarm apparaat zendt iedere paar seconden de positie, hoogte, snelheid en koers uit. Ontvangers van het Open
+        Glider Network vangen die op en sturen ze door naar de APRS servers. Flarm.js logt in bij een APRS server met
+        het filter <code>OGN_APRS_FILTER</code> en krijgt zo alle berichten binnen een straal rond het vliegveld. Ieder
+        bericht gaat door deze stappen (<code>flarm-ogn.service.ts</code>):
+    </p>
+    <ol>
+        <li><strong>Hoogte boven het veld.</strong> De hoogte in het bericht is boven zeeniveau; Flarm.js trekt er
+            <code>VLIEGVELD_HOOGTE</code> van af (nooit minder dan 0).</li>
+        <li><strong>Onzin eruit.</strong> Berichten zonder Flarm-code, sneller dan 300 km/h of hoger dan 3500 meter boven
+            het veld worden genegeerd.</li>
+        <li><strong>Dubbele berichten eruit.</strong> Een bericht komt vaak via meerdere ontvangers binnen, soms met
+            vertraging. Alleen een bericht dat nieuwer is dan het vorige van hetzelfde vliegtuig wordt verwerkt.</li>
+        <li><strong>Kalman filter.</strong> Per vliegtuig strijkt een Kalman filter de positie en hoogte glad en leidt er
+            snelheid en klimsnelheid uit af. De vluchtstatus wordt bepaald met deze gladgestreken waarden, zodat een
+            enkele afwijkende meting geen valse start of landing geeft.</li>
+    </ol>
+    <p>
+        Komt er van een vliegtuig 15 minuten geen bericht, dan ruimt Flarm.js alles van dat vliegtuig op (filter,
+        status, geschiedenis). Bij een volgend bericht begint het weer opnieuw.
+    </p>
+
+    <h2 id="koppelen">51.2 Starts koppelen aan Flarm</h2>
+    <p>
+        Een Flarm bericht bevat alleen een Flarm-code (6 tekens, bijv. <code>DD1234</code>), geen registratie. Om er
+        iets mee te doen in de startlijst koppelt Flarm.js ieder bericht in twee stappen aan een start:
+    </p>
+    <ol>
+        <li><strong>Flarm-code → vliegtuig.</strong> Flarm.js zoekt het vliegtuig in Helios waarvan de
+            <code>FLARMCODE</code> deze code bevat (hoofdletters maken niet uit; een vliegtuig met meerdere Flarm
+            apparaten heeft meerdere codes, gescheiden door komma's). Is er geen vliegtuig, dan wordt het bericht
+            genegeerd: Flarm.js volgt alleen vliegtuigen die in Helios staan.</li>
+        <li><strong>Vliegtuig → start.</strong> Bij het vliegtuig hoort de start van vandaag, op het eigen vliegveld,
+            die nog niet geland is. Zijn dat er meer, dan de laatst gestarte start; heeft geen enkele start een starttijd,
+            dan de eerst ingevoerde. Op het moment van opstijgen gaat een start zonder starttijd voor
+            (<a href="520-flarm-startlijst.html#starttijd">52.1</a>).</li>
+    </ol>
+    <p>
+        De koppeling wordt bij ieder bericht opnieuw gemaakt, en ook zodra de startlijst wijzigt (via MQTT, of bij het
+        ophalen iedere 5 minuten). Voert de toren een start in terwijl het vliegtuig al vliegt, dan is die start dus
+        meteen gekoppeld. Het <code>START_ID</code> gaat mee naar Pegasus, zodat Pegasus kan laten zien bij welke starts
+        Flarm data is (<a href="530-flarm-pegasus.html#berichten">53.3</a>).
+    </p>
+    <p>
+        <strong>Geen start.</strong> Heeft een vliegtuig geen start op de startlijst, dan volgt Flarm.js het wel (de
+        status wordt bijgehouden), maar wordt er niets in Helios gezet; in de log staat dan <code>NO START</code>. Komt de
+        start later alsnog op de startlijst, dan is het opstijgen al voorbij: de starttijd vult de toren in. Staat de
+        starttijd erin, dan zet Flarm.js bij de landing wel de landingstijd.
+    </p>
+
+    <h2 id="status">51.3 Hoe de vluchtstatus werkt</h2>
+    <p>
+        Flarm.js houdt per vliegtuig een status bij (<code>processing.ts</code>). Bij ieder nieuw bericht bepalen de
+        snelheid, de hoogte boven het veld en de <em>vorige</em> status samen de nieuwe status. De vorige status is
+        nodig omdat dezelfde meting iets anders betekent afhankelijk van wat eraan voorafging: een vliegtuig op 40 meter
+        hoogte met 90 km/h stijgt op als het net op de grond stond, maar landt als het uit het circuit komt. Een start
+        en een landing zijn daarom geen metingen maar <strong>overgangen</strong>: van <code>On_Ground</code> naar
+        <code>TakeOff</code> is de start, van <code>Circuit</code> of <code>Landing</code> naar <code>On_Ground</code> de
+        landing. Alleen bij die overgangen werkt Flarm.js de startlijst bij.
+    </p>
+    <p>
+        Er zijn drie grenzen: <strong>30 km/h</strong> (daaronder staat het vliegtuig stil of taxiet),
+        <strong>50 meter</strong> (daaronder landt of staat het vliegtuig) en <strong>220 meter</strong> (daaronder
+        zit het in het circuit).
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Status</th><th>Wanneer</th><th>Gevolg</th></tr></thead>
+            <tbody>
+            <tr><td><code>Unknown</code></td><td>Eerste bericht van een vliegtuig, en het vliegt niet boven de 220 meter.</td><td>-</td></tr>
+            <tr><td><code>On_Ground</code></td><td>Langzamer dan 30 km/h en lager dan 50 meter.</td><td>Was de vorige status <code>Circuit</code> of <code>Landing</code>: landing (<a href="520-flarm-startlijst.html#landingstijd">52.2</a>) en eventueel aanmelden (<a href="#aanmelden">51.7</a>).</td></tr>
+            <tr><td><code>TakeOff</code></td><td>Sneller dan 30 km/h en hoger dan 50 meter, terwijl het op de grond stond.</td><td>Starttijd (<a href="520-flarm-startlijst.html#starttijd">52.1</a>); 30 seconden later de startmethode (<a href="520-flarm-startlijst.html#startmethode">52.3</a>).</td></tr>
+            <tr><td><code>Flying</code></td><td>Sneller dan 30 km/h en hoger dan 220 meter. Een vliegtuig op de grond gaat altijd eerst via <code>TakeOff</code>.</td><td>-</td></tr>
+            <tr><td><code>Circuit</code></td><td>Vliegend tussen 50 en 220 meter, na <code>Flying</code>. Ook direct na <code>TakeOff</code> als het vliegtuig daalt zonder boven de 220 meter te komen, bijv. bij een kabelbreuk.</td><td>Vanaf nu gaat Flarm.js ervan uit dat het vliegtuig gaat landen (<a href="#circuit">51.4</a>).</td></tr>
+            <tr><td><code>Landing</code></td><td>Sneller dan 30 km/h en lager dan 50 meter, na <code>Flying</code> of <code>Circuit</code>.</td><td>-</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Een gewone vlucht gaat zo: <code>On_Ground</code> → <code>TakeOff</code> → <code>Flying</code> → <code>Circuit</code> → <code>Landing</code> → <code>On_Ground</code>.</p>
+
+    <h2 id="circuit">51.4 Het circuit en landing zonder signaal</h2>
+    <p>
+        Het circuit is nodig omdat er laag bij de grond niet altijd Flarm data is. Een ontvanger moet het vliegtuig
+        kunnen "zien"; vlak boven de grond zitten er bomen, gebouwen of de aarde zelf tussen, of staat de dichtstbijzijnde
+        ontvanger te ver weg. Juist tijdens de landing valt het signaal daarom vaak weg, en dan ziet Flarm.js nooit dat
+        het vliegtuig stilstaat. Zonder extra regel zou het vliegtuig voor Flarm.js in de lucht blijven en kwam er nooit
+        een landingstijd.
+    </p>
+    <p>
+        Daarom doet Flarm.js een aanname: <strong>een vliegtuig in het circuit gaat ook daadwerkelijk landen</strong>.
+        Valt het signaal weg in <code>Circuit</code> of <code>Landing</code>, dan schat Flarm.js de landingstijd in.
+        Iedere 30 seconden kijkt het naar die vliegtuigen:
+    </p>
+    <ul>
+        <li>Is er al een minuut geen bericht, dan wordt de hoogte geschat uit de laatste hoogte en daalsnelheid. Komt die
+            schatting onder de 50 meter, dan geldt het vliegtuig als geland.</li>
+        <li>Als vangnet geldt een vliegtuig hoe dan ook als geland na 5 minuten zonder bericht in <code>Landing</code>, of
+            10 minuten in <code>Circuit</code>.</li>
+    </ul>
+    <p>
+        De landingstijd is in die gevallen het moment waarop de landing wordt vastgesteld, dus iets later dan de echte
+        landing. Valt het signaal weg in <code>Flying</code> (boven de 220 meter), dan doet Flarm.js niets: een vliegtuig
+        op hoogte kan nog alle kanten op (<a href="#overland">51.5</a>).
+    </p>
+    <div class="let-op">
+        <strong>Gevolg van de aanname.</strong> Een vliegtuig dat onder de 220 meter het ontvangstgebied verlaat zonder te
+        landen (bijv. een motorzwever die laag vertrekt), krijgt na hooguit 10 minuten een landingstijd die niet klopt.
+        De toren corrigeert die dan.
+    </div>
+
+    <h2 id="overland">51.5 Buiten het ontvangstgebied</h2>
+    <p>
+        Flarm.js ontvangt alleen berichten binnen de straal van <code>OGN_APRS_FILTER</code> rond het vliegveld (bijv.
+        15 km). Dat is genoeg om starts en landingen te zien, en het beperkt de hoeveelheid data en daarmee de
+        benodigde rekenkracht en geheugen: het hele OGN netwerk levert veel meer berichten dan Flarm.js nodig heeft.
+    </p>
+    <p>
+        <strong>Een vliegtuig gaat overland.</strong> Het vliegt hoog (<code>Flying</code>) het gebied uit en Flarm.js
+        ontvangt niets meer. Er gebeurt niets met de startlijst: de start houdt zijn starttijd en blijft zonder
+        landingstijd. Na 15 minuten zonder bericht ruimt Flarm.js alles van het vliegtuig op (status, filter,
+        geschiedenis) en verdwijnt het ook uit Pegasus.
+    </p>
+    <p><strong>Het vliegtuig komt terug.</strong></p>
+    <ul>
+        <li>Komt het boven de 220 meter het gebied weer in, dan begint Flarm.js opnieuw met de status
+            <code>Flying</code>. De start van vandaag zonder landingstijd wordt er weer aan gekoppeld (<a href="#koppelen">51.2</a>),
+            en de landing gaat daarna gewoon: via <code>Circuit</code> en <code>Landing</code> naar <code>On_Ground</code>,
+            en de landingstijd wordt ingevuld.</li>
+        <li>Komt het lager dan 220 meter binnen (bijv. een lange eindnadering van ver weg), dan is de eerste status
+            <code>Unknown</code>. Vanuit <code>Unknown</code> wordt geen landing herkend; de toren vult de landingstijd in.</li>
+        <li>Was het korter dan 15 minuten weg, dan was de status nog bewaard en gaat Flarm.js verder waar het was.</li>
+    </ul>
+    <p>
+        <strong>Buitenlanding.</strong> Landt het vliegtuig buiten het ontvangstgebied, dan komt het niet terug en blijft
+        de start open; de landingstijd wordt met de hand ingevuld. Een buitenlanding binnen het ontvangstgebied ziet
+        Flarm.js als een gewone landing: voor de landingstijd maakt het niet uit of het vliegtuig op het vliegveld staat.
+    </p>
+
+    <h2 id="geofence">51.6 De baan en het vliegveld (GeoJSON)</h2>
+    <p>
+        Om te weten of een vliegtuig op het vliegveld staat, gebruikt Flarm.js een polygoon rond de baan die vandaag in
+        gebruik is. De polygonen staan in een GeoJSON bestand (<code>VLIEGVELD_GEOJSON</code>, bijv.
+        <code>EHTL.geojson</code> in de repository): een <code>FeatureCollection</code> met per polygoon in
+        <code>properties.banen</code> de baancodes waarvoor die geldt, zoals ze in Helios staan.
+    </p>
+    <pre><code>{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "naam": "04C-22C", "banen": ["04C", "22C"] },
+      "geometry": { "type": "Polygon", "coordinates": [[[5.91, 52.05], ...]] }
+    }
+  ]
+}</code></pre>
+    <p>
+        Iedere 10 minuten haalt Flarm.js de daginfo op (<a href="200-module-dag-info.html">hoofdstuk 20</a>). Is het
+        vliegveld <code>VELD_ID</code> (of <code>VELD_ID2</code>), dan is <code>BAAN_CODE</code> (of
+        <code>BAAN_CODE2</code>) de actieve baan, en Flarm.js neemt de polygoon waarvan <code>banen</code> die code
+        bevat. Het bestand is te bewerken met bijv. <a href="https://geojson.io">geojson.io</a> of QGIS.
+    </p>
+    <ul>
+        <li>Is er vandaag geen daginfo, dan ligt de polygoon nergens: geen vliegtuig staat op het vliegveld, en er
+            wordt niets aangemeld.</li>
+        <li>Staat de actieve baan niet in het bestand, dan blijft de vorige polygoon in gebruik en komt er een
+            waarschuwing in de log.</li>
+        <li>Zonder <code>VLIEGVELD_GEOJSON</code> geldt iedere positie als binnen het vliegveld.</li>
+    </ul>
+    <p>
+        De polygoon wordt gebruikt voor het aanmelden (<a href="#aanmelden">51.7</a>) en voor de vraag welke vliegtuigen
+        naar Pegasus gaan (<a href="530-flarm-pegasus.html#wanneer">53.2</a>). Voor de starttijd en landingstijd maakt
+        hij niet uit.
+    </p>
+
+    <h2 id="aanmelden">51.7 Aanmelden als aanwezig</h2>
+    <p>
+        Staat een vliegtuig binnen de polygoon stil op de grond (net geland, of stilstaand) en is het vandaag nog niet
+        aangemeld, dan meldt Flarm.js het aan met <code>AanwezigVliegtuigen/Aanmelden</code>, met het tijdstip en het
+        vliegveld (<a href="170-module-aanwezig-vliegtuigen.html">hoofdstuk 17</a>). Welke vliegtuigen al aangemeld zijn
+        haalt Flarm.js iedere 5 minuten op.
+    </p>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>
