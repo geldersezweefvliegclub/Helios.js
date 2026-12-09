@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Financieel</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>48. Financieel</h1>
+    <p>
+        De penningmeester en de DDWV beheerder krijgen na een vliegdag de gegevens die ze nodig hebben om te factureren. Zie
+        <a href="430-email.html">hoofdstuk 43</a> voor de algemene werking.
+    </p>
+
+    <h2 id="penningmeester">48.1 Vluchten niet-leden</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 23:30 (<code>CRON_PENNINGMEESTER</code>), alleen op een clubdag zonder DDWV.</td></tr>
+            <tr><td>Aan</td><td><code>PENNINGMEESTER_EMAIL</code> (standaard <code>penningmeester@gezc.org</code>).</td></tr>
+            <tr><td>Onderwerp</td><td><code>Vluchten niet-leden &lt;dag dd-mm-jjjj&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>Tabel met de vluchten van vliegers die geen lid zijn: datum, vliegtuig, vliegveld, startmethode, vlieger, lidtype, zusterclub, inzittende, starttijd, landingstijd, duur en opmerkingen.</td></tr>
+            <tr><td>Gegevens</td><td><code>Rooster/GetObject</code>, <code>Startlijst/GetObjects</code>, <code>Leden/GetObjects</code></td></tr>
+            <tr><td>Template</td><td><code>penningmeester.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/penningmeester</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Als lid tellen de lidtypes studentenlid, erelid, lid, jeugdlid, private owner, donateur en veteraan; alle andere
+        lidtypes (zusterclub, rittenkaarthouder, nieuw lid, ...) komen in de mail. Alleen de vlieger telt, niet de
+        inzittende. Op DDWV dagen vliegen er altijd veel niet-leden; die staan in de DDWV startlijst (48.2).
+    </p>
+
+    <h2 id="ddwv">48.2 Startlijst DDWV</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 21:55 (<code>CRON_DDWV</code>), alleen op een DDWV dag.</td></tr>
+            <tr><td>Aan</td><td><code>DDWV_EMAIL</code> (standaard <code>ddwv@gezc.org</code>).</td></tr>
+            <tr><td>Onderwerp</td><td><code>Startlijst &lt;dag dd-mm-jjjj&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>Tabel met de vluchten: datum, vliegtuig, vliegveld, startmethode, sleephoogte, vlieger, inzittende, starttijd, landingstijd, duur en opmerkingen.</td></tr>
+            <tr><td>Gegevens</td><td><code>Rooster/GetObject</code>, <code>Startlijst/GetObjects</code></td></tr>
+            <tr><td>Template</td><td><code>ddwv.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/ddwv</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Op een gecombineerde dag (DDWV en club bedrijf tegelijk) staan alleen de vluchten van vliegers met lidtype DDWV
+        vlieger in de lijst; de mail zegt dat er ook bij.
+    </p>
+
+    <h2 id="facturen">48.3 Facturen</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 23:55 (<code>CRON_FACTUREN</code>).</td></tr>
+            <tr><td>Aan</td><td><code>PENNINGMEESTER_EMAIL</code>, vanaf <code>DDWV_EMAIL</code>.</td></tr>
+            <tr><td>Onderwerp</td><td><code>Facturen &lt;dag dd-mm-jjjj&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>Tabel met per factuurnummer: naam, vliegdag, factuurnummer en het totale bedrag.</td></tr>
+            <tr><td>Gegevens</td><td><code>Audit/GetObjects</code> (tabel <code>oper_transacties</code>)</td></tr>
+            <tr><td>Template</td><td><code>facturen.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/facturen</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        De mail toont de transacties (<a href="260-module-transacties.html">hoofdstuk 26</a>) waarbij vandaag een
+        factuurnummer (<code>EXT_REF</code>) is gezet. Dat gebeurt als helios-sync een DDWV factuur in e-Boekhouden heeft
+        aangemaakt (<a href="380-sync-eboekhouden-facturen.html">hoofdstuk 38</a>). Transacties met hetzelfde
+        factuurnummer worden samengevoegd tot één regel met het opgetelde bedrag. Contributiefacturen
+        (<code>oper_facturen</code>) staan niet in deze mail.
+    </p>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

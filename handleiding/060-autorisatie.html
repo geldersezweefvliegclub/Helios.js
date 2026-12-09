@@ -208,7 +208,9 @@ private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data
             en inlognaam door beheerder en beheerder DDWV; GMail en de meeste rollen alleen door de beheerder.</li>
         <li><strong>Zien</strong> — een lid kan zijn gegevens afschermen (<code>PRIVACY</code>). <code>privacyMask()</code>
             vervangt dan adres, telefoon, geboortedatum, foto e.d. Beheerders, instructeurs, CIMT en de starttoren zien
-            altijd alles.</li>
+            altijd alles. Medical en noodnummer zijn altijd afgeschermd voor andere leden. Voor een systeem koppeling
+            (helios-sync, helios2email, ...) gelden deze regels niet: die krijgt alle gegevens van een lid, behalve
+            wachtwoord en inlognaam.</li>
         <li><strong>Altijd door de server gezet</strong> — velden zoals <code>ID</code>, <code>GUID</code>,
             <code>VERWIJDERD</code>, <code>LAATSTE_AANPASSING</code> en "ingevoerd door" worden nooit uit het verzoek
             overgenomen.</li>

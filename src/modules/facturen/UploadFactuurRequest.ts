@@ -1,7 +1,7 @@
 import {ApiProperty} from "@nestjs/swagger";
 import {IsUUID} from "class-validator";
 
-// zie UploadFactuur() in class.Facturen.inc.php
+// body voor Facturen/UploadFactuur
 export class UploadFactuurRequest
 {
    @IsUUID()

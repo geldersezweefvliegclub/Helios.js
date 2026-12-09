@@ -3,7 +3,7 @@ import {IsInt, IsOptional, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 import {OptionalNumberTransform} from "../../core/helpers/Transformers";
 
-// query parameters voor Startlijst.GetLogboek, zie class.Startlijst.inc.php GetLogboek()
+// query parameters voor Startlijst.GetLogboek
 export class GetLogboekRequest extends GetObjectsDateRequest
 {
    @IsOptional()

@@ -191,6 +191,7 @@ export class LedenController extends HeliosController
       const isCIMT = this.permissieService.isCIMT(currentUser);
       const isStarttoren = this.permissieService.isStarttoren(currentUser);
       const isRooster = this.permissieService.isRooster(currentUser);
+      const isSysteemKoppeling = this.permissieService.isSysteemKoppeling(currentUser);
 
       this.logger.verbose(`LedenController.privacyMask(${safeStringify({obj, currentUser})})`);
       if (!ikBenHetZelf && !isBeheerder && !isBeheerderDDWV) {
@@ -200,8 +201,14 @@ export class LedenController extends HeliosController
 
       obj.WACHTWOORD = null;
 
+      // de privacy regels gelden niet voor een systeem koppeling (helios-sync, helios2email, ...): die krijgt alle
+      // gegevens van het lid, behalve wachtwoord en inlognaam
+      if (isSysteemKoppeling) {
+         return this.datumVelden(obj);
+      }
+
       // startverbod mag alleen door beheerder, beheerder DDWV, instructeur, CIMT of starttoren worden
-      // gezien. Of door het lid zelf natuurlijk - zie privacyMask() in class.Leden.inc.php
+      // gezien. Of door het lid zelf natuurlijk
       if (!isBeheerder && !isBeheerderDDWV && !isInstructeur && !isCIMT && !isStarttoren && !ikBenHetZelf) {
          obj.STARTVERBOD = false;
       }
@@ -220,7 +227,7 @@ export class LedenController extends HeliosController
       }
 
       // medical en noodnummer zijn onvoorwaardelijk verborgen voor niet-geprivilegieerde bekijkers - dit
-      // staat los van de PRIVACY instelling van het lid zelf, zie privacyMask() in class.Leden.inc.php
+      // staat los van de PRIVACY instelling van het lid zelf
       if (!isBeheerder && !isBeheerderDDWV && !isInstructeur && !isCIMT && !isStarttoren && !ikBenHetZelf) {
           obj.MEDICAL = null
           obj.NOODNUMMER = null
@@ -232,14 +239,12 @@ export class LedenController extends HeliosController
       }
 
       // OPMERKINGEN enkel zichtbaar voor beheerder, instructeur, CIMT, roostermaker, of het lid zelf
-      // (netto-effect van de twee overlappende maskeringsblokken in privacyMask() in class.Leden.inc.php)
       if (!isBeheerder && !isInstructeur && !isCIMT && !isRooster && !ikBenHetZelf) {
          obj.OPMERKINGEN = null;
       }
 
       // de PRIVACY instelling van het BEKEKEN lid OF van de kijker zelf bepaalt of onderstaande velden
-      // gemaskeerd worden - zie privacyMask($lid, $privacy) in class.Leden.inc.php: GetObject()/GetObjects()
-      // geven daar altijd de PRIVACY vlag van de INGELOGDE gebruiker aan mee, dus een privacy-bewuste kijker
+      // gemaskeerd worden: een privacy-bewuste kijker
       // krijgt deze velden ook van ANDERE leden verborgen, niet alleen van zichzelf. Geprivilegieerde
       // bekijkers (beheerder, beheerder DDWV, instructeur, CIMT, starttoren) zien deze velden altijd
       if (!isBeheerder && !isBeheerderDDWV && !isInstructeur && !isCIMT && !isStarttoren && !ikBenHetZelf
@@ -256,10 +261,14 @@ export class LedenController extends HeliosController
          obj.STATUSTYPE_ID = null;
       }
 
-      // GEBOORTE_DATUM en MEDICAL zijn datums zonder tijdscomponent, geef enkel de datum (yyyy-MM-dd) terug
+      return this.datumVelden(obj);
+   }
+
+   // GEBOORTE_DATUM en MEDICAL zijn datums zonder tijdscomponent, geef enkel de datum (yyyy-MM-dd) terug
+   private datumVelden<T extends Omit<RefLid, 'TEGOED'>>(obj: T): T
+   {
       obj.GEBOORTE_DATUM = toDateOnly(obj.GEBOORTE_DATUM) as unknown as Date;
       obj.MEDICAL = toDateOnly(obj.MEDICAL) as unknown as Date;
-
       return obj;
    }
 
@@ -289,7 +298,7 @@ export class LedenController extends HeliosController
       this.permissieService.heeftToegang(currentUser, 'Leden.GetVerjaardagen');
       this.heeftDataToegangGetVerjaardagen(currentUser);
 
-      // DDWV-only leden krijgen geen verjaardagen te zien - zie GetVerjaardagen() in class.Leden.inc.php
+      // DDWV-only leden krijgen geen verjaardagen te zien
       if (this.permissieService.isDDWVer(currentUser))
          return [];
 
@@ -336,7 +345,7 @@ export class LedenController extends HeliosController
    @Post("UploadAvatar")
    @ApiBasicAuth()
    @UseGuards(AuthGuard(['jwt', 'basic-auth']))
-   // Pegasus stuurt ID en FILE (data-URI) als multipart/form-data velden, net als bij PHP. NoFilesInterceptor leest
+   // Pegasus stuurt ID en FILE (data-URI) als multipart/form-data velden. NoFilesInterceptor leest
    // die tekstvelden in @Body() in; zonder interceptor blijft de body leeg. fieldSize omhoog: een 512x512 PNG als
    // base64 data-URI is al snel groter dan de standaard limiet van 1 MB
    @UseInterceptors(NoFilesInterceptor({limits: {fieldSize: 10 * 1024 * 1024}}))
@@ -364,14 +373,14 @@ export class LedenController extends HeliosController
       const baseUrl = `${request.protocol}://${request.get('host')}`;
       const avatarUrl = await this.ledenService.UploadAvatar(data.ID, data.FILE, baseUrl, currentUser.ID);
 
-      // als JSON string teruggeven (net als json_encode() in PHP): een kale string stuurt Nest als text/html,
+      // als JSON string teruggeven: een kale string stuurt Nest als text/html,
       // waarop response.json() in Pegasus faalt
       return JSON.stringify(avatarUrl);
    }
 
-   // gedeelde verwerking van AddObject en UpdateObject - zie RequestToRecord() in class.Leden.inc.php.
+   // gedeelde verwerking van AddObject en UpdateObject.
    // Bewust een ALLOWLIST (in plaats van de vorige denylist-aanpak die enkel NAAM/VERWIJDERD/LAATSTE_AANPASSING/ID
-   // uitsloot): elk veld staat achter dezelfde rolcontrole als in PHP, zodat een lid nooit velden als
+   // uitsloot): elk veld staat achter een eigen rolcontrole, zodat een lid nooit velden als
    // BEHEERDER, CIMT of LIDTYPE_ID op zichzelf kan zetten via een gewone AddObject/UpdateObject aanroep.
    // LIDTYPE_ID, STATUSTYPE_ID, ZUSTERCLUB_ID, BUDDY_ID en BUDDY_ID2 hoeven niet omgezet te worden naar
    // relatie-connects: met het Unchecked Prisma inputtype zijn dit al platte, nullable kolommen, dus een
@@ -480,7 +489,7 @@ export class LedenController extends HeliosController
          zet('WACHTWOORD');
 
          // een expliciet meegegeven NAAM wint altijd; anders bouw 'm op uit voornaam, tussenvoegsel en
-         // achternaam - zie RequestToRecord() in class.Leden.inc.php. Bij een update wordt enkel opgebouwd
+         // achternaam. Bij een update wordt enkel opgebouwd
          // als er daadwerkelijk nieuwe naamgegevens zijn meegegeven, anders blijft de bestaande NAAM ongewijzigd
          const expliciteNaam = data.NAAM as string | null | undefined;
          const voornaam = data.VOORNAAM as string | null | undefined;
@@ -498,8 +507,7 @@ export class LedenController extends HeliosController
          }
 
          // de minimale wachtwoordlengte hangt af van de rollen van het account (zie minimaleWachtwoordLengte), met de
-         // rollen zoals ze na deze aanvraag zijn. Een leeg wachtwoord betekent "niet wijzigen" - zie RequestToRecord()
-         // in class.Leden.inc.php
+         // rollen zoals ze na deze aanvraag zijn. Een leeg wachtwoord betekent "niet wijzigen"
          if (result.WACHTWOORD)
          {
             const wachtwoord = result.WACHTWOORD as string;
@@ -531,7 +539,7 @@ export class LedenController extends HeliosController
 
    // bepaalt of een rol "aan" staat: eerst via ROLLEN_ID (nieuwe waarde in deze aanvraag, anders de database),
    // daarna via het oude rol-veld: de nieuwe waarde in deze aanvraag, anders de bestaande databasewaarde, en
-   // bij volledige onbekendheid wordt aangenomen van wel - zie specialeRol() in class.Leden.inc.php
+   // bij volledige onbekendheid wordt aangenomen van wel
    private heeftRol(result: Record<string, unknown>, dbLid: RefLid | undefined, rol: Rol): boolean
    {
       // nieuwe methode
@@ -635,8 +643,7 @@ export class LedenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Leden/GetObject
    private heeftDataToegangGetObject(currentUser: RefLid, id: number): void
    {
-      // zie GetObject() in class.Leden.inc.php: zelf, of heeftDataToegang() || isBeheerderDDWV() || isRooster().
-      // heeftDataToegang() zonder datum is beheerder, instructeur of CIMT (de installer rol is niet meer van toepassing)
+      // zelf, beheerder, instructeur, CIMT, beheerder DDWV of roostermaker
       if (currentUser.ID !== Number(id)
          && !this.permissieService.isBeheerder(currentUser)
          && !this.permissieService.isInstructeur(currentUser)
@@ -656,8 +663,6 @@ export class LedenController extends HeliosController
    private heeftDataToegangAddObject(currentUser: RefLid): void
    {
       // alleen de beheerder of de beheerder DDWV, ook als de permissietabel het endpoint aan een andere rol geeft.
-      // PHP stond hier ook instructeur en CIMT toe (heeftDataToegang() || isBeheerderDDWV(), zie AddObject() in
-      // class.Leden.inc.php); de permissietabel gaf het al alleen aan de beheerder DDWV
       if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -665,7 +670,7 @@ export class LedenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Leden/UpdateObject
    private heeftDataToegangUpdateObject(currentUser: RefLid, id: number): void
    {
-      // zie UpdateObject() in class.Leden.inc.php: zelf, beheerder, beheerder DDWV, CIMT of roostermaker
+      // zelf, beheerder, beheerder DDWV, CIMT of roostermaker
       if (currentUser.ID !== id
          && !this.permissieService.isBeheerder(currentUser)
          && !this.permissieService.isBeheerderDDWV(currentUser)
@@ -678,8 +683,6 @@ export class LedenController extends HeliosController
    private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
       // alleen de beheerder of de beheerder DDWV, ook als de permissietabel het endpoint aan een andere rol geeft.
-      // PHP stond hier ook instructeur en CIMT toe (heeftDataToegang() || isBeheerderDDWV(), zie VerwijderObject() in
-      // class.Leden.inc.php); de permissietabel gaf het al alleen aan de beheerder DDWV
       if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -697,8 +700,6 @@ export class LedenController extends HeliosController
    private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
       // alleen de beheerder of de beheerder DDWV, ook als de permissietabel het endpoint aan een andere rol geeft.
-      // PHP stond hier ook instructeur en CIMT toe (heeftDataToegang() || isBeheerderDDWV(), zie HerstelObject() in
-      // class.Leden.inc.php); de permissietabel gaf het al alleen aan de beheerder DDWV
       if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -720,9 +721,7 @@ export class LedenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Leden/UploadAvatar
    private heeftDataToegangUploadAvatar(currentUser: RefLid, id: number): void
    {
-      // zie UploadAvatar() in class.Leden.inc.php: zelf, of heeftDataToegang(null, false)||isBeheerderDDWV().
-      // heeftDataToegang zonder datum en zonder instructeurs is daar beheerder of installer; de installer rol
-      // is niet meer van toepassing, dus blijft beheerder over
+      // zelf, beheerder of beheerder DDWV
       if (currentUser.ID !== id
          && !this.permissieService.isBeheerder(currentUser)
          && !this.permissieService.isBeheerderDDWV(currentUser))

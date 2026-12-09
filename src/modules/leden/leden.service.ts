@@ -116,7 +116,7 @@ export class LedenService extends IHeliosService
       return result;
    }
 
-   // Vervang een oude wachtwoord hash (sha1 uit PHP) door een bcrypt hash, na een geslaagde login (zie
+   // Vervang een oude sha1 wachtwoord hash door een bcrypt hash, na een geslaagde login (zie
    // LoginService.verifyUser). Het wachtwoord zelf verandert niet, dus geen event (audit / MQTT) en LAATSTE_AANPASSING
    // blijft gelijk
    async VervangWachtwoordHash(id: number, nieuweHash: string): Promise<void>
@@ -260,7 +260,7 @@ export class LedenService extends IHeliosService
       this.eventEmitter.emit(DatabaseEvents.Removed, this.constructor.name,  id, db, actorId);
    }
 
-   // de eerstvolgende verjaardagen binnen 60 dagen, standaard maximaal 7 (zelfde als LIMIT in PHP)
+   // de eerstvolgende verjaardagen binnen 60 dagen, standaard maximaal 7
    async GetVerjaardagen(aantal = 7): Promise<VerjaardagenResponse[]>
    {
       this.logger.verbose(`LedenService.GetVerjaardagen(${safeStringify({aantal})})`);
@@ -328,8 +328,8 @@ export class LedenService extends IHeliosService
       return result;
    }
 
-   // slaat een geuploade avatar-afbeelding op en zet AVATAR op het lid - zie UploadAvatar() in
-   // class.Leden.inc.php. Deze aparte, gevalideerde upload-flow is de bedoelde manier voor een gewoon lid
+   // slaat een geuploade avatar-afbeelding op en zet AVATAR op het lid.
+   // Deze aparte, gevalideerde upload-flow is de bedoelde manier voor een gewoon lid
    // om zijn eigen AVATAR te zetten (dat veld staat in normaliserenData() achter "enkel beheerder", zie
    // LedenController) - de bestandsvalidatie hier is zelf de waarborg, niet een rolcontrole op het veld
    async UploadAvatar(id: number, file: string, baseUrl: string, actorId: number): Promise<string>
@@ -475,7 +475,7 @@ export class LedenService extends IHeliosService
          throw new HttpException(`De rol Iedereen (${Rol.Iedereen}) kan niet worden toegekend, elke gebruiker heeft deze rol al`, HttpStatus.BAD_REQUEST);
    }
 
-   // zie PHP's date('YmdHis'), gebruikt in UploadAvatar() voor een unieke bestandsnaam
+   // tijdstempel als jjjjMMddHHmmss, gebruikt in UploadAvatar() voor een unieke bestandsnaam
    private tijdstempelYmdHis(datum: Date): string
    {
       const pad = (getal: number) => String(getal).padStart(2, '0');

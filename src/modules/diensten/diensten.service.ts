@@ -250,8 +250,7 @@ export class DienstenService extends IHeliosService
       return resultaat;
    }
 
-   // Heeft dit lid op deze datum een (niet verwijderde) dienst? Gebruikt voor de toegang van DDWV crew, zie
-   // heeftToegangDDWVCrew() in include/helios.php
+   // Heeft dit lid op deze datum een (niet verwijderde) dienst? Gebruikt voor de toegang van DDWV crew
    async LidHeeftDienst(lidId: number, datum: Date): Promise<boolean>
    {
       this.logger.verbose(`DienstenService.LidHeeftDienst(${safeStringify({lidId, datum})})`);
@@ -264,7 +263,7 @@ export class DienstenService extends IHeliosService
    }
 
    // datums waarop dit lid een (niet verwijderde) dienst heeft. Gebruikt voor de vliegdagen die DDWV crew mag zien,
-   // zie GetVliegDagen() in class.Startlijst.inc.php
+   // zie GetVliegDagen() in startlijst.service.ts
    async LidDienstDatums(lidId: number): Promise<Date[]>
    {
       this.logger.verbose(`DienstenService.LidDienstDatums(${safeStringify({lidId})})`);

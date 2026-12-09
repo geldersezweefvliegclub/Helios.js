@@ -5,6 +5,7 @@ import {EventEmitter2} from "@nestjs/event-emitter";
 import {DatabaseEvents} from "../../core/helpers/Events";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
 import {MqttService} from "../../mqtt/mqtt.service";
+import {FACTUUR_QUEUE} from "../../mqtt/mqtt.types";
 
 import {Prisma, OperFactuur} from "@prisma/client";
 import {GetObjectsOperFacturenRequest} from "./GetObjectsOperFacturenRequest";
@@ -22,8 +23,8 @@ import {GetObjectsRefLedenRequest} from "../leden/GetObjectsRefLedenRequest";
 import {TypesService} from "../types/types.service";
 import {GetObjectsRefTypesRequest} from "../types/GetObjectsRefTypesRequest";
 
-// LIDTYPE_ID's waarvoor contributie gefactureerd wordt - alle lidmaatschapstypes behalve Erelid,
-// zie AanmakenFacturen()/NogTeFactureren() in class.Facturen.inc.php (hardcoded als 600,602,603,604,605,606)
+// LIDTYPE_ID's waarvoor contributie gefactureerd wordt - alle lidmaatschapstypes behalve Erelid
+// (600,602,603,604,605,606)
 const CONTRIBUTIE_LIDTYPES: LidType[] =
    [LidType.Student, LidType.Lid, LidType.Jeugdlid, LidType.PrivateOwner, LidType.Veteraan, LidType.Donateur];
 
@@ -202,8 +203,7 @@ export class FacturenService extends IHeliosService
       return result;
    }
 
-   // maakt voor elk opgegeven lid een contributiefactuur aan op basis van hun lidmaatschapstype - zie
-   // AanmakenFacturen() in class.Facturen.inc.php
+   // maakt voor elk opgegeven lid een contributiefactuur aan op basis van hun lidmaatschapstype
    async AanmakenFacturen(jaar: number, lidIds: number[], actorId: number): Promise<OperFactuur[]>
    {
       this.logger.verbose(`FacturenService.AanmakenFacturen(${safeStringify({jaar, lidIds})})`);
@@ -249,6 +249,7 @@ export class FacturenService extends IHeliosService
 
       const bericht: FactuurBericht = {
          FACTUUR_ID: dbFactuur.ID,
+         FACTUUR_GUID: dbFactuur.GUID,
          LID_ID: dbFactuur.LID_ID,
          LIDNR: dbFactuur.LIDNR,
          NAAM: dbFactuur.NAAM,
@@ -257,6 +258,7 @@ export class FacturenService extends IHeliosService
          OMSCHRIJVING: dbFactuur.OMSCHRIJVING,
          REGELS: [{
             TRANSACTIE_ID: null,
+            TRANSACTIE_GUID: null,
             CODE: dbFactuur.CODE,
             OMSCHRIJVING: dbFactuur.OMSCHRIJVING,
             AANTAL: 1,
@@ -289,6 +291,7 @@ export class FacturenService extends IHeliosService
       const vliegdag = toDateOnly(datum);
       const bericht: FactuurBericht = {
          FACTUUR_ID: null,
+         FACTUUR_GUID: null,
          LID_ID: lidId,
          LIDNR: lid.LIDNR,
          NAAM: lid.NAAM,
@@ -300,6 +303,7 @@ export class FacturenService extends IHeliosService
             const aantal = transactie.EENHEDEN && transactie.EENHEDEN > 0 ? transactie.EENHEDEN : 1;
             return {
                TRANSACTIE_ID: transactie.ID,
+               TRANSACTIE_GUID: transactie.GUID,
                CODE: transactie.TypeTransactie.EXT_REF,
                OMSCHRIJVING: transactie.DDWV ? transactie.TypeTransactie.OMSCHRIJVING : transactie.OMSCHRIJVING,
                AANTAL: aantal,
@@ -349,7 +353,7 @@ export class FacturenService extends IHeliosService
    {
       try
       {
-         await this.mqttService.publish('helios', 'factuur_upload', table, bericht);
+         await this.mqttService.publish(FACTUUR_QUEUE, 'factuur_upload', table, bericht);
       }
       catch (err)
       {

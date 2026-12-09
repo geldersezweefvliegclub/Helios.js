@@ -62,6 +62,6 @@ describe('MqttService', () =>
    {
       service.onApplicationBootstrap();
       expect(service.isGeconfigureerd()).toBe(false);
-      await expect(service.publish('helios', 'factuur_upload', 'oper_facturen', {})).rejects.toThrow('MQTT_HOST');
+      await expect(service.publish('helios/factuur', 'factuur_upload', 'oper_facturen', {})).rejects.toThrow('MQTT_HOST');
    });
 });

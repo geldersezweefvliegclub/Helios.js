@@ -2,7 +2,7 @@ import {ApiProperty} from "@nestjs/swagger";
 import {IsDate, IsUUID} from "class-validator";
 import {OptionalDateTransform} from "../../core/helpers/Transformers";
 
-// zie uploadTransactieFactuur() in class.Facturen.inc.php
+// body voor Facturen/UploadTransactieFactuur
 export class UploadTransactieFactuurRequest
 {
    @IsUUID()

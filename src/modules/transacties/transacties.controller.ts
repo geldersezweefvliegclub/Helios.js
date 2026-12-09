@@ -59,7 +59,7 @@ export class TransactiesController  extends HeliosController
       await this.TransactiesService.ParamsGuids2Ids(queryParams);
       this.heeftDataToegangGetObjects(currentUser);
 
-      // zonder beheerder of beheerder DDWV rechten alleen de eigen transacties, zie GetObjects() in class.Transacties.inc.php
+      // zonder beheerder of beheerder DDWV rechten alleen de eigen transacties
       const alleenLidId = this.heeftVolleToegang(currentUser) ? undefined : currentUser.ID;
       return await this.TransactiesService.GetObjects(queryParams, alleenLidId);
    }
@@ -155,7 +155,7 @@ export class TransactiesController  extends HeliosController
 
       // INGEVOERD_ID is altijd de ingelogde gebruiker bij nieuwe invoer, en kan daarna niet meer aangepast worden.
       // DATUM (tijdstip van aanmaken) en REFERENTIE (response van een extern systeem) worden niet door de client
-      // gezet. Zie AddObject() en RequestToRecord() in class.Transacties.inc.php
+      // gezet
       delete data.INGEVOERD_ID;
       if (isNieuw)
          data.INGEVOERD_ID = currentUser.ID;
@@ -178,7 +178,7 @@ export class TransactiesController  extends HeliosController
 
    //------------- Specifieke endpoints staan hieronder --------------------//
 
-   // beheerder en beheerder DDWV hebben toegang tot alle transacties, zie class.Transacties.inc.php
+   // beheerder en beheerder DDWV hebben toegang tot alle transacties
    private heeftVolleToegang(currentUser: RefLid): boolean
    {
       return this.permissieService.isBeheerder(currentUser) || this.permissieService.isBeheerderDDWV(currentUser);
@@ -188,7 +188,7 @@ export class TransactiesController  extends HeliosController
    // wordt aangeroepen nadat het record is opgehaald, zodat het niet twee keer uit de database gehaald wordt
    private heeftDataToegangGetObject(currentUser: RefLid, transactie: OperTransactie): void
    {
-      // PHP controleert hier niets; net als bij GetObjects() mag een lid zonder beheerder rechten alleen de eigen
+      // net als bij GetObjects() mag een lid zonder beheerder rechten alleen de eigen
       // transacties zien
       if (!this.heeftVolleToegang(currentUser) && transactie.LID_ID !== currentUser.ID)
          throw new HttpException("Geen leesrechten", HttpStatus.UNAUTHORIZED);
@@ -197,15 +197,14 @@ export class TransactiesController  extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Transacties/GetObjects
    private heeftDataToegangGetObjects(_currentUser: RefLid): void
    {
-      // PHP geeft hier geen 401, de dataset wordt beperkt tot de eigen transacties (zie GetObjects() hierboven)
+      // geen 401, de dataset wordt beperkt tot de eigen transacties (zie GetObjects() hierboven)
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Transacties/AddObject
    private heeftDataToegangAddObject(currentUser: RefLid): void
    {
-      // alleen beheerder en beheerder DDWV - strenger dan PHP (AddObject() in class.Transacties.inc.php), waar een lid
-      // ook een transactie voor zichzelf mocht aanmaken
+      // alleen beheerder en beheerder DDWV; een lid mag geen transactie voor zichzelf aanmaken
       if (!this.heeftVolleToegang(currentUser))
          throw new HttpException("Geen rechten", HttpStatus.UNAUTHORIZED);
    }
@@ -213,15 +212,16 @@ export class TransactiesController  extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Transacties/UpdateObject
    private heeftDataToegangUpdateObject(currentUser: RefLid): void
    {
-      // zie UpdateObject() in class.Transacties.inc.php
-      if (!this.heeftVolleToegang(currentUser))
+      // alleen beheerder en beheerder DDWV. Een systeem koppeling (helios-sync) slaat het factuurnummer
+      // van de boekhouding op in EXT_REF; welke endpoints de koppeling mag gebruiken bepaalt ref_permissie
+      if (!this.heeftVolleToegang(currentUser) && !this.permissieService.isSysteemKoppeling(currentUser))
          throw new HttpException("Geen rechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Transacties/DeleteObject
    private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
-      // zie VerwijderObject() in class.Transacties.inc.php
+      // alleen beheerder en beheerder DDWV
       if (!this.heeftVolleToegang(currentUser))
          throw new HttpException("Geen rechten", HttpStatus.UNAUTHORIZED);
    }
@@ -229,7 +229,7 @@ export class TransactiesController  extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Transacties/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
-      // bestaat niet in PHP; fysiek verwijderen van een financiële transactie alleen door de beheerder
+      // fysiek verwijderen van een financiële transactie alleen door de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen rechten", HttpStatus.UNAUTHORIZED);
    }
@@ -237,7 +237,7 @@ export class TransactiesController  extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Transacties/RestoreObject
    private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
-      // bestaat niet in PHP; zelfde rechten als DeleteObject
+      // zelfde rechten als DeleteObject
       if (!this.heeftVolleToegang(currentUser))
          throw new HttpException("Geen rechten", HttpStatus.UNAUTHORIZED);
    }

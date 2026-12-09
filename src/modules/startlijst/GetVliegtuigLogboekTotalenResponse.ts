@@ -1,6 +1,6 @@
 import {ApiProperty, ApiTags} from "@nestjs/swagger";
 
-// totalen van een enkele maand, zie GetVliegtuigLogboekTotalen() in class.Startlijst.inc.php
+// totalen van een enkele maand, onderdeel van Startlijst.GetVliegtuigLogboekTotalen
 export class GetVliegtuigLogboekTotalenMaandResponse
 {
    @ApiProperty({type: "integer", format: "int32", description: 'Maand (1-12)'})
@@ -22,7 +22,7 @@ export class GetVliegtuigLogboekTotalenMaandResponse
    REG_CALL: string;
 }
 
-// totalen van het hele jaar, zie GetVliegtuigLogboekTotalen() in class.Startlijst.inc.php
+// totalen van het hele jaar, onderdeel van Startlijst.GetVliegtuigLogboekTotalen
 export class GetVliegtuigLogboekTotalenJaarResponse
 {
    @ApiProperty({type: "integer", format: "int32", description: 'Aantal vluchten in dit jaar'})

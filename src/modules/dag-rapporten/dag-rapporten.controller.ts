@@ -78,7 +78,7 @@ export class DagRapportenController extends HeliosController
       bodyHeeftData(data);
 
       const insert = await this.normaliserenData(data) as Prisma.OperDagRapportUncheckedCreateInput;
-      // PHP class.DagRapporten.inc.php::AddObject() - INGEVOERD_ID wordt altijd server-side gezet op de
+      // INGEVOERD_ID wordt altijd server-side gezet op de
       // ingelogde gebruiker, nooit overgenomen uit de aanvraag, en blijft na aanmaken onveranderlijk
       insert.INGEVOERD_ID = currentUser.ID;
       const obj = await this.DagRapportenService.AddObject(insert, currentUser.ID);
@@ -166,7 +166,7 @@ export class DagRapportenController extends HeliosController
       return data as Prisma.OperDagRapportUncheckedCreateInput | Prisma.OperDagRapportUncheckedUpdateInput;
    }
 
-   // PHP class.DagRapporten.inc.php::GetObjects() - Beheerder/Instructeur/CIMT mogen alle dagrapporten
+   // Beheerder/Instructeur/CIMT mogen alle dagrapporten
    // zien (undefined = geen beperking); DDWV-Beheerder/DDWV-Crew mogen enkel DDWV-dagen zien binnen het
    // opgevraagde datumbereik, Crew bovendien enkel de dagen waarop ze zelf dienst hadden; alle andere
    // gebruikers mogen helemaal geen dagrapporten opvragen

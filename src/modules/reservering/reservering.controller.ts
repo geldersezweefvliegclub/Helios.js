@@ -78,11 +78,11 @@ export class ReserveringController extends HeliosController
       this.heeftDataToegangAddObject(currentUser, data);
       bodyHeeftData(data);
 
-      // INGEVOERD_ID wordt enkel intern gezet, zie RequestToRecord() in class.Reservering.inc.php
+      // INGEVOERD_ID wordt enkel intern gezet
       if ('INGEVOERD_ID' in data)
          throw new HttpException("INGEVOERD_ID kan niet extern gezet worden", HttpStatus.BAD_REQUEST);
 
-      // DATUM en VLIEGTUIG_ID zijn verplicht, zie AddObject() in class.Reservering.inc.php
+      // DATUM en VLIEGTUIG_ID zijn verplicht
       if (data.DATUM === undefined)
          throw new HttpException("Datum is verplicht", HttpStatus.BAD_REQUEST);
       if (data.VLIEGTUIG_ID === undefined)
@@ -213,8 +213,7 @@ export class ReserveringController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Reservering/GetObject
    private heeftDataToegangGetObject(currentUser: RefLid): void
    {
-      // alleen clubvliegers, starttoren of beheerder mogen reserveringen zien, zie GetObjects() in
-      // class.Reservering.inc.php
+      // alleen clubvliegers, starttoren of beheerder mogen reserveringen zien
       if (!this.permissieService.isClubVlieger(currentUser)
          && !this.permissieService.isStarttoren(currentUser)
          && !this.permissieService.isBeheerder(currentUser)
@@ -226,8 +225,7 @@ export class ReserveringController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Reservering/GetObjects
    private heeftDataToegangGetObjects(currentUser: RefLid): void
    {
-      // alleen clubvliegers, starttoren of beheerder mogen reserveringen zien, zie GetObjects() in
-      // class.Reservering.inc.php
+      // alleen clubvliegers, starttoren of beheerder mogen reserveringen zien
       if (!this.permissieService.isClubVlieger(currentUser)
          && !this.permissieService.isStarttoren(currentUser)
          && !this.permissieService.isBeheerder(currentUser)
@@ -263,8 +261,7 @@ export class ReserveringController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Reservering/DeleteObject
    private async heeftDataToegangDeleteObject(currentUser: RefLid, id: number): Promise<void>
    {
-      // verwijderen mag door de vlieger zelf, of door (DDWV) beheerder - zie VerwijderObject() in
-      // class.Reservering.inc.php
+      // verwijderen mag door de vlieger zelf, of door (DDWV) beheerder
       if (this.permissieService.isBeheerder(currentUser) || this.permissieService.isBeheerderDDWV(currentUser))
          return;
 

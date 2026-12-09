@@ -80,9 +80,8 @@ input-varianten je gebruikt.
 dit project gelden:
 - Elke module is verantwoordelijk voor precies één databasetabel. Er wordt nergens een
   nieuw gerelateerd (kind-)record aangemaakt als onderdeel van het schrijven van een
-  eigen record — een foreign key verwijst altijd naar een record dat al bestaat, exact
-  zoals de oorspronkelijke PHP-implementatie dat ook aannam. Dat is precies de situatie
-  waarvoor `Unchecked` bedoeld is; het enige echte voordeel van `Checked` — geneste
+  eigen record — een foreign key verwijst altijd naar een record dat al bestaat. Dat is
+  precies de situatie waarvoor `Unchecked` bedoeld is; het enige echte voordeel van `Checked` — geneste
   schrijfacties zoals `create`/`connectOrCreate` voor een *nieuw* gerelateerd record in
   dezelfde aanroep — komt in dit project dus nooit van pas.
 - Eén consistent patroon is eenvoudiger aan te leren voor nieuwe engineers dan twee

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Logboek en startlijst</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>45. Logboek en startlijst</h1>
+    <p>
+        Na een vliegdag krijgt iedere vlieger zijn vluchten van die dag, en het sleepbedrijf de lijst met sleepstarts. Zie
+        <a href="430-email.html">hoofdstuk 43</a> voor de algemene werking en <a href="150-module-startlijst.html">hoofdstuk 15</a>
+        voor de startlijst.
+    </p>
+
+    <h2 id="logboek">45.1 Dagelijks logboek</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 22:00 (<code>CRON_LOGBOEK</code>), als er vandaag gestart is.</td></tr>
+            <tr><td>Aan</td><td>Iedere vlieger en inzittende van een start van vandaag met een starttijd. Een eigen mail per persoon. Uitzonderingen op lidtype: zusterclub, rittenkaarthouder, oprotkabel, penningmeester en systeem account → <code>PENNINGMEESTER_EMAIL</code>; nieuw lid → <code>STARTADMIN_EMAIL</code>.</td></tr>
+            <tr><td>Onderwerp</td><td><code>Logboek &lt;dag dd-mm-jjjj&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>Tabel met de vluchten van vandaag: datum, vliegtuig, vliegveld, startmethode, vlieger, inzittende, starttijd, landingstijd, duur en opmerkingen.</td></tr>
+            <tr><td>Gegevens</td><td><code>Startlijst/GetObjects</code> (wie heeft er gevlogen), <code>Leden/GetObjects</code>, per lid <code>Startlijst/GetLogboek</code></td></tr>
+            <tr><td>Template</td><td><code>logboek.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/dagelijks-logboek</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Zo controleert iedere vlieger zelf of zijn starts goed zijn ingevoerd. Heeft een lid geen e-mailadres, dan krijgt
+        ICT een mail.
+    </p>
+
+    <h2 id="svs">45.2 Startlijst sleepvluchten</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 23:15 (<code>CRON_SVS</code>), als er vandaag op Terlet gesleept is.</td></tr>
+            <tr><td>Aan</td><td><code>SVS_EMAIL</code> (standaard <code>vlieglijst@slepenopterlet.nl</code>), het sleepbedrijf.</td></tr>
+            <tr><td>Onderwerp</td><td><code>Startlijst &lt;dag dd-mm-jjjj&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>Tabel met de sleepstarts: datum, vliegtuig, sleepvliegtuig, sleephoogte, vlieger, inzittende, starttijd en opmerkingen.</td></tr>
+            <tr><td>Gegevens</td><td><code>Startlijst/GetObjects</code>: starts met startmethode slepen en vliegveld Terlet</td></tr>
+            <tr><td>Template</td><td><code>svs.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/svs</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

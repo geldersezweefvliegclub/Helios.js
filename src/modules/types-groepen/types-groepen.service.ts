@@ -118,7 +118,7 @@ export class TypesGroepenService extends IHeliosService
    }
 
    // een READ_ONLY groep kan niet aangepast, verwijderd of hersteld worden, omdat er in de source code een harde
-   // verwijzing naar bestaat (zie READ_ONLY in het Prisma schema). PHP dwingt dit niet af.
+   // verwijzing naar bestaat (zie READ_ONLY in het Prisma schema).
    private ControleerNietReadOnly(groep: RefTypesGroep): void
    {
       if (groep.READ_ONLY)

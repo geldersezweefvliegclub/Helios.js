@@ -14,14 +14,14 @@ import {hash as bcryptHash} from "bcryptjs";
 import {promises as fs} from "fs";
 import {basename, join} from "path";
 
-// document record inclusief de relatie die de PHP documenten_view samenvoegt
+// document record inclusief de relatie die nodig is voor de response
 type DocumentMetRelaties = Prisma.HeliosDocumentGetPayload<{
    include: {
       DocumentGroep: true,
    }
 }>;
 
-// input voor het opslaan van een geuploade bestandsbijlage, zie class.Documenten.inc.php AddObject()/UpdateObject()
+// input voor het opslaan van een geuploade bestandsbijlage bij AddObject()/UpdateObject()
 export interface DocumentUpload {
    DOC_NAAM: string;
    BASE64_DOC: string;
@@ -98,7 +98,7 @@ export class DocumentenService extends IHeliosService
    async AddObject(data: Prisma.HeliosDocumentUncheckedCreateInput, actorId: number, upload?: DocumentUpload): Promise<HeliosDocument>
    {
       this.logger.verbose(`DocumentenService.AddObject(${safeStringify({data, upload})})`);
-      // TEKST is enkel verplicht als het geen lege regel is - zie AddObject() in class.Documenten.inc.php
+      // TEKST is enkel verplicht als het geen lege regel is
       if (!data.LEGE_REGEL && data.TEKST === undefined)
          throw new HttpException(`TEKST is verplicht`, HttpStatus.BAD_REQUEST);
 

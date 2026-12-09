@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>helios-sync</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>35. helios-sync</h1>
+    <p>
+        helios-sync is een losse applicatie (NestJS, zonder REST API) die Helios gelijk houdt met andere systemen. De broncode
+        staat in de repository <a href="https://github.com/geldersezweefvliegclub/helios-sync">helios-sync</a>. Dit
+        hoofdstuk beschrijft de werking in het algemeen; hoofdstuk 36 tot en met 39 beschrijven ieder functioneel deel.
+    </p>
+
+    <h2 id="wat">35.1 Wat doet helios-sync</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Onderdeel</th><th>Richting</th><th>Wanneer</th><th>Hoofdstuk</th></tr></thead>
+            <tbody>
+            <tr><td>Google Workspace accounts, groepen en profielfoto van clubleden</td><td>Helios → Google</td><td>Bij iedere wijziging van een lid, en iedere nacht (03:05)</td><td><a href="360-sync-google.html">36</a></td></tr>
+            <tr><td>Leden in e-Boekhouden</td><td>Helios → e-Boekhouden</td><td>Bij iedere wijziging van een lid, en iedere nacht (03:00)</td><td><a href="370-sync-eboekhouden-leden.html">37</a></td></tr>
+            <tr><td>Facturen (contributie en DDWV) in e-Boekhouden, factuurnummer terug in Helios</td><td>Helios → e-Boekhouden → Helios</td><td>Bij ieder factuurbericht (upload in Pegasus)</td><td><a href="380-sync-eboekhouden-facturen.html">38</a></td></tr>
+            <tr><td>Flarm-code van vliegtuigen uit de Glidernet database</td><td>Glidernet → Helios</td><td>Iedere nacht (04:30)</td><td><a href="390-sync-flarm.html">39</a></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="werking">35.2 Hoe het werkt</h2>
+    <p>helios-sync heeft twee manieren om te synchroniseren:</p>
+    <ul>
+        <li><strong>Direct, via MQTT.</strong> Helios.js publiceert iedere database wijziging op het topic
+            <code>gezc/helios</code> (<a href="070-audit-mqtt.html#mqtt">7.3</a>) en factuurberichten op
+            <code>gezc/helios/factuur</code>. helios-sync abonneert op <code>gezc/helios/#</code> en krijgt zo beide binnen.
+            De <code>MqttService</code> leest het bericht en zet het om naar een intern event, waar de onderdelen op
+            reageren:
+            <div class="tabel-scroll"><table>
+                <thead><tr><th>Topic</th><th>Bericht</th><th>Event</th><th>Gebruikt door</th></tr></thead>
+                <tbody>
+                <tr><td><code>gezc/helios</code></td><td><code>table</code> = <code>ref_leden</code></td><td><code>mqtt.leden</code></td><td>Google, e-Boekhouden leden</td></tr>
+                <tr><td><code>gezc/helios</code></td><td>overige tabellen (startlijst, vliegtuigen, ...)</td><td><code>mqtt.startlijst</code>, <code>mqtt.vliegtuigen</code>, ...</td><td>nu niemand</td></tr>
+                <tr><td><code>gezc/helios/factuur</code></td><td><code>type</code> = <code>factuur_upload</code></td><td><code>mqtt.factuur</code></td><td>e-Boekhouden facturen</td></tr>
+                </tbody>
+            </table></div>
+        </li>
+        <li><strong>Periodiek, met een cron job.</strong> Iedere nacht haalt helios-sync alle gegevens op via de REST API
+            van Helios.js en brengt het andere systeem in de juiste toestand. Dat vangt gemiste MQTT berichten op,
+            bijvoorbeeld tijdens een herstart of storing. Glidernet heeft alleen deze manier.</li>
+    </ul>
+    <p>
+        Staat MQTT uit (<code>MQTT_BROKER_URL</code> leeg), dan werkt alleen de nachtelijke synchronisatie; facturen
+        worden dan niet verwerkt.
+    </p>
+
+    <h2 id="helios">35.3 Toegang tot Helios.js</h2>
+    <p>
+        helios-sync gebruikt de REST API van Helios.js met een eigen lokaal account. De url, de inlognaam en het
+        wachtwoord staan in <code>.env</code>:
+    </p>
+    <pre><code>HELIOS_URL=https://&lt;helios.js api&gt;/
+HELIOS_USERNAME=helios-sync
+HELIOS_PASSWORD=...</code></pre>
+    <p>
+        Voor iedere synchronisatie logt helios-sync in met <code>Login/Login</code> (Basic authentication) en gebruikt het
+        access token voor de volgende aanroepen (<a href="330-module-login.html">hoofdstuk 33</a>). Het account heeft de
+        rol <strong>Systeem koppeling</strong> (<a href="060-autorisatie.html#rollen">6.3</a>): via de
+        <a href="060-autorisatie.html#permissies">permissietabel</a> krijgt het alleen de endpoints die nodig zijn:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Endpoint</th><th>Voor</th></tr></thead>
+            <tbody>
+            <tr><td><code>Leden.GetObjects</code></td><td>Nachtelijke controle Google en e-Boekhouden leden</td></tr>
+            <tr><td><code>Vliegtuigen.GetObjects</code>, <code>Vliegtuigen.UpdateObject</code></td><td>Flarm-code</td></tr>
+            <tr><td><code>Facturen.UpdateObject</code>, <code>Transacties.UpdateObject</code></td><td>Factuurnummer terugzetten na een upload naar e-Boekhouden</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="configuratie">35.4 Configuratie</h2>
+    <p>
+        De instellingen staan in <code>.env</code> (voorbeeld: <code>.env.example</code> in de repository). De instellingen
+        per onderdeel staan in het hoofdstuk van dat onderdeel; de algemene zijn:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>MQTT_BROKER_URL</code></td><td>Url van de MQTT broker, bijv. <code>mqtt://mosquitto:1883</code>. Leeg = MQTT uit (geen directe synchronisatie en geen heartbeat).</td></tr>
+            <tr><td><code>MQTT_TOPIC</code></td><td>Basistopic, standaard <code>gezc/helios</code>. helios-sync abonneert op <code>&lt;MQTT_TOPIC&gt;/#</code>.</td></tr>
+            <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inloggen bij de broker.</td></tr>
+            <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api (verplicht).</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met de rol Systeem koppeling (verplicht).</td></tr>
+            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code>, <code>GOOGLE_ADMIN_EMAIL</code></td><td>Google service account en afzender, voor de foutmails (en de Google accounts, <a href="360-sync-google.html#configuratie">36.5</a>).</td></tr>
+            <tr><td><code>ICT_EMAIL</code></td><td>Ontvanger van de foutmails, standaard <code>ict@gezc.org</code>.</td></tr>
+            <tr><td><code>VERZENDEN_EMAIL</code></td><td><code>false</code> = geen mails versturen, alleen loggen (ontwikkeling).</td></tr>
+            <tr><td><code>CRON_TIMEZONE</code></td><td>Tijdzone van de cron jobs, standaard <code>Europe/Amsterdam</code>.</td></tr>
+            <tr><td><code>LOGGER_LEVEL</code>, <code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logniveau en de Seq server (<a href="040-configuratie.html#logging">4.5</a>).</td></tr>
+            <tr><td><code>INSTANCE</code></td><td>Naam van de installatie, bijv. <code>Productie</code>; in de log en de heartbeat.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="fouten">35.5 Fouten, log en heartbeat</h2>
+    <ul>
+        <li>Een fout bij het synchroniseren van één lid, factuur of vliegtuig wordt gelogd en per mail gemeld aan
+            <code>ICT_EMAIL</code>; de rest gaat gewoon door.</li>
+        <li>helios-sync verstuurt een heartbeat op <code>gezc/heartbeat/helios-sync/&lt;INSTANCE&gt;</code>, iedere minuut
+            en direct na een fout (<a href="070-audit-mqtt.html#heartbeat">7.6</a>). In Pegasus is de status te zien bij
+            Systeemstatus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>).</li>
+        <li>De log gaat naar de console en, als <code>LOGGER_SERVER_URL</code> gezet is, naar Seq.</li>
+    </ul>
+
+    <h2 id="code">35.6 Opbouw van de code</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>
+            <tbody>
+            <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (verbinding, abonnement, berichten omzetten naar events), de events en types, de heartbeat.</td></tr>
+            <tr><td><code>src/helios</code></td><td>De REST API van Helios.js: <code>ApiService</code>, <code>LoginService</code>, <code>LedenService</code>, <code>VliegtuigenService</code>, <code>FacturenService</code>.</td></tr>
+            <tr><td><code>src/google</code></td><td><code>GoogleWorker</code> (de synchronisatie), <code>GoogleAccountService</code> (Directory API), <code>GoogleMailService</code> (Gmail API).</td></tr>
+            <tr><td><code>src/e-boekhouden</code></td><td><code>EboekhoudenWorker</code> (leden en facturen), <code>EboekhoudenApiService</code> (REST API van e-Boekhouden).</td></tr>
+            <tr><td><code>src/glidernet</code></td><td><code>GlidernetWorker</code> (Flarm-code).</td></tr>
+            <tr><td><code>src/common</code></td><td><code>ErrorMailService</code> voor de foutmails.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

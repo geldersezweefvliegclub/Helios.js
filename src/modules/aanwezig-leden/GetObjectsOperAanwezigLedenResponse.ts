@@ -1,8 +1,8 @@
 import {ApiTags, ApiProperty} from "@nestjs/swagger";
 import {OperAanwezigLidDto} from "../../generated/nestjs-dto/operAanwezigLid.dto";
 
-// Een aanmelding met alleen de velden van het lid die Pegasus, helios2email en de Samenvatting gebruiken. De PHP
-// view gaf alle velden van het lid mee (adres, telefoon, geboortedatum, ...); die zijn hier bewust weggelaten
+// Een aanmelding met alleen de velden van het lid die Pegasus, helios2email en de Samenvatting gebruiken. De overige
+// velden van het lid (adres, telefoon, geboortedatum, ...) zijn bewust weggelaten
 @ApiTags('AanwezigLeden')
 export class GetObjectsOperAanwezigLedenResponse extends OperAanwezigLidDto
 {

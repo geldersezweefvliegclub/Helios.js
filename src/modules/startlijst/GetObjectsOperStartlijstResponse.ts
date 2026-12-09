@@ -1,8 +1,8 @@
 import {ApiProperty, ApiTags} from "@nestjs/swagger";
 import {OperStartlijstDto} from "../../generated/nestjs-dto/operStartlijst.dto";
 
-// deze velden komen uit de startlijst_view in de PHP implementatie (join met ref_vliegtuigen, ref_leden, ref_types,
-// oper_daginfo en oper_rooster), zie CreateViews() in class.Startlijst.inc.php
+// extra velden naast de startlijst tabel, samengesteld uit ref_vliegtuigen, ref_leden, ref_types, oper_daginfo en
+// oper_rooster
 @ApiTags('Startlijst')
 export class GetObjectsOperStartlijstResponse extends OperStartlijstDto
 {

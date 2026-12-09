@@ -123,6 +123,10 @@
             </tbody>
         </table>
     </div>
+    <p>
+        Factuurberichten (type <code>factuur_upload</code>) gaan niet op <code>gezc/helios</code> maar op het subtopic
+        <code>gezc/helios/factuur</code>, zie <a href="380-sync-eboekhouden-facturen.html#bericht">38.2</a>.
+    </p>
     <div class="let-op">
         Wachtwoorden en tokens (<code>WACHTWOORD</code>, <code>REFRESH_TOKEN</code>, <code>INGEVOERD_WACHTWOORD</code>)
         staan nooit in een MQTT bericht: Helios.js maakt ze leeg, want iedere abonnee kan meelezen. Persoonsgegevens
@@ -140,7 +144,9 @@
     </p>
     <ul>
         <li><strong>helios-sync</strong> — past bij een wijziging van een lid het Google account en de groepen aan, en
-            werkt e-Boekhouden en Glidernet bij.</li>
+            werkt e-Boekhouden en Glidernet bij. Abonneert op <code>gezc/helios/#</code>, zodat ook de factuurberichten
+            op <code>gezc/helios/factuur</code> binnenkomen; die worden facturen in e-Boekhouden. Zie
+            <a href="350-sync.html">hoofdstuk 35</a> voor de werking van helios-sync.</li>
         <li><strong>helios2chat</strong> — plaatst berichten in Google Chat.</li>
     </ul>
     <p>Meelezen op je eigen computer, met de MQTT broker uit de ontwikkelomgeving (zie <a href="030-ontwikkelen.html#docker">3.6</a>):</p>
@@ -178,7 +184,7 @@ client.on('message', (topic, bericht) =&gt; {
         <tr><td><code>mqtt-events.listener.ts</code></td><td><code>MqttEventsListener</code>: publiceert iedere database wijziging op <code>gezc/helios</code> (7.3).</td></tr>
         <tr><td><code>heartbeat.service.ts</code>, <code>heartbeat.transport.ts</code></td><td>De eigen heartbeat van Helios.js, zie 7.6.</td></tr>
         <tr><td><code>mqtt.events.ts</code></td><td>De events: <code>MQTT_HEARTBEAT</code> (<code>mqtt.heartbeat</code>) met een <code>HeartbeatEvent</code> voor een ontvangen heartbeat, en <code>MQTT_VERBONDEN</code> (<code>mqtt.verbonden</code>) na iedere (her)verbinding met de broker.</td></tr>
-        <tr><td><code>mqtt.types.ts</code></td><td>De topics (<code>gezc/helios</code>, <code>gezc/heartbeat</code>) en de vorm van de berichten.</td></tr>
+        <tr><td><code>mqtt.types.ts</code></td><td>De topics (<code>gezc/helios</code>, <code>gezc/helios/factuur</code> via <code>FACTUUR_QUEUE</code>, <code>gezc/heartbeat</code>) en de vorm van de berichten.</td></tr>
         </tbody>
     </table></div>
     <p>Luisteren naar een nieuw topic:</p>
@@ -388,8 +394,8 @@ docker exec -it helios-mqtt mosquitto_pub -t 'gezc/heartbeat/test/Local' -m '{"N
         <li>Fouten van voor de start van de <code>HeartbeatService</code> bewaart het transport, maximaal 100.</li>
         <li>Heartbeats gaan met QoS 0. Ze zijn wel <em>retained</em>, maar de broker bewaart per topic alleen het
             laatste bericht: per instantie één heartbeat, geen geschiedenis.</li>
-        <li>De koppelingen abonneren standaard alleen op <code>gezc/helios</code>; Flarm.js, helios-sync en helios2chat
-            negeren berichten op andere topics. Een koppeling krijgt de heartbeats van de anderen dus niet binnen.</li>
+        <li>De koppelingen abonneren standaard alleen op <code>gezc/helios</code> (helios-sync op <code>gezc/helios/#</code>,
+            voor de factuurberichten); Flarm.js, helios-sync en helios2chat negeren berichten op andere topics. Een koppeling krijgt de heartbeats van de anderen dus niet binnen.</li>
     </ul>
 
     <h3>Voorbeeld</h3>

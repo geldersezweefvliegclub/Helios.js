@@ -70,7 +70,7 @@ export class DocumentenController extends HeliosController
        @Req() request: Request,
        @Body() data: CreateHeliosDocumentRequest): Promise<HeliosDocumentDto> {
       this.logger.verbose(`DocumentenController.AddObject(${safeStringify({currentUser, data})})`);
-      // TODO: PHP vereist hier isBeheerder() || isCIMT() (401 anders) - heeftToegang() is nog een no-op stub
+      // TODO: hier is isBeheerder() || isCIMT() vereist (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Documenten.AddObject');
       this.heeftDataToegangAddObject(currentUser);
       bodyHeeftData(data);
@@ -88,7 +88,7 @@ export class DocumentenController extends HeliosController
       @Query('GUID') guid: string, @Body() data: UpdateHeliosDocumentRequest): Promise<HeliosDocument>
    {
       this.logger.verbose(`DocumentenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
-      // TODO: PHP vereist hier isBeheerder() || isCIMT() (401 anders) - heeftToegang() is nog een no-op stub
+      // TODO: hier is isBeheerder() || isCIMT() vereist (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Documenten.UpdateObject');
       const id = await this.documentenService.Guid2Id(guid ?? data.GUID);   // de GUID uit de query of de body
       this.heeftDataToegangUpdateObject(currentUser);
@@ -105,7 +105,7 @@ export class DocumentenController extends HeliosController
       @Query('GUID') guid: string): Promise<void>
    {
       this.logger.verbose(`DocumentenController.DeleteObject(${safeStringify({currentUser, guid})})`);
-      // TODO: PHP vereist hier isBeheerder() || isCIMT() (401 anders) - heeftToegang() is nog een no-op stub
+      // TODO: hier is isBeheerder() || isCIMT() vereist (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Documenten.DeleteObject');
       const id = await this.documentenService.Guid2Id(guid);
       this.heeftDataToegangDeleteObject(currentUser);
@@ -134,7 +134,7 @@ export class DocumentenController extends HeliosController
       @Query('GUID') guid: string): Promise<void>
    {
       this.logger.verbose(`DocumentenController.RestoreObject(${safeStringify({currentUser, guid})})`);
-      // TODO: PHP vereist hier isBeheerder() || isCIMT() (401 anders) - heeftToegang() is nog een no-op stub
+      // TODO: hier is isBeheerder() || isCIMT() vereist (401 anders) - heeftToegang() is nog een no-op stub
       this.permissieService.heeftToegang(currentUser, 'Documenten.RestoreObject');
       const id = await this.documentenService.Guid2Id(guid);
       this.heeftDataToegangRestoreObject(currentUser);
@@ -168,8 +168,7 @@ export class DocumentenController extends HeliosController
    }
 
    // haalt de (niet-persistente) upload-velden uit de request en bouwt daarmee de publieke basis-URL op
-   // basis van het binnenkomende request (schema + host), als vervanging voor het ontbrekende
-   // app_settings.ServerName uit de PHP configuratie
+   // basis van het binnenkomende request (schema + host), want er is geen geconfigureerde servernaam
    private bepaalUpload(request: Request, data: CreateHeliosDocumentRequest | UpdateHeliosDocumentRequest): DocumentUpload | undefined
    {
       if (!data.DOC_NAAM || !data.BASE64_DOC)

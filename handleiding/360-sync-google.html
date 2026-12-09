@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Google Workspace</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>36. Google Workspace</h1>
+    <p>
+        helios-sync zorgt dat ieder clublid een Google Workspace account heeft, in de juiste groep, met de gegevens uit
+        Helios. Met dat account logt een clublid ook in bij Helios (<a href="060-autorisatie.html#inloggen">6.2</a>). De
+        code staat in <code>src/google/google.worker.ts</code>. Zie <a href="350-sync.html">hoofdstuk 35</a> voor de
+        algemene werking.
+    </p>
+
+    <h2 id="wat">36.1 Wat wordt gesynchroniseerd</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Google account</th><th>Uit Helios (<code>ref_leden</code>)</th></tr></thead>
+            <tbody>
+            <tr><td>Gebruikersnaam (deel vóór de <code>@</code>)</td><td><code>GMAIL</code>, in kleine letters; het domein is <code>GOOGLE_DOMAIN</code></td></tr>
+            <tr><td>Voornaam</td><td><code>VOORNAAM</code> (anders <code>NAAM</code>)</td></tr>
+            <tr><td>Achternaam</td><td><code>TUSSENVOEGSEL</code> + <code>ACHTERNAAM</code> (anders <code>NAAM</code>)</td></tr>
+            <tr><td>Herstel e-mailadres</td><td><code>EMAIL</code></td></tr>
+            <tr><td>Herstel telefoonnummer</td><td><code>MOBIEL</code>, omgezet naar <code>+31...</code></td></tr>
+            <tr><td>Extern ID</td><td><code>ID</code> van het lid; koppelt het account aan het lid</td></tr>
+            <tr><td>Groep</td><td><code>leden@&lt;domein&gt;</code>, afhankelijk van <code>LIDTYPE_ID</code></td></tr>
+            <tr><td>Profielfoto</td><td><code>AVATAR</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Wachtwoorden worden niet gesynchroniseerd: een nieuw account krijgt een willekeurig wachtwoord dat bij de eerste
+        keer inloggen gewijzigd moet worden.
+    </p>
+
+    <h2 id="recht">36.2 Wie krijgt een account</h2>
+    <p>Een lid heeft recht op een account als het niet verwijderd is, een <code>GMAIL</code> heeft en een van deze lidtypes:</p>
+    <ul>
+        <li>Lid, Jeugdlid, Studentenlid, Erelid, Veteraan, Private owner &rarr; groep <code>leden</code></li>
+    </ul>
+    <p>
+        Andere lidtypes (donateur, DDWV, zusterclub, systeem accounts, ...) krijgen geen account; een bestaand account van
+        zo'n lid wordt verwijderd. Donateurs krijgen sinds 30-11-2026 geen account meer. De lijst staat in
+        <code>src/google/google.lidtypes.ts</code> en moet gelijk zijn aan <code>GOOGLE_LIDTYPES</code> in
+        <code>src/modules/login/login.service.ts</code> van Helios.js: deze leden moeten met Google inloggen.
+    </p>
+
+    <h2 id="event">36.3 Bij een wijziging van een lid</h2>
+    <p>Bij ieder MQTT bericht over <code>ref_leden</code> brengt helios-sync het account van dat lid in de juiste toestand:</p>
+    <ol>
+        <li>Het account wordt gezocht onder de nieuwe <code>GMAIL</code>, en anders onder de oude (uit <code>voor</code>):
+            een gewijzigde <code>GMAIL</code> hernoemt het account.</li>
+        <li>Geen recht (meer) op een account &rarr; het account wordt verwijderd (Google bewaart het nog 20 dagen).</li>
+        <li>Wel recht &rarr; het account wordt aangemaakt, of alleen de afwijkende velden worden bijgewerkt.</li>
+        <li>Het account komt in de juiste beheerde groep en wordt uit de andere beheerde groep gehaald. Groepen die niet
+            door helios-sync beheerd worden blijven ongemoeid.</li>
+        <li>De profielfoto: alleen bij een andere <code>AVATAR</code> url wordt de foto opnieuw geüpload. Welke url op
+            Google staat wordt bijgehouden in een extern ID (<code>helios-avatar</code>). Zonder avatar wordt alleen een
+            foto verwijderd die helios-sync zelf gezet heeft; een foto die het lid zelf in Google kiest blijft staan.</li>
+    </ol>
+    <p>
+        Berichten voor hetzelfde lid worden na elkaar verwerkt, zodat twee snelle wijzigingen niet tegelijk een account
+        aanmaken. Berichten voor verschillende leden lopen parallel.
+    </p>
+
+    <h2 id="bulk">36.4 Nachtelijke controle en opruimen</h2>
+    <p>Iedere nacht om 03:05 (<code>CRON_GOOGLE_BULKSYNC</code>):</p>
+    <ol>
+        <li>Alle actieve en verwijderde leden worden opgehaald uit Helios.js; voor ieder lid met een <code>GMAIL</code>
+            gebeurt hetzelfde als bij een wijziging (36.3), met een seconde pauze per lid (quota van Google).</li>
+        <li>Als alles goed ging, worden accounts opgeruimd:
+            <ul>
+                <li>accounts met een extern ID van een lid dat niet meer actief is of geen recht heeft;</li>
+                <li>weesaccounts: accounts in de groep <code>leden</code> of <code>donateurs</code> die bij geen enkel
+                    actief lid met recht horen.</li>
+            </ul>
+        </li>
+    </ol>
+    <div class="let-op">
+        Vangnetten bij het opruimen: Workspace beheerders worden nooit verwijderd, en bij een lege ledenlijst of meer dan
+        <code>GOOGLE_MAX_WEES_ACCOUNTS</code> (standaard 10) te verwijderen accounts wordt niets verwijderd maar volgt een
+        mail. Krijgt helios-sync geen enkel lid met <code>GMAIL</code> (bijv. omdat de url niet naar Helios.js wijst), dan wordt het opruimen overgeslagen.
+    </div>
+
+    <h2 id="configuratie">36.5 Configuratie</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>GOOGLE_DOMAIN</code></td><td>Het Workspace domein. Leeg = accounts beheren staat uit.</td></tr>
+            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Service account (JSON) met domain-wide delegation voor de scopes <code>admin.directory.user</code>, <code>admin.directory.group</code> en <code>gmail.send</code>.</td></tr>
+            <tr><td><code>GOOGLE_DIRECTORY_ADMIN</code></td><td>Workspace beheerder namens wie de accounts beheerd worden; standaard <code>GOOGLE_ADMIN_EMAIL</code>.</td></tr>
+            <tr><td><code>GOOGLE_ORG_UNIT</code></td><td>Organisatie-eenheid voor nieuwe accounts, standaard <code>/</code>.</td></tr>
+            <tr><td><code>GOOGLE_MAX_WEES_ACCOUNTS</code></td><td>Maximum aantal accounts dat per nacht verwijderd mag worden, standaard 10.</td></tr>
+            <tr><td><code>CRON_GOOGLE_BULKSYNC</code></td><td>Tijdstip van de nachtelijke controle, standaard <code>5 3 * * *</code>.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="bijzonderheden">36.6 Bijzonderheden</h2>
+    <ul>
+        <li>De koppeling tussen lid en account is <code>GMAIL</code> (de gebruikersnaam) en het extern ID (het
+            <code>ID</code> van het lid). Wordt een <code>GMAIL</code> van een verwijderd lid opnieuw uitgegeven, dan wint
+            het actieve lid.</li>
+        <li>Een verwijderd account is bij Google nog 20 dagen te herstellen.</li>
+        <li>Een bericht met type <code>verwijderd</code> bevat alleen <code>voor</code> (met <code>VERWIJDERD</code> nog
+            onwaar); daarom kijkt helios-sync naar het type van het bericht.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

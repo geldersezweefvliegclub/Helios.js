@@ -138,3 +138,35 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
       expect(await status(update(beheerder, {ROLLEN_ID: ''}))).toBe(HttpStatus.UNAUTHORIZED);
    });
 });
+
+describe('LedenController privacyMask systeem koppeling', () =>
+{
+   let controller: LedenController;
+   const lid = () => maakLid({ID: 20, PRIVACY: true, INLOGNAAM: 'lid20', WACHTWOORD: 'hash',
+      MEDICAL: new Date('2027-05-01'), NOODNUMMER: '0612345678', MOBIEL: '0611111111', TELEFOON: '0101234567',
+      LIDNR: '20190012', ZUSTERCLUB_ID: 7, STATUSTYPE_ID: 1901, BREVET_NUMMER: 'B1', ADRES: 'Straat 1'} as Partial<RefLid>);
+
+   beforeEach(async () =>
+   {
+      const {service} = await maakPermissieService([]);
+      controller = new LedenController({} as unknown as LedenService, service);
+   });
+
+   it('systeem koppeling krijgt alle gegevens, behalve wachtwoord en inlognaam', () =>
+   {
+      const koppeling = maakLid({ID: 3, LIDTYPE_ID: 613, ROLLEN_ID: `${Rol.SysteemKoppeling}`});
+      const obj = controller.privacyMask(lid(), koppeling);
+      expect(obj).toMatchObject({MEDICAL: '2027-05-01', NOODNUMMER: '0612345678', MOBIEL: '0611111111',
+         TELEFOON: '0101234567', LIDNR: '20190012', ZUSTERCLUB_ID: 7, STATUSTYPE_ID: 1901, BREVET_NUMMER: 'B1',
+         ADRES: 'Straat 1'});
+      expect(obj.WACHTWOORD).toBeNull();
+      expect(obj.INLOGNAAM).toBeNull();
+   });
+
+   it('gewoon lid krijgt de afgeschermde gegevens van een ander lid niet', () =>
+   {
+      const obj = controller.privacyMask(lid(), maakLid({ID: 4}));
+      expect(obj).toMatchObject({MEDICAL: null, NOODNUMMER: null, MOBIEL: null, LIDNR: null, ZUSTERCLUB_ID: null,
+         STATUSTYPE_ID: null, ADRES: '****', WACHTWOORD: null, INLOGNAAM: null});
+   });
+});

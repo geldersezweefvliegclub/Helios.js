@@ -1,6 +1,6 @@
 import {ApiProperty} from "@nestjs/swagger";
 
-// vliegcurrency-statistieken van een lid, zie Startlijst.GetRecency() in de PHP implementatie
+// vliegcurrency-statistieken van een lid, zie Startlijst.GetRecency
 export class RecencyResponse
 {
    @ApiProperty({type: "integer", format: "int32", description: "Aantal starts in de laatste 13 weken"})

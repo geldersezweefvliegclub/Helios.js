@@ -3,7 +3,7 @@ import {IsBoolean, IsOptional, IsString} from "class-validator";
 import {UpdateHeliosDocumentDto} from "../../generated/nestjs-dto/update-heliosDocument.dto";
 
 // uitbreiding van de gegenereerde DTO met de (niet-persistente) velden voor het uploaden van een bestand,
-// zie class.Documenten.inc.php UpdateObject(): DOC_NAAM + BASE64_DOC worden opgeslagen als bestand op de
+// DOC_NAAM + BASE64_DOC worden opgeslagen als bestand op de
 // server, waarna URL automatisch wordt gevuld met de locatie van het opgeslagen bestand
 export class UpdateHeliosDocumentRequest extends UpdateHeliosDocumentDto
 {

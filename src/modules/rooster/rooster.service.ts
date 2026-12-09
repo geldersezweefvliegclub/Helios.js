@@ -171,7 +171,7 @@ export class RoosterService extends IHeliosService
       this.eventEmitter.emit(DatabaseEvents.Removed, this.constructor.name, id, db, actorId);
    }
 
-   // clubbedrijf is er alleen op zaterdag en zondag tussen 1 maart en 1 november, zie AddObject() in class.Rooster.inc.php
+   // clubbedrijf is er alleen op zaterdag en zondag tussen 1 maart en 1 november
    private isClubBedrijf(datum: Date): boolean
    {
       const weekdag = datum.getUTCDay();          // 0 = zondag, 6 = zaterdag
@@ -191,8 +191,7 @@ export class RoosterService extends IHeliosService
       return binnenSeizoen && weekdag >= 1 && weekdag <= 5;
    }
 
-   // winterwerk is er op zaterdag buiten het clubseizoen. De PHP conditie in AddObject() is nooit waar (datum < 301
-   // EN >= 1101, en een string/int vergelijking op de weekdag), hier is de bedoelde logica geïmplementeerd
+   // winterwerk is er op zaterdag buiten het clubseizoen
    private isWinterWerk(datum: Date): boolean
    {
       return !this.inClubSeizoen(datum) && datum.getUTCDay() === 6;

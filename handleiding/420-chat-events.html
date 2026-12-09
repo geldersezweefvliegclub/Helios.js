@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Google Chat naar Helios</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>42. Google Chat naar Helios</h1>
+    <p>
+        Gebruikers kunnen de Chat app een bericht sturen of hem aan een space toevoegen. Google Chat stuurt die events naar
+        helios2chat, dat ze verwerkt en waar nodig de REST API van Helios.js aanroept. De code staat in
+        <code>src/chat2helios</code>. Zie <a href="400-chat.html">hoofdstuk 40</a> voor de algemene werking.
+    </p>
+    <div class="let-op">
+        Dit deel is de basis: events komen binnen, worden gecontroleerd en gelogd, maar een bericht doet nog niets in
+        Helios. De functies van de Chat app worden later toegevoegd in <code>Chat2HeliosService.handleMessage()</code>.
+    </div>
+
+    <h2 id="werking">42.1 Hoe het werkt</h2>
+    <p>Google Chat stuurt ieder event als <code>POST /chat/events</code> met een JSON body (een Google Chat interaction event):</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Event type</th><th>Wat helios2chat doet</th></tr></thead>
+            <tbody>
+            <tr><td><code>ADDED_TO_SPACE</code></td><td>Logt in welke space de app is toegevoegd; geen antwoord.</td></tr>
+            <tr><td><code>REMOVED_FROM_SPACE</code></td><td>Niets.</td></tr>
+            <tr><td><code>MESSAGE</code></td><td>Logt het bericht (<code>argumentText</code>, de tekst zonder de vermelding van de app). Hier komt later het aanroepen van Helios.js.</td></tr>
+            <tr><td>overige (<code>CARD_CLICKED</code>, <code>APP_COMMAND</code>, ...)</td><td>Niets; alleen een debug regel in de log.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Het antwoord gaat synchroon terug in de HTTP response: een leeg object betekent geen antwoord, een object met
+        <code>text</code> wordt als bericht van de app in Chat getoond. Gaat er iets mis, dan krijgt de gebruiker
+        <em>Er ging iets mis bij het verwerken van je bericht.</em> en volgt een foutmail aan <code>ICT_EMAIL</code>.
+    </p>
+
+    <h2 id="beveiliging">42.2 Beveiliging</h2>
+    <p>
+        Iedereen die de url kent kan een request sturen. <code>ChatAuthGuard</code> laat daarom alleen requests van Google
+        Chat door. Google Chat stuurt een ID token mee in de header <code>Authorization: Bearer ...</code>. De guard
+        controleert:
+    </p>
+    <ol>
+        <li>dat het token geldig is en door Google ondertekend;</li>
+        <li>dat de audience gelijk is aan <code>GOOGLE_CHAT_AUDIENCE</code>, de url van het endpoint;</li>
+        <li>dat de afzender <code>chat@system.gserviceaccount.com</code> is, met een geverifieerd e-mailadres.</li>
+    </ol>
+    <p>
+        Klopt een van deze niet, of ontbreekt het token, dan volgt <code>401 Unauthorized</code> en een waarschuwing in de
+        log. Is <code>GOOGLE_CHAT_AUDIENCE</code> niet gezet, dan worden alle events geweigerd.
+    </p>
+    <div class="let-op">
+        Met <code>GOOGLE_CHAT_VERIFY=false</code> staat de controle uit: dat is alleen bedoeld voor lokaal ontwikkelen.
+        Bij ieder event staat dan een waarschuwing in de log.
+    </div>
+
+    <h2 id="configuratie">42.3 Configuratie</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>PORT</code></td><td>HTTP poort, standaard <code>3001</code>.</td></tr>
+            <tr><td><code>GOOGLE_CHAT_AUDIENCE</code></td><td>De HTTP endpoint url van de Chat app, bijv. <code>https://helios2chat.gezc.org/chat/events</code>. Moet precies gelijk zijn aan de url in de Google Cloud console.</td></tr>
+            <tr><td><code>GOOGLE_CHAT_VERIFY</code></td><td><code>false</code> = token controle uit (alleen lokaal ontwikkelen). Standaard aan.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        In de Google Cloud console: Google Chat API &rarr; <em>Configuration</em> &rarr; <em>Connection settings</em>: kies
+        <strong>HTTP endpoint URL</strong> en vul <code>https://&lt;host&gt;/chat/events</code> in. Zet dezelfde url in
+        <code>GOOGLE_CHAT_AUDIENCE</code>. Het endpoint moet via https vanaf internet bereikbaar zijn.
+    </p>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

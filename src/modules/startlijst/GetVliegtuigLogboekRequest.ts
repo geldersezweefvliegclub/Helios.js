@@ -2,11 +2,11 @@ import {GetObjectsDateRequest} from "../../core/DTO/IHeliosFilter";
 import {IsOptional, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 
-// query parameters voor Startlijst.GetVliegtuigLogboek, zie class.Startlijst.inc.php GetVliegtuigLogboek()
+// query parameters voor Startlijst.GetVliegtuigLogboek
 export class GetVliegtuigLogboekRequest extends GetObjectsDateRequest
 {
    // overschrijft de generieke ID (van GetObjectsRequest, bedoeld om op het eigen record-ID te filteren) -
-   // voor dit endpoint is ID het vliegtuig ID, exact zoals in de PHP implementatie
+   // voor dit endpoint is ID het vliegtuig ID
    @IsOptional()
    @IsUUID()
    @ApiProperty({name: 'GUID', required: false, type: String, description: 'Logboek voor specifiek vliegtuig, GUID is database GUID van het vliegtuig'})

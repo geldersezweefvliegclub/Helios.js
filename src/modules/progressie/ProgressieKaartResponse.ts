@@ -1,7 +1,6 @@
 import {ApiProperty} from "@nestjs/swagger";
 
-// een competentie met (indien aanwezig) de progressie van een specifiek lid erop geplakt, zie ProgressieKaart()
-// in class.Progressie.inc.php. Wordt gebruikt door zowel ProgressieKaart als ProgressieBoom. Losstaand van
+// een competentie met (indien aanwezig) de progressie van een specifiek lid erop geplakt. Wordt gebruikt door zowel ProgressieKaart als ProgressieBoom. Losstaand van
 // GetObjectsRefCompetentiesResponse omdat RefCompetentie zelf ook een (ander) SCORE veld heeft.
 export class ProgressieKaartResponse
 {

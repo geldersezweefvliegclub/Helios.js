@@ -13,7 +13,7 @@ import {safeStringify} from "../../core/helpers/LogHelper";
 import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
 import {toDateOnly} from "../../core/helpers/TimeDate";
 
-// transactie record inclusief de relaties die de PHP transacties_view samenvoegt
+// transactie record inclusief de relaties die nodig zijn voor de response
 type TransactieMetRelaties = Prisma.OperTransactieGetPayload<{
    include: {
       RefLid: true,
@@ -59,7 +59,7 @@ export class TransactiesService extends IHeliosService
       if (params === undefined)
          params = MaakGetObjectsRequest(GetObjectsOperTransactiesRequest, {VERWIJDERD: false});
 
-      // anders dan VanTot() kent PHP hier geen standaard periode: zonder DATUM/BEGIN_DATUM/EIND_DATUM worden alle
+      // anders dan VanTot() is er hier geen standaard periode: zonder DATUM/BEGIN_DATUM/EIND_DATUM worden alle
       // transacties opgehaald, en met alleen BEGIN_DATUM of EIND_DATUM is de andere kant open
       const beginVanDag = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
       const eindVanDag = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
@@ -86,7 +86,7 @@ export class TransactiesService extends IHeliosService
                ]
          }
 
-      // net als PHP standaard gesorteerd op ID en maximaal 5000 records; totaal is altijd het volledige aantal
+      // standaard gesorteerd op ID en maximaal 5000 records; totaal is altijd het volledige aantal
       const count = await this.dbService.operTransactie.count({where: where});
       const objs = await this.dbService.operTransactie.findMany({
          where: where,
@@ -149,7 +149,7 @@ export class TransactiesService extends IHeliosService
    }
 
    // zet een transactie om naar de API response: VLIEGDAG als kalenderdatum en BEDRAG, SALDO_VOOR en SALDO_NA als
-   // getal in plaats van Prisma Decimal, zie RecordToOutput() in class.Transacties.inc.php
+   // getal in plaats van Prisma Decimal
    MaakTransactieResponse(obj: OperTransactie): TransactieResponse
    {
       return {

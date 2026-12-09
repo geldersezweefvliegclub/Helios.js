@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Medical en bevoegdheid</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>46. Medical en bevoegdheid</h1>
+    <p>
+        helios2email controleert na een vliegdag of solovliegers een geldig medical hebben, en herinnert leden ruim op tijd
+        aan het verlengen ervan. Zie <a href="430-email.html">hoofdstuk 43</a> voor de algemene werking. De medical datum
+        staat in <code>ref_leden.MEDICAL</code> (<a href="120-module-leden.html">hoofdstuk 12</a>); het lid vult die zelf
+        in zijn profiel in.
+    </p>
+
+    <h2 id="geen-medical">46.1 Vlucht zonder geldig medical</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 22:05 (<code>CRON_VLUCHT_GEEN_MEDICAL</code>), als er vandaag gestart is.</td></tr>
+            <tr><td>Aan</td><td>De vlieger, met <code>CIMT_EMAIL</code> (standaard <code>cimt@gezc.org</code>) in kopie.</td></tr>
+            <tr><td>Onderwerp</td><td><code>Medical</code></td></tr>
+            <tr><td>Inhoud</td><td>Je hebt vandaag gevlogen, maar je medical ontbreekt of is verlopen; vul de geldigheidsdatum in je profiel in.</td></tr>
+            <tr><td>Gegevens</td><td><code>Startlijst/GetObjects</code>, <code>Leden/GetObjects</code></td></tr>
+            <tr><td>Template</td><td><code>vlucht-geen-medical.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/vlucht_geen_medical</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Een vlieger krijgt de mail als:</p>
+    <ul>
+        <li>hij vandaag een start met een starttijd had als vlieger, en het <strong>geen</strong> instructievlucht was
+            (de inzittende heeft geen medical nodig);</li>
+        <li>zijn lidtype studentenlid, erelid, lid, jeugdlid, private owner of veteraan is;</li>
+        <li>en <code>MEDICAL</code> leeg is of vóór vandaag ligt.</li>
+    </ul>
+    <p>Heeft de vlieger geen e-mailadres, dan krijgt ICT een mail, met CIMT in kopie.</p>
+
+    <h2 id="verlopen">46.2 Medical verloopt</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>De 1e van iedere maand om 03:00 (<code>CRON_MEDICAL_VERLOPEN</code>).</td></tr>
+            <tr><td>Aan</td><td>Ieder lid (lidtype erelid, lid, jeugdlid, studentenlid of private owner) van wie het medical binnen 61 dagen verloopt of al verlopen is. Een eigen mail per lid.</td></tr>
+            <tr><td>Onderwerp</td><td><code>Geldigheid medical</code></td></tr>
+            <tr><td>Inhoud</td><td>De geregistreerde geldigheidsdatum, met het verzoek het medical op tijd te verlengen of de nieuwe datum in te vullen.</td></tr>
+            <tr><td>Gegevens</td><td><code>Leden/GetObjects</code> (<code>TYPES</code>)</td></tr>
+            <tr><td>Template</td><td><code>medical-verlopen.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/medical_verlopen</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Een lid zonder medical datum krijgt geen herinnering. Wie zijn medical niet meer verlengt, haalt de datum uit zijn
+        profiel en krijgt dan geen herinneringen meer. Een verlopen medical blijft maandelijks een herinnering geven
+        zolang de datum er staat.
+    </p>
+
+    <h2 id="bevoegdheid">46.3 Vlucht zonder bevoegdheid</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 21:10 (<code>CRON_VLUCHT_BEVOEGHEID</code>).</td></tr>
+            <tr><td>Aan</td><td>De vlieger, vanaf en met in kopie <code>CIMT_EMAIL</code>.</td></tr>
+            <tr><td>Onderwerp</td><td><code>Bevoegdheid &lt;callsigns&gt; &lt;naam&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>Je hebt vandaag gevlogen op een clubkist waarvoor in de administratie je bevoegdheid ontbreekt; neem contact op met een instructeur.</td></tr>
+            <tr><td>Gegevens</td><td><code>Startlijst/GetObjects</code>, <code>Vliegtuigen/GetObjects</code> (<code>CLUBKIST</code>), <code>Leden/GetObjects</code>, <code>Progressie/GetObjects</code>, <code>Startlijst/GetLogboek</code></td></tr>
+            <tr><td>Template</td><td><code>vlucht-bevoegheid.html</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Voor iedere solovlucht (geen instructievlucht) op een clubkist wordt gekeken of de vlieger minstens één van de
+        bevoegdheden van dat vliegtuig heeft (<code>BEVOEGDHEID_LOKAAL_ID</code> of <code>BEVOEGDHEID_OVERLAND_ID</code>,
+        <a href="130-module-vliegtuigen.html">hoofdstuk 13</a>) in zijn progressie
+        (<a href="230-module-progressie.html">hoofdstuk 23</a>).
+    </p>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

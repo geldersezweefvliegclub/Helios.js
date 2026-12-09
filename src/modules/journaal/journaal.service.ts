@@ -13,7 +13,7 @@ import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
 import {RegCall} from "../../core/helpers/RegCall";
 import {JournaalStatus} from "../../core/enums/JournaalStatus";
 
-// journaal record inclusief de relaties die de PHP journaal_view samenvoegt
+// journaal record inclusief de gerelateerde records
 type JournaalMetRelaties = Prisma.OperJournaalGetPayload<{
    include: {
       Vliegtuig: true,
@@ -124,14 +124,14 @@ export class JournaalService extends IHeliosService
    async AddObject(data: Prisma.OperJournaalUncheckedCreateInput, actorId: number): Promise<OperJournaal>
    {
       this.logger.verbose(`JournaalService.AddObject(${safeStringify({data})})`);
-      // minstens een van beide moet gezet zijn - zie AddObject() in class.Journaal.inc.php
+      // minstens een van beide moet gezet zijn
       if (!data.VLIEGTUIG_ID && !data.ROLLEND_ID)
          throw new HttpException(`VLIEGTUIG_ID of ROLLEND_ID is verplicht`, HttpStatus.BAD_REQUEST);
 
       // MELDER_ID wordt standaard de ingelogde gebruiker als niet meegegeven
       data.MELDER_ID ??= actorId;
 
-      // STATUS_ID wordt standaard "Gemeld" als niet meegegeven - anders dan PHP, die dit verplicht stelt
+      // STATUS_ID wordt standaard "Gemeld" als niet meegegeven
       data.STATUS_ID ??= JournaalStatus.Gemeld;
 
       const obj = await this.dbService.operJournaal.create({

@@ -1,7 +1,7 @@
 import {ApiProperty} from "@nestjs/swagger";
 import {RefLidDto} from "../../generated/nestjs-dto/refLid.dto";
 
-// zie NogTeFactureren() in class.Facturen.inc.php: leden-record aangevuld met afgeleide velden
+// response van Facturen/NogTeFactureren: leden-record aangevuld met afgeleide velden
 export class NogTeFacturerenResponse extends RefLidDto
 {
    @ApiProperty({

@@ -312,7 +312,7 @@ export class PermissieService extends IHeliosService implements OnApplicationBoo
       return user.LIDTYPE_ID === LidType.DDWV;
    }
 
-   // zie isClubVlieger() in class.Leden.inc.php - anders dan isLid() hierboven telt Student hier ook mee
+   // anders dan isLid() hierboven telt Student hier ook mee
    isClubVlieger(user: Omit<RefLid, 'TEGOED'>): boolean
    {
       const result =

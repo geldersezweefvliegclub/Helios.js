@@ -22,8 +22,8 @@ import {StartlijstService} from "../startlijst/startlijst.service";
 import {VliegtuigenService} from "../vliegtuigen/vliegtuigen.service";
 import {GetObjectsRefVliegtuigenRequest} from "../vliegtuigen/GetObjectsRefVliegtuigenRequest";
 
-// de velden van de relaties die GetObjects nodig heeft (zie GetObjectsOperAanwezigLedenResponse). De PHP
-// aanwezig_leden_view voegde het hele lid toe, Helios.js haalt alleen op wat gebruikt wordt
+// de velden van de relaties die GetObjects nodig heeft (zie GetObjectsOperAanwezigLedenResponse). Niet het hele
+// lid, alleen wat gebruikt wordt
 const AANWEZIG_LID_RELATIES = {
    RefLid: {
       select: {
@@ -303,7 +303,7 @@ export class AanwezigLedenService extends IHeliosService
       return result;
    }
 
-   // Samenvatting van de aanmeldingen van een vliegdag, zie AanwezigLeden.Samenvatting() in de PHP implementatie
+   // Samenvatting van de aanmeldingen van een vliegdag
    async Samenvatting(datum: Date): Promise<AanwezigLedenSamenvattingResponse>
    {
       this.logger.verbose(`AanwezigLedenService.Samenvatting(${safeStringify({datum})})`);

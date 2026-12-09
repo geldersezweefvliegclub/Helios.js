@@ -12,7 +12,7 @@ import {safeStringify} from "../../core/helpers/LogHelper";
 import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
 import {toDateOnly} from "../../core/helpers/TimeDate";
 
-// dagrapport record inclusief de relaties die de PHP dagrapporten_view samenvoegt
+// dagrapport record inclusief de relaties (veld en invoerder)
 type DagRapportMetRelaties = Prisma.OperDagRapportGetPayload<{
    include: {
       Veld: true,

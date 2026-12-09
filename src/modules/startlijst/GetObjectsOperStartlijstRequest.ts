@@ -4,7 +4,7 @@ import {ApiProperty} from "@nestjs/swagger";
 import {OptionalBooleanTransform, OptionalNumberTransform} from "../../core/helpers/Transformers";
 
 export class GetObjectsOperStartlijstRequest extends GetObjectsDateRequest {
-    // specifieke velden voor GetObjects, zie route.Startlijst.php / class.Startlijst.inc.php GetObjects()
+    // specifieke velden voor Startlijst.GetObjects
     @IsOptional()
     @IsUUID()
     @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'Opvragen vluchten van een specifiek lid, als vlieger of als inzittende'})

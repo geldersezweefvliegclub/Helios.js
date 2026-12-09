@@ -1,7 +1,7 @@
 import {ApiProperty, ApiTags} from "@nestjs/swagger";
 import {OperProgressieDto} from "../../generated/nestjs-dto/operProgressie.dto";
 
-// deze velden komen uit de progressie_view in de PHP implementatie (join met ref_competenties, ref_leden en ref_types)
+// aanvullende velden uit de relaties met ref_competenties, ref_leden en ref_types
 @ApiTags('Progressie')
 export class GetObjectsOperProgressieResponse extends OperProgressieDto
 {

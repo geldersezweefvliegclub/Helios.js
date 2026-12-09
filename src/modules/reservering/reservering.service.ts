@@ -15,7 +15,7 @@ import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
 import {DatumZonderTijd, toDateOnly} from "../../core/helpers/TimeDate";
 import {RegCall} from "../../core/helpers/RegCall";
 
-// reservering record inclusief de relaties die de PHP reservering_view samenvoegt
+// reservering record inclusief de relaties die nodig zijn voor de response
 type ReserveringMetRelaties = Prisma.OperReserveringGetPayload<{
    include: {
       RefLid: true,
@@ -38,7 +38,7 @@ export class ReserveringService extends IHeliosService
    async GetObject(id: number): Promise<OperReservering>
    {
       this.logger.verbose(`ReserveringService.GetObject(${safeStringify({id})})`);
-      // Net als in de PHP implementatie wordt hier de ruwe tabel gebruikt, niet de reservering_view.
+      // Hier wordt alleen de tabel zelf gelezen, zonder relaties.
       const db = await this.dbService.operReservering.findUnique({
          where: {
             ID: id
@@ -52,7 +52,7 @@ export class ReserveringService extends IHeliosService
       return result;
    }
 
-   // Er mag maar een reservering per DATUM+VLIEGTUIG_ID bestaan, zie GetObjectByDetails() in class.Reservering.inc.php
+   // Er mag maar een reservering per DATUM+VLIEGTUIG_ID bestaan
    async GetObjectByDetails(datum: Date, vliegtuigId: number, uitgezonderdId?: number): Promise<OperReservering | null>
    {
       this.logger.verbose(`ReserveringService.GetObjectByDetails(${safeStringify({datum, vliegtuigId, uitgezonderdId})})`);
@@ -190,9 +190,8 @@ export class ReserveringService extends IHeliosService
    }
 
    // mag deze gebruiker nog een vliegtuig reserveren? Er mag maar één reservering open staan (een datum na vandaag).
-   // Enkel reserveringen die de gebruiker zelf heeft ingevoerd voor zichzelf tellen mee, zie magNogReserveren() in
-   // class.Reservering.inc.php. Anders dan PHP zonder grens op 31 december: reserveren kan 2 maanden vooruit, dus over
-   // de jaarwisseling heen. uitgezonderdId: deze reservering niet meetellen (bij het verzetten van de eigen reservering)
+   // Enkel reserveringen die de gebruiker zelf heeft ingevoerd voor zichzelf tellen mee. Er is geen grens op
+   // 31 december: reserveren kan 2 maanden vooruit, dus over de jaarwisseling heen. uitgezonderdId: deze reservering niet meetellen (bij het verzetten van de eigen reservering)
    async MagNogReserveren(lidId: number, uitgezonderdId?: number): Promise<boolean>
    {
       this.logger.verbose(`ReserveringService.MagNogReserveren(${safeStringify({lidId, uitgezonderdId})})`);

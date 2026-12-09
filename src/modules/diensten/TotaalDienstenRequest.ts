@@ -2,7 +2,7 @@ import {IsInt, IsOptional, IsUUID} from "class-validator";
 import {Type} from "class-transformer";
 import {ApiProperty} from "@nestjs/swagger";
 
-// DTO voor Diensten/TotaalDiensten, zie TotaalDiensten() in class.Diensten.inc.php
+// DTO voor Diensten/TotaalDiensten
 export class TotaalDienstenRequest {
    @Type(() => Number)
    @IsInt()

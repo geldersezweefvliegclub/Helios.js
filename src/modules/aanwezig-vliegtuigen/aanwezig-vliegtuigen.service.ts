@@ -16,7 +16,7 @@ import {StartlijstService} from "../startlijst/startlijst.service";
 import {AanmeldenVliegtuigRequest} from "./AanmeldenVliegtuigRequest";
 import {AfmeldenVliegtuigRequest} from "./AfmeldenVliegtuigRequest";
 
-// aanwezig vliegtuig record inclusief de relaties die de PHP aanwezig_vliegtuigen_view samenvoegt
+// aanwezig vliegtuig record inclusief de relaties die nodig zijn voor de response
 type AanwezigVliegtuigMetRelaties = Prisma.OperAanwezigVliegtuigGetPayload<{
    include: {
       Vliegtuig: { include: { VliegtuigType: true } },
@@ -146,7 +146,7 @@ export class AanwezigVliegtuigenService extends IHeliosService
    }
 
    // Aanmelden van een vliegtuig als aanwezig. Maakt een nieuw record aan, of past de bestaande aanmelding
-   // van dat vliegtuig op die dag aan, zie AanwezigVliegtuigen.Aanmelden() in de PHP implementatie.
+   // van dat vliegtuig op die dag aan.
    async Aanmelden(data: AanmeldenVliegtuigRequest, actorId: number): Promise<OperAanwezigVliegtuig>
    {
       this.logger.verbose(`AanwezigVliegtuigenService.Aanmelden(${safeStringify({data})})`);
@@ -215,7 +215,7 @@ export class AanwezigVliegtuigenService extends IHeliosService
       return result;
    }
 
-   // Afmelden van een aangemeld vliegtuig, zie AanwezigVliegtuigen.Afmelden() in de PHP implementatie.
+   // Afmelden van een aangemeld vliegtuig.
    async Afmelden(data: AfmeldenVliegtuigRequest, actorId: number): Promise<OperAanwezigVliegtuig>
    {
       this.logger.verbose(`AanwezigVliegtuigenService.Afmelden(${safeStringify({data})})`);

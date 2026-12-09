@@ -1,6 +1,6 @@
 import {ApiProperty, ApiTags} from "@nestjs/swagger";
 
-// aantal starts per startmethode, zie GetLogboekTotalen() in class.Startlijst.inc.php
+// aantal starts per startmethode, onderdeel van Startlijst.GetLogboekTotalen
 export class GetLogboekTotalenStartsResponse
 {
    @ApiProperty({type: String, nullable: true, description: 'Omschrijving van de startmethode'})
@@ -10,7 +10,7 @@ export class GetLogboekTotalenStartsResponse
    AANTAL: number;
 }
 
-// aantal starts en vliegtijd per vliegtuig, zie GetLogboekTotalen() in class.Startlijst.inc.php
+// aantal starts en vliegtijd per vliegtuig, onderdeel van Startlijst.GetLogboekTotalen
 export class GetLogboekTotalenVliegtuigResponse
 {
    @ApiProperty({type: String, description: 'Registratie en callsign van het vliegtuig'})
@@ -23,7 +23,7 @@ export class GetLogboekTotalenVliegtuigResponse
    VLIEGTIJD: string;
 }
 
-// totalen van het hele jaar, zie GetLogboekTotalen() in class.Startlijst.inc.php
+// totalen van het hele jaar, onderdeel van Startlijst.GetLogboekTotalen
 export class GetLogboekTotalenJaarResponse
 {
    @ApiProperty({type: "integer", format: "int32", description: 'Totaal aantal starts'})

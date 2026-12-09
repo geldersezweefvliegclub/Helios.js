@@ -109,7 +109,7 @@ export class ProgressieController extends HeliosController
       if (data.COMPETENTIE_ID === undefined || data.COMPETENTIE_ID === null)
          throw new HttpException("COMPETENTIE_ID is verplicht", HttpStatus.BAD_REQUEST);
 
-      // een lid mag geen eigen progressie aftekenen, zie AddObject() in class.Progressie.inc.php
+      // een lid mag geen eigen progressie aftekenen
       if (data.LID_ID === currentUser.ID)
          throw new HttpException("Mag geen eigen progressie toevoegen", HttpStatus.FORBIDDEN);
 
@@ -364,7 +364,7 @@ export class ProgressieController extends HeliosController
       return kaart;
    }
 
-   // zie heeftDataToegang() in include/helios.php - beheerder, instructeur of CIMT hebben data-toegang tot
+   // beheerder, instructeur of CIMT hebben data-toegang tot
    // andermans progressie
    private isBeheerderInstructeurOfCIMT(currentUser: RefLid): boolean
    {
@@ -385,7 +385,7 @@ export class ProgressieController extends HeliosController
    // wordt aangeroepen nadat het record is opgehaald, zodat het niet twee keer uit de database gehaald wordt
    private heeftDataToegangGetObject(currentUser: RefLid, progressie: OperProgressie): void
    {
-      // ophalen mag alleen door het lid zelf, of iemand met data-toegang, zie GetObject() in class.Progressie.inc.php
+      // ophalen mag alleen door het lid zelf, of iemand met data-toegang
       this.controleerLidToegang(currentUser, progressie.LID_ID);
    }
 
@@ -439,14 +439,14 @@ export class ProgressieController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Progressie/ProgressieKaart
    private heeftDataToegangProgressieKaart(currentUser: RefLid, lidId?: number): void
    {
-      // zie ProgressieKaart() in class.Progressie.inc.php: een ander LID_ID opvragen mag alleen met data-toegang
+      // een ander LID_ID opvragen mag alleen met data-toegang
       this.controleerLidToegang(currentUser, lidId ?? currentUser.ID);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Progressie/ProgressieBoom
    private heeftDataToegangProgressieBoom(currentUser: RefLid, lidId?: number): void
    {
-      // zie ProgressieBoom() in class.Progressie.inc.php: een ander LID_ID opvragen mag alleen met data-toegang
+      // een ander LID_ID opvragen mag alleen met data-toegang
       this.controleerLidToegang(currentUser, lidId ?? currentUser.ID);
    }
 
@@ -459,7 +459,7 @@ export class ProgressieController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Progressie/StartAantekeningen
    private heeftDataToegangStartAantekeningen(currentUser: RefLid, lidId?: number): void
    {
-      // zie StartAantekeningen() in class.Progressie.inc.php: een ander LID_ID opvragen mag alleen met data-toegang
+      // een ander LID_ID opvragen mag alleen met data-toegang
       this.controleerLidToegang(currentUser, lidId ?? currentUser.ID);
    }
 }

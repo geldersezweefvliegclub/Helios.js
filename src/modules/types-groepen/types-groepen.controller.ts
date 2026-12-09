@@ -171,7 +171,7 @@ export class TypesGroepenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/AddObject
    private heeftDataToegangAddObject(currentUser: RefLid): void
    {
-      // alleen de beheerder, zie heeftDataToegang(null, false) in AddObject() van class.TypesGroepen.inc.php
+      // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -179,7 +179,7 @@ export class TypesGroepenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/UpdateObject
    private heeftDataToegangUpdateObject(currentUser: RefLid): void
    {
-      // alleen de beheerder, zie heeftDataToegang(null, false) in UpdateObject() van class.TypesGroepen.inc.php
+      // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -187,7 +187,7 @@ export class TypesGroepenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/DeleteObject
    private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
-      // alleen de beheerder, zie heeftDataToegang(null, false) in VerwijderObject() van class.TypesGroepen.inc.php
+      // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -195,7 +195,7 @@ export class TypesGroepenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
-      // alleen de beheerder, bestaat niet in PHP; zelfde rechten als DeleteObject
+      // alleen de beheerder; zelfde rechten als DeleteObject
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -203,7 +203,7 @@ export class TypesGroepenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/RestoreObject
    private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
-      // alleen de beheerder, zie heeftDataToegang(null, false) in HerstelObject() van class.TypesGroepen.inc.php
+      // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }

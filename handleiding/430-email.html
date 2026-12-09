@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>helios2email</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>43. helios2email</h1>
+    <p>
+        helios2email is een losse applicatie (NestJS, zonder REST API) die op vaste tijden e-mails en SMS berichten
+        verstuurt met gegevens uit Helios: dagrapporten, logboeken, herinneringen voor diensten en medical, en overzichten
+        voor functionarissen. De broncode staat in de repository
+        <a href="https://github.com/geldersezweefvliegclub/helios2email">helios2email</a>. Dit hoofdstuk beschrijft de
+        werking in het algemeen; hoofdstuk 44 tot en met 49 beschrijven de berichten, gegroepeerd per onderwerp.
+    </p>
+
+    <h2 id="wat">43.1 Welke berichten</h2>
+    <p>De tijden zijn de standaardwaarden; iedere tijd is in te stellen met een <code>CRON_...</code> instelling (<a href="#configuratie">43.4</a>).</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Bericht</th><th>Aan</th><th>Wanneer</th><th>Hoofdstuk</th></tr></thead>
+            <tbody>
+            <tr><td>Dagrapport</td><td>Abonnees (instructeurs en beheerders met EMAIL_DAGINFO)</td><td>Dagelijks 22:30</td><td><a href="440-email-dagrapport.html#dagrapport">44.1</a></td></tr>
+            <tr><td>Herinnering dagrapport</td><td>Instructeur (clubdag) of veldleider (DDWV) van vandaag</td><td>Dagelijks 19:30</td><td><a href="440-email-dagrapport.html#herinnering">44.2</a></td></tr>
+            <tr><td>Rapportage rollend en vliegend materieel</td><td>Commissaris rollend / vliegend materieel</td><td>Dagelijks 23:00 en 23:05</td><td><a href="440-email-dagrapport.html#materieel">44.3</a></td></tr>
+            <tr><td>Rapportage veiligheid</td><td>Veiligheidsmanager</td><td>Dagelijks 23:10</td><td><a href="440-email-dagrapport.html#veiligheid">44.4</a></td></tr>
+            <tr><td>Dagelijks logboek</td><td>Iedere vlieger en inzittende van vandaag</td><td>Dagelijks 22:00</td><td><a href="450-email-vluchten.html#logboek">45.1</a></td></tr>
+            <tr><td>Startlijst sleepvluchten</td><td>SVS (sleepbedrijf)</td><td>Dagelijks 23:15</td><td><a href="450-email-vluchten.html#svs">45.2</a></td></tr>
+            <tr><td>Vlucht zonder geldig medical</td><td>Vlieger, kopie CIMT</td><td>Dagelijks 22:05</td><td><a href="460-email-medical.html#geen-medical">46.1</a></td></tr>
+            <tr><td>Medical verloopt</td><td>Lid van wie het medical binnen 61 dagen verloopt</td><td>1e van de maand 03:00</td><td><a href="460-email-medical.html#verlopen">46.2</a></td></tr>
+            <tr><td>Vlucht zonder bevoegdheid</td><td>Vlieger, kopie CIMT</td><td>Staat uit</td><td><a href="460-email-medical.html#bevoegdheid">46.3</a></td></tr>
+            <tr><td>Herinnering dienst (e-mail)</td><td>Ieder lid met een dienst over 3 dagen</td><td>Dagelijks 19:00</td><td><a href="470-email-diensten.html#email">47.1</a></td></tr>
+            <tr><td>Herinnering dienst (SMS)</td><td>Ieder lid met een dienst morgen (alleen clubdag)</td><td>Dagelijks 20:00</td><td><a href="470-email-diensten.html#sms">47.2</a></td></tr>
+            <tr><td>Vluchten niet-leden</td><td>Penningmeester</td><td>Dagelijks 23:30</td><td><a href="480-email-financieel.html#penningmeester">48.1</a></td></tr>
+            <tr><td>Startlijst DDWV</td><td>DDWV beheerder</td><td>Dagelijks 21:55</td><td><a href="480-email-financieel.html#ddwv">48.2</a></td></tr>
+            <tr><td>Facturen</td><td>Penningmeester</td><td>Dagelijks 23:55</td><td><a href="480-email-financieel.html#facturen">48.3</a></td></tr>
+            <tr><td>Welkom</td><td>Nieuw lid</td><td>Zodra een lid een inlognaam krijgt (MQTT)</td><td><a href="490-email-leden.html#welkom">49.1</a></td></tr>
+            <tr><td>DTO vluchten overzicht</td><td>DTO, kopie bestuur</td><td>1e van de maand 05:30, april t/m oktober</td><td><a href="490-email-leden.html#dto">49.2</a></td></tr>
+            <tr><td>DBO maandoverzicht</td><td>DTO, kopie bestuur</td><td>1e van de maand 03:50, april t/m november</td><td><a href="490-email-leden.html#dbo">49.3</a></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="werking">43.2 Hoe het werkt</h2>
+    <p>Ieder bericht heeft een eigen map onder <code>src/e-mail</code> (of <code>src/sms</code>) met steeds dezelfde opbouw:</p>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Bestand</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>*.scheduler.ts</code></td><td>Cron job (<code>@Cron</code>) die op het ingestelde tijdstip de workflow start. De tijdzone is <code>CRON_TIMEZONE</code>.</td></tr>
+        <tr><td><code>*-workflow.service.ts</code></td><td>Logt in bij Helios.js, haalt de gegevens op, bepaalt wie een bericht krijgt en verstuurt het.</td></tr>
+        <tr><td><code>*-mail.builder.ts</code></td><td>Maakt de HTML (of SMS tekst): vult een template uit de map <code>templates</code> met de gegevens.</td></tr>
+        <tr><td><code>*.module.ts</code></td><td>NestJS module; wordt geregistreerd in <code>src/app.module.ts</code>.</td></tr>
+        </tbody>
+    </table></div>
+    <ul>
+        <li><strong>Templates.</strong> <code>loadTemplate()</code> leest een HTML bestand uit <code>TEMPLATE_PATH</code> en
+            vervangt <code>{base64img}</code> door het GeZC logo (<code>gezc-logo.png</code>). <code>renderTemplate()</code>
+            vervangt de overige <code>{NAAM}</code> placeholders. Tekst uit Helios wordt altijd ge-escaped
+            (<code>escapeHtml</code>, <code>nl2br</code>).</li>
+        <li><strong>Versturen.</strong> De <code>GoogleService</code> verstuurt via de Gmail API met een Google service
+            account met domain-wide delegation (scope <code>gmail.send</code>), namens <code>GOOGLE_ADMIN_EMAIL</code>. Een
+            paar berichten gebruiken een ander afzenderadres (bijv. <code>cimt@</code>, <code>ddwv@</code>); dat adres
+            moet in Gmail als "verzenden als" adres van <code>GOOGLE_ADMIN_EMAIL</code> ingesteld zijn. Berichten aan
+            meerdere leden gaan in <code>Bcc</code> of als losse mail per lid, zodat leden elkaars adres niet zien.</li>
+        <li><strong>SMS.</strong> De <code>MessageBirdService</code> verstuurt SMS berichten via de REST API van MessageBird
+            (<a href="470-email-diensten.html#sms">47.2</a>).</li>
+        <li><strong>MQTT.</strong> helios2email abonneert alleen op <code>gezc/helios</code>
+            (<a href="070-audit-mqtt.html#mqtt">7.3</a>) en gebruikt daarvan alleen de wijzigingen van
+            <code>ref_leden</code>, voor de welkomstmail (<a href="490-email-leden.html#welkom">49.1</a>). Alle andere
+            berichten werken met cron jobs.</li>
+        <li><strong>Geen geheugen.</strong> helios2email bewaart niets. Wat er gemeld moet worden volgt steeds uit de
+            gegevens van vandaag, vaak uit de audit trail (<a href="070-audit-mqtt.html">hoofdstuk 7</a>). Een gemiste
+            cron job (bijv. tijdens een herstart) wordt niet ingehaald.</li>
+    </ul>
+
+    <h2 id="helios">43.3 Toegang tot Helios.js</h2>
+    <p>
+        helios2email gebruikt de REST API van Helios.js met een eigen lokaal account. De url, de inlognaam en het
+        wachtwoord staan in <code>.env</code>:
+    </p>
+    <pre><code>HELIOS_URL=https://&lt;helios.js api&gt;/
+HELIOS_USERNAME=helios2email
+HELIOS_PASSWORD=...</code></pre>
+    <p>
+        Iedere workflow logt eerst in met <code>Login/Login</code> (Basic authentication) en gebruikt het access token
+        voor de volgende aanroepen (<a href="330-module-login.html">hoofdstuk 33</a>). Het account heeft de rol
+        <strong>Systeem koppeling</strong> (<a href="060-autorisatie.html#rollen">6.3</a>) en via de
+        <a href="060-autorisatie.html#permissies">permissietabel</a> deze endpoints:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Endpoint</th><th>Voor</th></tr></thead>
+            <tbody>
+            <tr><td><code>Leden.GetObjects</code></td><td>Bijna alle berichten: e-mailadres, mobiel, medical, lidtype van de leden</td></tr>
+            <tr><td><code>Audit.GetObjects</code></td><td>Gewijzigde dagrapporten (44) en transacties met een factuurnummer (48.3)</td></tr>
+            <tr><td><code>Daginfo.GetObjects</code>, <code>DagRapporten.GetObjects</code></td><td>Dagrapport (44.1)</td></tr>
+            <tr><td><code>Rooster.GetObject</code>, <code>Rooster.GetObjects</code></td><td>Is het een clubdag of DDWV dag; clubdagen van een maand (49.3)</td></tr>
+            <tr><td><code>Diensten.GetObjects</code></td><td>Herinneringen voor diensten en dagrapport (44.2, 47)</td></tr>
+            <tr><td><code>Startlijst.GetObjects</code>, <code>Startlijst.GetLogboek</code>, <code>Startlijst.GetLogboekTotalen</code></td><td>Logboek, medical, startlijsten, DTO overzicht</td></tr>
+            <tr><td><code>AanwezigLeden.GetObjects</code></td><td>DBO maandoverzicht (49.3)</td></tr>
+            <tr><td><code>Vliegtuigen.GetObjects</code>, <code>Progressie.GetObjects</code></td><td>Bevoegdheidscontrole (46.3)</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="let-op">
+        <strong>Afgeschermde velden.</strong> <code>Leden.GetObjects</code> schermt velden af
+        (<a href="060-autorisatie.html#velden">6.7</a>). Die afscherming geldt niet voor de rol Systeem koppeling: het
+        account krijgt alle gegevens van een lid, ook van leden met <code>PRIVACY</code>, behalve wachtwoord en
+        inlognaam. Zo werken de medical controles (46), de SMS herinnering (47.2), het overzicht vluchten niet-leden
+        (48.1) en het DTO overzicht (49.2) voor alle leden.
+    </div>
+
+    <h2 id="configuratie">43.4 Configuratie</h2>
+    <p>
+        De instellingen staan in <code>.env</code> en worden bij het opstarten gecontroleerd (Joi schema in
+        <code>src/app.module.ts</code>). <code>.env.example</code> bevat alle instellingen met hun standaardwaarde.
+        Laat een optionele instelling zonder waarde weg: een lege waarde wordt bij de controle afgekeurd (behalve bij
+        <code>DAGINFO_ALWAYS_TO</code> en de MQTT instellingen).
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api (verplicht).</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met de rol Systeem koppeling (verplicht).</td></tr>
+            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>JSON sleutel van het Google service account (verplicht).</td></tr>
+            <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Account waarnamens het service account mailt; de standaard afzender (verplicht).</td></tr>
+            <tr><td><code>TEMPLATE_PATH</code></td><td>Map met de HTML templates en het logo, standaard <code>./templates</code>.</td></tr>
+            <tr><td><code>VERZENDEN_EMAIL</code>, <code>VERZENDEN_SMS</code></td><td><code>false</code> = niets versturen, alleen loggen wat verstuurd zou worden (ontwikkeling).</td></tr>
+            <tr><td><code>MESSAGEBIRD_API_KEY</code>, <code>MESSAGEBIRD_ORIGINATOR</code></td><td>SMS via MessageBird: API key en afzendernaam (standaard <code>GeZC</code>).</td></tr>
+            <tr><td><code>CRON_...</code></td><td>Tijdstip per bericht, als cron expressie; zie de tabel hieronder.</td></tr>
+            <tr><td><code>CRON_TIMEZONE</code></td><td>Tijdzone van de cron jobs, standaard <code>Europe/Amsterdam</code>.</td></tr>
+            <tr><td><code>DAGINFO_ALWAYS_TO</code></td><td>Extra ontvangers van het dagrapport, gescheiden door komma's.</td></tr>
+            <tr><td><code>PENNINGMEESTER_EMAIL</code>, <code>STARTADMIN_EMAIL</code>, <code>CIMT_EMAIL</code>, <code>ROLLEND_EMAIL</code>, <code>VLIEGEND_EMAIL</code>, <code>VEILIGHEID_EMAIL</code>, <code>SVS_EMAIL</code>, <code>DDWV_EMAIL</code>, <code>BESTUUR_EMAIL</code>, <code>DTO_EMAIL</code>, <code>LEDEN_EMAIL</code>, <code>ICT_EMAIL</code></td><td>Adressen van de functionarissen. Elk heeft een standaardwaarde op <code>gezc.org</code>; zie de berichten. Foutmeldingen gaan naar <code>ICT_EMAIL</code>.</td></tr>
+            <tr><td><code>DBO_MAANDOVERZICHT_EMAIL</code></td><td>Ontvanger van het DBO maandoverzicht (49.3); zonder waarde <code>DTO_EMAIL</code>.</td></tr>
+            <tr><td><code>MQTT_BROKER_URL</code></td><td>Url van de MQTT broker. Leeg = MQTT uit: geen welkomstmails en geen heartbeat.</td></tr>
+            <tr><td><code>MQTT_TOPIC</code></td><td>Topic voor de wijzigingen van leden, standaard <code>gezc/helios</code>.</td></tr>
+            <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inloggen bij de broker.</td></tr>
+            <tr><td><code>LOGGER_LEVEL</code>, <code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logniveau en de Seq server (<a href="040-configuratie.html#logging">4.5</a>).</td></tr>
+            <tr><td><code>INSTANCE</code></td><td>Naam van de installatie, bijv. <code>Productie</code>; in de log en de heartbeat.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Cron instelling</th><th>Standaard</th><th>Bericht</th></tr></thead>
+            <tbody>
+            <tr><td><code>CRON_DAGINFO</code></td><td><code>30 22 * * *</code></td><td>Dagrapport</td></tr>
+            <tr><td><code>CRON_HERINNERING_DAGINFO</code></td><td><code>30 19 * * *</code></td><td>Herinnering dagrapport</td></tr>
+            <tr><td><code>CRON_ROLLEND</code>, <code>CRON_VLIEGEND</code></td><td><code>0 23 * * *</code>, <code>5 23 * * *</code></td><td>Rollend en vliegend materieel</td></tr>
+            <tr><td><code>CRON_VEILIGHEIDSMANAGER</code></td><td><code>10 23 * * *</code></td><td>Veiligheid</td></tr>
+            <tr><td><code>CRON_LOGBOEK</code></td><td><code>0 22 * * *</code></td><td>Dagelijks logboek</td></tr>
+            <tr><td><code>CRON_SVS</code></td><td><code>15 23 * * *</code></td><td>Startlijst sleepvluchten</td></tr>
+            <tr><td><code>CRON_VLUCHT_GEEN_MEDICAL</code></td><td><code>5 22 * * *</code></td><td>Vlucht zonder geldig medical</td></tr>
+            <tr><td><code>CRON_MEDICAL_VERLOPEN</code></td><td><code>0 3 1 * *</code></td><td>Medical verloopt</td></tr>
+            <tr><td><code>CRON_VLUCHT_BEVOEGHEID</code></td><td><code>10 21 * * *</code></td><td>Vlucht zonder bevoegdheid</td></tr>
+            <tr><td><code>CRON_HERINNERING_DIENSTEN</code></td><td><code>0 19 * * *</code></td><td>Herinnering dienst (e-mail)</td></tr>
+            <tr><td><code>CRON_HERINNERING_DIENSTEN_SMS</code></td><td><code>0 20 * * *</code></td><td>Herinnering dienst (SMS)</td></tr>
+            <tr><td><code>CRON_PENNINGMEESTER</code></td><td><code>30 23 * * *</code></td><td>Vluchten niet-leden</td></tr>
+            <tr><td><code>CRON_DDWV</code></td><td><code>55 21 * * *</code></td><td>Startlijst DDWV</td></tr>
+            <tr><td><code>CRON_FACTUREN</code></td><td><code>55 23 * * *</code></td><td>Facturen</td></tr>
+            <tr><td><code>CRON_DTO_VLUCHTEN</code></td><td><code>30 5 1 4-10 *</code></td><td>DTO vluchten overzicht</td></tr>
+            <tr><td><code>CRON_DBO_MAANDOVERZICHT</code></td><td><code>50 3 1 4-11 *</code></td><td>DBO maandoverzicht</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        De cron expressies worden gelezen als de applicatie start; na een wijziging in <code>.env</code> moet
+        helios2email opnieuw gestart worden.
+    </p>
+
+    <h2 id="fouten">43.5 Fouten, log en heartbeat</h2>
+    <ul>
+        <li>Mislukt een aanroep van Helios.js, dan logt de <code>APIService</code> de fout en stuurt een foutmail naar
+            <code>ICT_EMAIL</code>. De workflow stopt dan; de berichten die al verstuurd zijn blijven verstuurd.</li>
+        <li>Heeft een lid dat een persoonlijke mail moet krijgen geen e-mailadres, dan krijgt ICT (soms met CIMT in kopie)
+            een mail met het verzoek dat aan te vullen. De andere leden krijgen hun mail gewoon.</li>
+        <li>Een mislukte SMS wordt gelogd; de volgende SMS wordt wel verstuurd.</li>
+        <li>helios2email verstuurt een heartbeat op <code>gezc/heartbeat/helios2email/&lt;INSTANCE&gt;</code>, iedere minuut
+            en direct na een fout (<a href="070-audit-mqtt.html#heartbeat">7.6</a>). In Pegasus is de status te zien bij
+            Systeemstatus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>).</li>
+        <li>De log gaat naar de console en, als <code>LOGGER_SERVER_URL</code> gezet is, naar Seq.</li>
+    </ul>
+
+    <h2 id="code">43.6 Opbouw van de code</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>
+            <tbody>
+            <tr><td><code>src/e-mail/&lt;bericht&gt;</code></td><td>Per e-mail de scheduler, workflow, mail builder en module (zie <a href="#werking">43.2</a>).</td></tr>
+            <tr><td><code>src/sms</code></td><td><code>MessageBirdService</code> en de SMS herinnering voor diensten.</td></tr>
+            <tr><td><code>src/helios/services</code></td><td>De REST API van Helios.js: <code>APIService</code>, <code>LoginService</code> en een service per module (<code>LedenService</code>, <code>StartlijstService</code>, <code>AuditService</code>, ...). <code>LedenService</code> houdt de ledenlijst 5 minuten in het geheugen en zoekt leden daarin op ID op.</td></tr>
+            <tr><td><code>src/helios/mqtt</code></td><td><code>MqttService</code> (verbinding, <code>ref_leden</code> events) en de heartbeat.</td></tr>
+            <tr><td><code>src/google</code></td><td><code>GoogleService</code>: versturen via de Gmail API.</td></tr>
+            <tr><td><code>src/common</code></td><td>Hulpfuncties voor HTML (templates, escapen), datums en de foutmail.</td></tr>
+            <tr><td><code>templates</code></td><td>De HTML templates en het logo.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

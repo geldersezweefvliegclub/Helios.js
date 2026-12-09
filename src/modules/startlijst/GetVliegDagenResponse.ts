@@ -1,6 +1,6 @@
 import {ApiProperty, ApiTags} from "@nestjs/swagger";
 
-// een vliegdag met het aantal starts en de totale vliegtijd, zie GetVliegDagen() in class.Startlijst.inc.php
+// een vliegdag met het aantal starts en de totale vliegtijd, zie Startlijst.GetVliegDagen
 @ApiTags('Startlijst')
 export class GetVliegDagenResponse
 {

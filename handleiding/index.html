@@ -21,7 +21,7 @@
     </p>
 
     <!-- Nieuw hoofdstuk: maak een html bestand in deze directory (met de opbouw van een bestaande pagina), zet het
-         in HOOFDSTUKKEN in navigatie.js en voeg hier een <li> toe. De bestandsnaam begint met een volgnummer in
+         in HOOFDSTUKKEN in navigatie.js (een module met groep, een synchronisatie hoofdstuk met blok) en voeg hier een <li> toe. De bestandsnaam begint met een volgnummer in
          stappen van 10 (hoofdstuk 9 = 090-...), zodat de bestanden in dezelfde volgorde staan als in de handleiding.
          Een tussengevoegd hoofdstuk krijgt een nummer ertussen (bijv. 085-...). -->
     <ul class="hoofdstukken">
@@ -98,6 +98,80 @@
         <li><a href="320-module-audit.html">32. Audit</a></li>
         <li><a href="330-module-login.html">33. Login</a></li>
         <li><a href="340-module-systeem-status.html">34. Systeemstatus</a></li>
+    </ul>
+    <h2 id="synchronisatie">Synchronisatie</h2>
+    <p>Hoofdstuk 35 en verder beschrijven hoe helios-sync Helios gelijk houdt met andere systemen: eerst de werking in het algemeen, daarna ieder functioneel deel.</p>
+    <ul class="hoofdstukken">
+        <li>
+            <a href="350-sync.html">35. helios-sync</a>
+            <span class="omschrijving">MQTT en nachtelijke synchronisatie, toegang tot Helios.js, configuratie, fouten en heartbeat</span>
+        </li>
+        <li>
+            <a href="360-sync-google.html">36. Google Workspace</a>
+            <span class="omschrijving">Accounts, groepen en profielfoto van clubleden, opruimen van accounts</span>
+        </li>
+        <li>
+            <a href="370-sync-eboekhouden-leden.html">37. e-Boekhouden leden</a>
+            <span class="omschrijving">Leden in e-Boekhouden aanmaken, bijwerken en als verwijderd markeren</span>
+        </li>
+        <li>
+            <a href="380-sync-eboekhouden-facturen.html">38. e-Boekhouden facturen</a>
+            <span class="omschrijving">Contributie- en DDWV-facturen naar e-Boekhouden, factuurnummer terug in Helios</span>
+        </li>
+        <li>
+            <a href="390-sync-flarm.html">39. Flarm-code vliegtuigen</a>
+            <span class="omschrijving">Flarm-codes uit de Glidernet database in Helios</span>
+        </li>
+    </ul>
+
+    <h2 id="helios2chat">helios2chat</h2>
+    <p>Hoofdstuk 40 tot en met 42 beschrijven helios2chat, dat Helios koppelt aan Google Chat.</p>
+    <ul class="hoofdstukken">
+        <li>
+            <a href="400-chat.html">40. helios2chat</a>
+            <span class="omschrijving">Werking, toegang tot Helios.js, configuratie, fouten en heartbeat</span>
+        </li>
+        <li>
+            <a href="410-chat-journaal.html">41. Journaal naar Google Chat</a>
+            <span class="omschrijving">Meldingen uit het journaal als bericht in Google Chat, chat-koppelingen.json</span>
+        </li>
+        <li>
+            <a href="420-chat-events.html">42. Google Chat naar Helios</a>
+            <span class="omschrijving">Events uit Google Chat ontvangen en beveiligen</span>
+        </li>
+    </ul>
+
+    <h2 id="helios2email">helios2email</h2>
+    <p>Hoofdstuk 43 tot en met 49 beschrijven helios2email, dat automatisch e-mail en SMS verstuurt op basis van de gegevens in Helios.</p>
+    <ul class="hoofdstukken">
+        <li>
+            <a href="430-email.html">43. helios2email</a>
+            <span class="omschrijving">Overzicht van de berichten, werking, configuratie, fouten en heartbeat</span>
+        </li>
+        <li>
+            <a href="440-email-dagrapport.html">44. Dagrapport</a>
+            <span class="omschrijving">Dagrapport, herinnering, rollend en vliegend materieel, veiligheid</span>
+        </li>
+        <li>
+            <a href="450-email-vluchten.html">45. Logboek en startlijst</a>
+            <span class="omschrijving">Dagelijks logboek, startlijst sleepvluchten</span>
+        </li>
+        <li>
+            <a href="460-email-medical.html">46. Medical en bevoegdheid</a>
+            <span class="omschrijving">Vlucht zonder medical, medical verloopt, vlucht zonder bevoegdheid</span>
+        </li>
+        <li>
+            <a href="470-email-diensten.html">47. Herinnering diensten</a>
+            <span class="omschrijving">E-mail drie dagen vooraf, SMS de avond ervoor</span>
+        </li>
+        <li>
+            <a href="480-email-financieel.html">48. Financieel</a>
+            <span class="omschrijving">Vluchten niet-leden, startlijst DDWV, facturen</span>
+        </li>
+        <li>
+            <a href="490-email-leden.html">49. Leden en opleiding</a>
+            <span class="omschrijving">Welkom, DTO vluchten overzicht, DBO maandoverzicht</span>
+        </li>
     </ul>
 
     <footer>Helios — GeZC</footer>

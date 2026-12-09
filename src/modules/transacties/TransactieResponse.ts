@@ -2,7 +2,7 @@ import {ApiProperty, ApiTags, OmitType} from "@nestjs/swagger";
 import {OperTransactieDto} from "../../generated/nestjs-dto/operTransactie.dto";
 
 // een transactie zoals de API die teruggeeft: gelijk aan OperTransactieDto, maar BEDRAG, SALDO_VOOR en SALDO_NA zijn
-// getallen in plaats van Prisma Decimal strings, zoals in de PHP implementatie (RecordToOutput() in class.Transacties.inc.php)
+// getallen in plaats van Prisma Decimal strings
 @ApiTags('Transacties')
 export class TransactieResponse extends OmitType(OperTransactieDto, ['BEDRAG', 'SALDO_VOOR', 'SALDO_NA'] as const)
 {

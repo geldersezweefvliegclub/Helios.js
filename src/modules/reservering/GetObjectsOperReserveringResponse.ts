@@ -1,7 +1,7 @@
 import {ApiProperty, ApiTags} from "@nestjs/swagger";
 import {OperReserveringDto} from "../../generated/nestjs-dto/operReservering.dto";
 
-// deze velden komen uit de reservering_view in de PHP implementatie (join met ref_leden voor lid/invoerder en ref_vliegtuigen)
+// aanvullende velden uit de relaties met ref_leden (lid/invoerder) en ref_vliegtuigen
 @ApiTags('Reservering')
 export class GetObjectsOperReserveringResponse extends OperReserveringDto
 {

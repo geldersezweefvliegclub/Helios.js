@@ -18,7 +18,7 @@ import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
 // t/m JournaalStatus.Uitgesteld telt een journaal als openstaand (Opgelost/Afgetekend niet)
 const JOURNAAL_STATUS_LAATSTE_OPENSTAAND = JournaalStatus.Uitgesteld;
 
-// vliegtuig record inclusief de relaties die de PHP vliegtuigen_view samenvoegt
+// vliegtuig record inclusief de relaties die nodig zijn voor de response
 type VliegtuigMetRelaties = Prisma.RefVliegtuigGetPayload<{
    include: {
       VliegtuigType: true,
@@ -155,7 +155,7 @@ export class VliegtuigenService extends IHeliosService
       if (dbVliegtuigen)
          throw new HttpException("Vliegtuig met registratie " + dbVliegtuigen.REGISTRATIE + " bestaat al", HttpStatus.CONFLICT);
 
-      // een eenzitter is geen DBO vliegtuig, zie RequestToRecord() in class.Vliegtuigen.inc.php. Alleen als ZITPLAATSEN
+      // een eenzitter is geen DBO vliegtuig. Alleen als ZITPLAATSEN
       // of TRAINER aangepast wordt, zodat bv. een DeleteObject geen andere velden wijzigt
       if (data.ZITPLAATSEN !== undefined || data.TRAINER !== undefined)
       {

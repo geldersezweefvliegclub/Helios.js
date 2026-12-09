@@ -26,7 +26,7 @@ export function toTimeOnly(value: Date | null | undefined): string | null | unde
    return value.toISOString().slice(11, 19);
 }
 
-// formatteert een @db.Time kolom als "HH:mm" string, zonder seconden - zoals de PHP startlijst dat teruggeeft
+// formatteert een @db.Time kolom als "HH:mm" string, zonder seconden - zo geeft de startlijst tijden terug
 // (time_format('%H:%i') in de startlijst_view en substr(.., 0, 5) in RecordToOutput())
 export function toTimeHHmm(value: Date | null | undefined): string | null | undefined
 {

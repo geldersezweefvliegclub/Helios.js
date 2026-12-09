@@ -157,8 +157,7 @@ export class VliegtuigenController extends HeliosController
          if (data.REGISTRATIE.length < 4 || data.REGISTRATIE.length > 8)
             throw new HttpException("REGISTRATIE moet 4 tot 8 tekens lang zijn", HttpStatus.BAD_REQUEST);
 
-         // formaat zoals PH-123 of D-KABC, zie RequestToRecord() in class.Vliegtuigen.inc.php (daar [A-z], wat per
-         // ongeluk ook een aantal leestekens toestaat)
+         // formaat zoals PH-123 of D-KABC; bewust [A-Za-z] en niet [A-z], want dat staat ook een aantal leestekens toe
          if (!/^[A-Za-z]+-[A-Za-z0-9]+$/.test(data.REGISTRATIE))
             throw new HttpException("REGISTRATIE is onjuist", HttpStatus.BAD_REQUEST);
       }
@@ -191,9 +190,8 @@ export class VliegtuigenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/UpdateObject
    private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data: UpdateRefVliegtuigDto): Promise<void>
    {
-      // een clubkist mag alleen door de beheerder of een technicus aangepast worden, zie UpdateObject() in
-      // class.Vliegtuigen.inc.php (daar alleen de beheerder). Dat geldt ook voor het omzetten van een privékist naar
-      // een clubkist
+      // een clubkist mag alleen door de beheerder of een technicus aangepast worden. Dat geldt ook voor het omzetten
+      // van een privékist naar een clubkist
       if (this.permissieService.isBeheerder(currentUser) || this.permissieService.isTechnicus(currentUser))
          return;
 
@@ -205,7 +203,7 @@ export class VliegtuigenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/DeleteObject
    private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
-      // alleen de beheerder, zie heeftDataToegang(null, false) in VerwijderObject() van class.Vliegtuigen.inc.php
+      // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -213,7 +211,7 @@ export class VliegtuigenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
-      // alleen de beheerder, bestaat niet in PHP; zelfde rechten als DeleteObject
+      // alleen de beheerder; zelfde rechten als DeleteObject
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -221,7 +219,7 @@ export class VliegtuigenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/RestoreObject
    private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
-      // alleen de beheerder, zie heeftDataToegang(null, false) in HerstelObject() van class.Vliegtuigen.inc.php
+      // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }

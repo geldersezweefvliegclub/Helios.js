@@ -4,7 +4,7 @@ import {ApiProperty} from "@nestjs/swagger";
 import {CSVTransform} from "../../core/helpers/Transformers";
 
 export class GetObjectsOperProgressieRequest extends GetObjectsRequest {
-    // specifieke velden voor GetObjects, zie route.Progressie.php / class.Progressie.inc.php GetObjects()
+    // specifieke velden voor GetObjects
     @IsOptional()
     @IsUUID()
     @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'Opvragen progressie van een specifiek lid'})

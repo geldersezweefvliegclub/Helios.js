@@ -11,7 +11,7 @@ import {GetObjectsRefCompetentiesResponse} from "./GetObjectsRefCompetentiesResp
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
 
-// competentie record inclusief de relatie die de PHP competenties_view samenvoegt
+// competentie record inclusief de gerelateerde records
 type CompetentieMetRelaties = Prisma.RefCompetentieGetPayload<{
    include: {
       LeerfaseType: true,

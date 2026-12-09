@@ -171,7 +171,7 @@ async function bootstrap()
    });
 
    // Documenten/SaveObject krijgt het bestand als base64 (BASE64_DOC) in de JSON body. De standaard limiet van
-   // 100 KB is daarvoor te klein; 120 MB komt overeen met post_max_size van de PHP server. Alleen voor deze route,
+   // 100 KB is daarvoor te klein; 120 MB is ruim genoeg voor grote documenten. Alleen voor deze route,
    // de overige endpoints houden de standaard limiet. De route-specifieke parser moet vóór de algemene staan.
    // Achter een reverse proxy (Nginx Proxy Manager) is req.ip anders het adres van de proxy. Met trust proxy neemt
    // Express het echte adres van de client uit X-Forwarded-For, o.a. voor de blokkade na mislukte inlogpogingen

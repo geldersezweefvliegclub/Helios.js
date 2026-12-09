@@ -2,7 +2,7 @@ import {IsDate, IsInt, IsOptional, IsString, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 import {OptionalDateTransform, OptionalNumberTransform} from "../../core/helpers/Transformers";
 
-// query parameters voor Startlijst.GetVliegDagen, zie class.Startlijst.inc.php GetVliegDagen() - dit endpoint
+// query parameters voor Startlijst.GetVliegDagen - dit endpoint
 // kent geen START/DATUM/ID/VERWIJDERD, daarom géén GetObjectsRequest/GetObjectsDateRequest basisklasse
 export class GetVliegDagenRequest
 {

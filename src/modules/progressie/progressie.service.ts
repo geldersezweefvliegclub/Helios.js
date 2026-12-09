@@ -12,7 +12,7 @@ import {safeStringify} from "../../core/helpers/LogHelper";
 import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
 import {toDateOnly} from "../../core/helpers/TimeDate";
 
-// progressie record inclusief de relaties die de PHP progressie_view samenvoegt
+// progressie record inclusief de relaties die nodig zijn voor de response
 type ProgressieMetRelaties = Prisma.OperProgressieGetPayload<{
    include: {
       RefCompetentie: {include: {LeerfaseType: true}},

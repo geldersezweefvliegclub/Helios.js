@@ -1,7 +1,7 @@
 import {ApiProperty} from "@nestjs/swagger";
 import {IsArray, IsInt, IsUUID} from "class-validator";
 
-// zie AanmakenFacturen() in class.Facturen.inc.php
+// body voor Facturen/AanmakenFacturen
 export class AanmakenFacturenRequest
 {
    @IsInt()

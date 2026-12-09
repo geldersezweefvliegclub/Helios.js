@@ -2,7 +2,7 @@ import {ApiProperty} from "@nestjs/swagger";
 import {IsDateString, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString} from "class-validator";
 
 // body voor AanwezigVliegtuigen/Aanmelden - maakt een nieuwe aanmelding aan voor VLIEGTUIG_ID op DATUM, of
-// past de bestaande aanmelding aan als die al bestaat, zie AanwezigVliegtuigen.Aanmelden() in de PHP implementatie
+// past de bestaande aanmelding aan als die al bestaat
 export class AanmeldenVliegtuigRequest
 {
    @ApiProperty({type: "integer", format: "int32", description: "Vliegtuig dat wordt aangemeld"})

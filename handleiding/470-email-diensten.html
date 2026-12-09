@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Herinnering diensten</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>47. Herinnering diensten</h1>
+    <p>
+        Leden met een dienst in het rooster (<a href="190-module-diensten.html">hoofdstuk 19</a>) krijgen drie dagen van
+        tevoren een e-mail en op een clubdag de avond ervoor ook een SMS. Zie <a href="430-email.html">hoofdstuk 43</a>
+        voor de algemene werking.
+    </p>
+
+    <h2 id="email">47.1 E-mail, drie dagen vooraf</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 19:00 (<code>CRON_HERINNERING_DIENSTEN</code>), voor de diensten van over 3 dagen, als die dag volgens het rooster een clubdag of DDWV dag is.</td></tr>
+            <tr><td>Aan</td><td>Ieder lid met een dienst op die dag, een eigen mail per dienst.</td></tr>
+            <tr><td>Onderwerp</td><td><code>Je dienst voor &lt;dag dd-mm-jjjj&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>Het type dienst en de dienstijden: op een clubdag ochtend 8:30, overdracht startleider en lierist om 14:00, ochtend DDI 08:30–16:00, overlap (DBO) 10:30–18:00, middag DDI 14:00–einde; op een DDWV dag 9:00–15:00.</td></tr>
+            <tr><td>Gegevens</td><td><code>Rooster/GetObject</code>, <code>Diensten/GetObjects</code>, <code>Leden/GetObjects</code></td></tr>
+            <tr><td>Template</td><td><code>herinnering-diensten.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/herinnering_diensten</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        De dienstijden staan vast in de code (<code>getClubSchema</code>, <code>getDdwvSchema</code>); pas ze daar aan
+        als ze veranderen. Op een dag met zowel club bedrijf als DDWV gelden de tijden van de clubdag. Heeft een lid geen
+        e-mailadres, dan krijgt ICT een mail.
+    </p>
+
+    <h2 id="sms">47.2 SMS, de avond vooraf</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 20:00 (<code>CRON_HERINNERING_DIENSTEN_SMS</code>), voor de diensten van morgen, alleen als morgen een clubdag is.</td></tr>
+            <tr><td>Aan</td><td>Het mobiele nummer (<code>MOBIEL</code>) van ieder lid met een dienst morgen.</td></tr>
+            <tr><td>Tekst</td><td>"Beste &lt;voornaam&gt;, Morgen &lt;dag dd-mm-jjjj&gt; staat voor jou de dienst &lt;type&gt; ingeroosterd. Deze SMS sturen we als herinnering. Tot morgen" — kort genoeg voor één SMS.</td></tr>
+            <tr><td>Gegevens</td><td><code>Rooster/GetObject</code>, <code>Diensten/GetObjects</code>, <code>Leden/GetObjects</code></td></tr>
+            <tr><td>Code</td><td><code>src/sms/herinnering_diensten</code>, <code>src/sms/messagebird.service.ts</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li>De SMS gaat via de REST API van MessageBird, met <code>MESSAGEBIRD_API_KEY</code>. De afzender is
+            <code>MESSAGEBIRD_ORIGINATOR</code> (standaard <code>GeZC</code>, hoogstens 11 tekens).</li>
+        <li>Zonder <code>MESSAGEBIRD_API_KEY</code> mislukt iedere SMS (gelogd als fout). Met
+            <code>VERZENDEN_SMS=false</code> wordt alleen gelogd.</li>
+        <li>Een lid zonder mobiel nummer wordt overgeslagen (waarschuwing in de log); ICT krijgt hier geen mail over.</li>
+        <li>Het nummer gaat ongewijzigd naar MessageBird; het moet daarom in een vorm staan die MessageBird begrijpt.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

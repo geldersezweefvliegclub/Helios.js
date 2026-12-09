@@ -2,9 +2,7 @@ import {IsInt, IsOptional, IsString, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 import {OptionalNumberTransform} from "../../core/helpers/Transformers";
 
-// query parameters voor Startlijst.GetVliegtuigLogboekTotalen, zie class.Startlijst.inc.php
-// GetVliegtuigLogboekTotalen() - dit endpoint kent geen MAX/START/SORT (PHP wijst die af als onjuiste
-// parameter), daarom géén GetObjectsRequest/GetObjectsDateRequest basisklasse
+// query parameters voor Startlijst.GetVliegtuigLogboekTotalen - dit endpoint kent geen MAX/START/SORT, daarom géén GetObjectsRequest/GetObjectsDateRequest basisklasse
 export class GetVliegtuigLogboekTotalenRequest
 {
    @IsOptional()

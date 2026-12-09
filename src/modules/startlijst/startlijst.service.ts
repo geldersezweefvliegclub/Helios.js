@@ -48,7 +48,7 @@ import {Vliegveld} from "../../core/enums/Vliegveld";
 const TERLET_LATITUDE = 52.0507;
 const TERLET_LONGITUDE = 5.9292;
 
-// startlijst record inclusief de relaties die de PHP startlijst_view samenvoegt
+// startlijst record inclusief de relaties (vliegtuig, leden, types, daginfo, rooster)
 type StartlijstMetRelaties = Prisma.OperStartlijstGetPayload<{
    include: {
       Vliegtuig: {include: {VliegtuigType: true}},
@@ -62,7 +62,7 @@ type StartlijstMetRelaties = Prisma.OperStartlijstGetPayload<{
 }>;
 
 // beperking van de dataset van GetObjects() en GetVliegDagen() voor gebruikers zonder volledige toegang, bepaald in
-// de controller (zie GetObjects()/GetVliegDagen() in class.Startlijst.inc.php)
+// de controller (zie BeperkingGetObjects()/BeperkingGetVliegDagen())
 export interface StartlijstBeperking
 {
    LID_ID?: number;     // alleen vluchten met dit lid als vlieger of inzittende ...
@@ -101,7 +101,7 @@ export class StartlijstService extends IHeliosService
    async GetObject(id: number): Promise<OperStartlijst>
    {
       this.logger.verbose(`StartlijstService.GetObject(${safeStringify({id})})`);
-      // Net als in de PHP implementatie wordt hier de ruwe tabel gebruikt, niet de startlijst_view.
+      // Hier wordt de ruwe tabel gebruikt, zonder de relaties.
       const db = await this.dbService.operStartlijst.findUnique({
          where: {
             ID: id
@@ -128,7 +128,7 @@ export class StartlijstService extends IHeliosService
       if (params.DDWV)
          ddwvDatums = await this.DDWVDatums();
 
-      // SELECTIE zoekt net als PHP ook in REG_CALL ("REGISTRATIE (CALLSIGN)"), dat geen kolom is - daarom eerst de
+      // SELECTIE zoekt ook in REG_CALL ("REGISTRATIE (CALLSIGN)"), dat geen kolom is - daarom eerst de
       // vliegtuigen bepalen waarvan de REG_CALL de zoektekst bevat (hoofdletterongevoelig, zoals MySQL LIKE)
       let selectieVliegtuigIds: number[] = [];
       if (params.SELECTIE)
@@ -221,7 +221,7 @@ export class StartlijstService extends IHeliosService
       let beginDatum = params.BEGIN_DATUM ?? (params.JAAR !== undefined ? new Date(Date.UTC(params.JAAR, 0, 1)) : undefined);
       const eindDatum = params.EIND_DATUM ?? (params.JAAR !== undefined ? new Date(Date.UTC(params.JAAR, 11, 31)) : undefined);
 
-      // anders dan de generieke GetObjects()/VanTot(), kent GetLogboek() in PHP geen standaard tijdsvenster:
+      // anders dan de generieke GetObjects()/VanTot(), kent GetLogboek() geen standaard tijdsvenster:
       // zonder DATUM/BEGIN_DATUM/EIND_DATUM/JAAR wordt het volledige logboek teruggegeven. VanTot() valt bij
       // afwezigheid van alle drie de datumparameters echter terug op "enkel het huidige kalenderjaar" - dat
       // wordt hier voorkomen door een ruim genoeg beginpunt te forceren.
@@ -270,15 +270,15 @@ export class StartlijstService extends IHeliosService
    }
 
    // logboek van een vliegtuig: per gevlogen dag het aantal starts, lierstarts, sleepstarts en de totale
-   // vliegtijd, zie GetVliegtuigLogboek() in class.Startlijst.inc.php. De privacy-check (CLUBKIST / recent
+   // vliegtijd. De privacy-check (CLUBKIST / recent
    // zelf gevlogen / beheerder-achtige rol) gebeurt in de controller, waar currentUser beschikbaar is - deze
    // functie krijgt het REG_CALL van het vliegtuig al aangeleverd (elke rij heeft toch hetzelfde vliegtuig).
    async GetVliegtuigLogboek(params: GetVliegtuigLogboekRequest, regCall: string): Promise<IHeliosGetObjectsResponse<GetVliegtuigLogboekResponse>>
    {
       this.logger.verbose(`StartlijstService.GetVliegtuigLogboek(${safeStringify({params, regCall})})`);
 
-      // zonder BEGIN_DATUM/EIND_DATUM valt GetVliegtuigLogboek() in PHP terug op het huidige kalenderjaar -
-      // dat is toevallig ook precies VanTot()'s eigen standaardgedrag, dus geen speciale behandeling nodig
+      // zonder BEGIN_DATUM/EIND_DATUM valt GetVliegtuigLogboek() terug op het huidige kalenderjaar -
+      // dat is precies VanTot()'s eigen standaardgedrag, dus geen speciale behandeling nodig
       // zoals bij GetLogboek()
       const dtSpanne = params.VanTot(params.DATUM, params.BEGIN_DATUM, params.EIND_DATUM);
 
@@ -299,7 +299,7 @@ export class StartlijstService extends IHeliosService
          const dag = vlucht.DATUM.getTime();
          const stats = perDag.get(dag) ?? {vluchten: 0, lierstarts: 0, sleepstarts: 0, minuten: 0};
          stats.vluchten++;
-         // PHP: STARTMETHODE_ID >= 550 (lieren is de hoogste ID in gebruik, dus functioneel gelijk aan "=550")
+         // STARTMETHODE_ID >= 550 (lieren is de hoogste ID in gebruik, dus functioneel gelijk aan "=550")
          if ((vlucht.STARTMETHODE_ID ?? 0) >= StartMethode.Lieren)
             stats.lierstarts++;
          if (vlucht.STARTMETHODE_ID === StartMethode.Slepen)
@@ -308,7 +308,7 @@ export class StartlijstService extends IHeliosService
          perDag.set(dag, stats);
       }
 
-      // totaal = aantal gevlogen dagen (COUNT(DISTINCT(DATUM)) in PHP), vóór MAX/START paginering
+      // totaal = aantal gevlogen dagen, vóór MAX/START paginering
       const totaal = perDag.size;
 
       let dagen = [...perDag.entries()]
@@ -334,8 +334,8 @@ export class StartlijstService extends IHeliosService
    }
 
    // logboek-totalen van een vliegtuig per maand, voor een heel jaar (standaard het huidige jaar), altijd 12
-   // maanden (leeg gevuld waar niet gevlogen is) plus een totaal over het hele jaar, zie
-   // GetVliegtuigLogboekTotalen() in class.Startlijst.inc.php. Zelfde privacy-check als GetVliegtuigLogboek()
+   // maanden (leeg gevuld waar niet gevlogen is) plus een totaal over het hele jaar.
+   // Zelfde privacy-check als GetVliegtuigLogboek()
    // hierboven (gebeurt in de controller), en hergebruikt daarom ook HeeftRecentGevlogen() hieronder.
    async GetVliegtuigLogboekTotalen(params: GetVliegtuigLogboekTotalenRequest, regCall: string): Promise<GetVliegtuigLogboekTotalenResponse>
    {
@@ -362,7 +362,7 @@ export class StartlijstService extends IHeliosService
          const maand = vlucht.DATUM.getUTCMonth() + 1;
          const stats = perMaand.get(maand) ?? {vluchten: 0, lierstarts: 0, sleepstarts: 0, minuten: 0};
          stats.vluchten++;
-         // PHP: STARTMETHODE_ID >= 550 (lieren is de hoogste ID in gebruik, dus functioneel gelijk aan "=550")
+         // STARTMETHODE_ID >= 550 (lieren is de hoogste ID in gebruik, dus functioneel gelijk aan "=550")
          if ((vlucht.STARTMETHODE_ID ?? 0) >= StartMethode.Lieren)
             stats.lierstarts++;
          if (vlucht.STARTMETHODE_ID === StartMethode.Slepen)
@@ -381,7 +381,7 @@ export class StartlijstService extends IHeliosService
             VLUCHTEN: stats.vluchten,
             LIERSTARTS: stats.lierstarts,
             SLEEPSTARTS: stats.sleepstarts,
-            // PHP formatteert dit veld hier als HH:mm:ss (SEC_TO_TIME), anders dan de HH:mm van GetVliegtuigLogboek()
+            // dit veld is HH:mm:ss, anders dan de HH:mm van GetVliegtuigLogboek()
             VLIEGTIJD: `${MinutenNaarTijd(stats.minuten)}:00`,
             REG_CALL: stats.vluchten > 0 ? regCall : '',
          });
@@ -405,7 +405,7 @@ export class StartlijstService extends IHeliosService
    }
 
    // logboek-totalen van een lid voor een heel jaar (standaard het huidige jaar): aantal starts per startmethode,
-   // starts en vliegtijd per vliegtuig en de jaartotalen, zie GetLogboekTotalen() in class.Startlijst.inc.php.
+   // starts en vliegtijd per vliegtuig en de jaartotalen.
    // Voor een instructeur tellen ook de instructievluchten mee waarop hij/zij inzittende was.
    // Met alleenDDWV tellen enkel de vluchten op DDWV dagen mee (beheerder DDWV die de totalen van een ander lid opvraagt).
    async GetLogboekTotalen(params: GetLogboekTotalenRequest, lidId: number, alleenDDWV = false): Promise<GetLogboekTotalenResponse>
@@ -438,7 +438,7 @@ export class StartlijstService extends IHeliosService
          },
       });
 
-      // zelfde volgorde als PHP: clubkisten eerst, dan op VOLGORDE (NULL eerst, zoals MySQL) en REG_CALL. De
+      // volgorde: clubkisten eerst, dan op VOLGORDE (NULL eerst, zoals MySQL) en REG_CALL. De
       // volgorde van de vliegtuigen en startmethodes in het resultaat volgt uit de eerste vlucht waarin ze voorkomen
       const regCall = (vlucht: typeof vluchten[number]) => RegCall(vlucht.Vliegtuig.REGISTRATIE, vlucht.Vliegtuig.CALLSIGN);
       vluchten.sort((a, b) =>
@@ -493,7 +493,7 @@ export class StartlijstService extends IHeliosService
       return result;
    }
 
-   // vliegdagen met per dag het aantal starts en de totale vliegtijd, zie GetVliegDagen() in class.Startlijst.inc.php.
+   // vliegdagen met per dag het aantal starts en de totale vliegtijd.
    // Zonder BEGIN_DATUM en EIND_DATUM wordt het huidige jaar opgehaald; met maar een van beide is de andere kant open.
    async GetVliegDagen(params: GetVliegDagenRequest, beperking?: StartlijstBeperking): Promise<IHeliosGetObjectsResponse<GetVliegDagenResponse>>
    {
@@ -536,7 +536,7 @@ export class StartlijstService extends IHeliosService
       let dagen = [...perDag.entries()].map(([dag, stats]) => ({DATUM: dag, STARTS: stats.starts, MINUTEN: stats.minuten}));
       dagen.sort(this.VliegDagenSortering(params.SORT ?? "DATUM"));
 
-      // totaal = aantal vliegdagen, vóór MAX (PHP kent hier geen START)
+      // totaal = aantal vliegdagen, vóór MAX (dit endpoint kent geen START)
       const totaal = dagen.length;
       if (params.MAX !== undefined && params.MAX > 0)
          dagen = dagen.slice(0, params.MAX);
@@ -552,7 +552,7 @@ export class StartlijstService extends IHeliosService
    }
 
    // heeft dit lid in de afgelopen 6 maanden als vlieger op dit vliegtuig gevlogen? Rechtstreekse query op
-   // oper_startlijst, gebruikt in de privacy-check van GetVliegtuigLogboek() in class.Startlijst.inc.php
+   // oper_startlijst, gebruikt in de privacy-check van GetVliegtuigLogboek()
    async HeeftRecentGevlogen(lidId: number, vliegtuigId: number): Promise<boolean>
    {
       this.logger.verbose(`StartlijstService.HeeftRecentGevlogen(${safeStringify({lidId, vliegtuigId})})`);
@@ -693,7 +693,7 @@ export class StartlijstService extends IHeliosService
       return result;
    }
 
-   // vliegcurrency-statistieken van een lid, zie GetRecency() in class.Startlijst.inc.php. Rechtstreekse
+   // vliegcurrency-statistieken van een lid. Rechtstreekse
    // query op oper_startlijst i.p.v. via GetObjects(), zelfde reden als LidVliegtijd() hierboven -
    // dit is een enkele, in zichzelf staande lookup voor 1 vlieger.
    async GetRecency(vliegerId: number, datum?: Date, inclusiefInstructie = true, alleenClubKisten = false): Promise<RecencyResponse>
@@ -715,8 +715,7 @@ export class StartlijstService extends IHeliosService
 
       const vluchten = await this.dbService.operStartlijst.findMany({
          where: {
-            // PHP's eigen SQL filtert hier niet op VERWIJDERD (vermoedelijk een omissie) - hier bewust wel
-            // gefilterd, consistent met alle andere Startlijst-queries in deze applicatie
+            // verwijderde vluchten tellen niet mee, consistent met alle andere Startlijst-queries
             VERWIJDERD: false,
             DATUM: {gt: periodeStart, lte: peilDatumZonderTijd},
             STARTTIJD: {not: null},
@@ -732,9 +731,8 @@ export class StartlijstService extends IHeliosService
       let urenDrieMnd = 0, urenBarometer = 0, uren24Mnd = 0, urenDitJaar = 0, urenVorigJaar = 0;
       let lierstarts = 0, sleepstarts = 0, zelfstarts = 0, tmgstarts = 0;
       const checks: string[] = [];
-      // PHP gebruikt hier Date("Y") (het huidige kalenderjaar op het moment van de aanroep), niet het jaar
-      // van $datum - dit is bewust letterlijk overgenomen (zie GetRecency() in class.Startlijst.inc.php,
-      // regels 1712/1717), ook al lijkt dit een omissie t.o.v. de rest van de functie die wel $dateTime gebruikt
+      // let op: dit is het huidige kalenderjaar op het moment van de aanroep, niet het jaar van datum - bewust
+      // zo gelaten, ook al gebruikt de rest van de functie wel de peildatum
       const huidigJaar = new Date().getFullYear();
 
       for (const vlucht of vluchten)
@@ -824,7 +822,7 @@ export class StartlijstService extends IHeliosService
          UREN_DIT_JAAR: this.FormatteerUren(urenDitJaar),
          UREN_INSTRUCTIE: this.FormatteerUren(urenInstructie),
          STATUS_BAROMETER: statusBarometer,
-         WAARDE: Math.trunc(gemiddelde * 10) / 10, // intval(), niet round() - zie class.Startlijst.inc.php
+         WAARDE: Math.trunc(gemiddelde * 10) / 10, // afkappen, niet afronden
          STARTS_BAROMETER: startsBarometer,
          UREN_BAROMETER: this.FormatteerUren(urenBarometer),
          LIERSTARTS: lierstarts,
@@ -873,7 +871,7 @@ export class StartlijstService extends IHeliosService
       if (instructievlucht !== undefined)
          data.INSTRUCTIEVLUCHT = instructievlucht;
 
-      // als de datum aangepast is, dan een nieuw dagnummer toekennen, zie UpdateObject() in class.Startlijst.inc.php
+      // als de datum aangepast is, dan een nieuw dagnummer toekennen
       const nieuweDatum = data.DATUM as Date | undefined;
       if (nieuweDatum !== undefined && nieuweDatum.valueOf() !== db.DATUM.valueOf())
          data.DAGNUMMER = await this.NieuwDagNummer(nieuweDatum);
@@ -905,15 +903,14 @@ export class StartlijstService extends IHeliosService
    }
 
    // na het opslaan van een start het vliegtuig aanmelden voor die vliegdag, en zodra de start een STARTTIJD heeft
-   // ook de vlieger en inzittende, zie AddObject()/UpdateObject() in class.Startlijst.inc.php. Net als in PHP mag
-   // een mislukte aanmelding het opslaan van de start niet laten mislukken: de fout wordt alleen gelogd.
+   // ook de vlieger en inzittende. Een mislukte aanmelding mag
+   // het opslaan van de start niet laten mislukken: de fout wordt alleen gelogd.
    // volleToegang (bepaald in de controller): mag de gebruiker op deze datum ook andere leden aanmelden
    async AanmeldenNaOpslaan(start: OperStartlijst, actorId: number, volleToegang: boolean): Promise<void>
    {
       this.logger.verbose(`StartlijstService.AanmeldenNaOpslaan(${safeStringify({start, actorId, volleToegang})})`);
       try
       {
-         // zie AanmeldenVliegtuig() in class.Startlijst.inc.php
          await this.aanwezigVliegtuigenService.Aanmelden({
             DATUM: start.DATUM,
             VLIEGTUIG_ID: start.VLIEGTUIG_ID,
@@ -1008,7 +1005,7 @@ export class StartlijstService extends IHeliosService
       };
    }
 
-   // aanmelden van vlieger en inzittende voor de vliegdag, zie Aanmeldingen() in class.Startlijst.inc.php. Een
+   // aanmelden van vlieger en inzittende voor de vliegdag. Een
    // ander lid dan jezelf wordt alleen aangemeld met volledige toegang op die datum
    private async AanmeldenVliegerEnInzittende(start: OperStartlijst, actorId: number, volleToegang: boolean): Promise<void>
    {
@@ -1033,9 +1030,8 @@ export class StartlijstService extends IHeliosService
          }
       }
 
-      // op een DDWV-only dag wordt de inzittende niet aangemeld (anders worden er strippen afgeschreven). PHP gooit
-      // hier een fout als er geen rooster voor de datum bestaat, waardoor de inzittende dan niet aangemeld wordt -
-      // hier geldt een dag zonder rooster als een gewone clubdag
+      // op een DDWV-only dag wordt de inzittende niet aangemeld (anders worden er strippen afgeschreven).
+      // Een dag zonder rooster geldt als een gewone clubdag
       const rooster = await this.roosterService.GetObjectByDatum(start.DATUM);
       if (rooster?.DDWV && !rooster.CLUB_BEDRIJF)
          return;
@@ -1054,9 +1050,8 @@ export class StartlijstService extends IHeliosService
       }
    }
 
-   // alleen deze lidtypes worden automatisch aangemeld vanuit de startlijst. PHP (Aanmeldingen() in
-   // class.Startlijst.inc.php) sluit Student, Zusterclub, NieuwLid, Oprotkabel en Penningmeester uit - dit is de
-   // omgekeerde lijst, zodat een nieuw lidtype niet ongemerkt automatisch aangemeld wordt
+   // alleen deze lidtypes worden automatisch aangemeld vanuit de startlijst (dus niet Student, Zusterclub, NieuwLid,
+   // Oprotkabel en Penningmeester). Een allowlist, zodat een nieuw lidtype niet ongemerkt automatisch aangemeld wordt
    private moetAangemeldWorden(lid: RefLid): boolean
    {
       const aanmelden: number[] = [
@@ -1093,17 +1088,15 @@ export class StartlijstService extends IHeliosService
    }
 
    // combineert de lid-naam met de vrije-tekst naam (voor een vlieger/inzittende die niet als lid ingevoerd
-   // staat), zie VLIEGERNAAM/INZITTENDENAAM in de $velden lijst van GetLogboek() in class.Startlijst.inc.php.
-   // PHP gebruikt hiervoor CONCAT(lidNaam, '(', vrijeTekst, ')'), en MySQL's CONCAT() geeft NULL terug zodra
-   // een van de argumenten NULL is - dat gedrag wordt hier expliciet nagebootst
+   // staat), voor VLIEGERNAAM/INZITTENDENAAM in GetLogboek(): lidNaam(vrijeTekst), of NULL zodra een van beide
+   // NULL is (zoals MySQL's CONCAT())
    private CombineerNaam(lidNaam: string | null, vrijeTekst: string | null): string | null
    {
       if (!vrijeTekst) return lidNaam;
       return lidNaam === null ? null : `${lidNaam}(${vrijeTekst})`;
    }
 
-   // formatteert minuten als "H:MM" (uren niet met voorloopnul, anders dan BerekenDuurString), zie GetRecency()
-   // in class.Startlijst.inc.php
+   // formatteert minuten als "H:MM" (uren niet met voorloopnul, anders dan BerekenDuurString), voor GetRecency()
    private FormatteerUren(minuten: number): string
    {
       const uren = Math.trunc(minuten / 60);
@@ -1111,7 +1104,7 @@ export class StartlijstService extends IHeliosService
       return `${uren}:${String(resterendeMinuten).padStart(2, '0')}`;
    }
 
-   // formatteert een datum als "dd-mm-jjjj", zie de CHECKS lijst in GetRecency() in class.Startlijst.inc.php
+   // formatteert een datum als "dd-mm-jjjj", voor de CHECKS lijst in GetRecency()
    private FormatteerDatumDMY(datum: Date): string
    {
       return `${String(datum.getUTCDate()).padStart(2, '0')}-${String(datum.getUTCMonth() + 1).padStart(2, '0')}-${datum.getUTCFullYear()}`;
@@ -1120,7 +1113,7 @@ export class StartlijstService extends IHeliosService
    // zie DUUR berekening in de startlijst_view: verstreken tijd tot nu (als het vandaag is en nog niet geland),
    // of het verschil tussen start- en landingstijd, of null als er nog geen landingstijd is op een andere dag.
    // Met zonsondergangSchatting wordt voor die laatste situatie geschat tot de zonsondergang op Terlet (alleen
-   // voor LidVliegtijd(), dat is geen onderdeel van de PHP view).
+   // voor LidVliegtijd()).
    private BerekenDuurMinutes(datum: Date, starttijd: Date | null, landingstijd: Date | null, zonsondergangSchatting = false): number | null
    {
       this.logger.verbose(`StartlijstService.BerekenDuurMinutes(${safeStringify({datum, starttijd, landingstijd, zonsondergangSchatting})})`);
@@ -1181,7 +1174,7 @@ export class StartlijstService extends IHeliosService
       return result;
    }
 
-   // bepaalt het volgnummer van de vlucht op die dag, zie NieuwDagNummer() in class.Startlijst.inc.php
+   // bepaalt het volgnummer van de vlucht op die dag
    private async NieuwDagNummer(datum: Date): Promise<number>
    {
       this.logger.verbose(`StartlijstService.NieuwDagNummer(${safeStringify({datum})})`);
@@ -1194,7 +1187,7 @@ export class StartlijstService extends IHeliosService
       return result;
    }
 
-   // controleert of start- en landingstijd geldig zijn, zie StartLandingTijdenValidatie() in class.Startlijst.inc.php
+   // controleert of start- en landingstijd geldig zijn
    private ValideerStartLandingTijden(starttijd: Date | null | undefined, landingstijd: Date | null | undefined): void
    {
       this.logger.verbose(`StartlijstService.ValideerStartLandingTijden(${safeStringify({starttijd, landingstijd})})`);
@@ -1210,8 +1203,7 @@ export class StartlijstService extends IHeliosService
       }
    }
 
-   // een instructievlucht kan niet in een eenzitter, en vereist een instructeur als inzittende,
-   // zie InstructieVlucht() in class.Startlijst.inc.php
+   // een instructievlucht kan niet in een eenzitter, en vereist een instructeur als inzittende
    private async ValideerInstructieVlucht(vliegtuigId: number | undefined, inzittendeId: number | null | undefined, instructievlucht: boolean | undefined, veldId?: number | null): Promise<boolean | undefined>
    {
       this.logger.verbose(`StartlijstService.ValideerInstructieVlucht(${safeStringify({vliegtuigId, inzittendeId, instructievlucht, veldId})})`);

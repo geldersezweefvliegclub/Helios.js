@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dagrapport</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>44. Dagrapport</h1>
+    <p>
+        Na een vliegdag schrijft de instructeur of veldleider een dagrapport (<a href="210-module-dag-rapporten.html">hoofdstuk 21</a>).
+        helios2email herinnert daaraan en verspreidt het rapport: in zijn geheel naar de abonnees, en de delen over
+        materieel en veiligheid naar de verantwoordelijke functionaris. Zie <a href="430-email.html">hoofdstuk 43</a>
+        voor de algemene werking.
+    </p>
+    <p>
+        Een dagrapport kan ook dagen later geschreven of aangepast worden. Daarom kijken de berichten 44.1, 44.3 en 44.4
+        niet naar de vliegdag, maar in de audit trail (<code>Audit/GetObjects</code>, tabel
+        <code>oper_dagrapporten</code>) naar welke dagrapporten <em>vandaag</em> zijn toegevoegd of gewijzigd.
+    </p>
+
+    <h2 id="dagrapport">44.1 Dagrapport</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 22:30 (<code>CRON_DAGINFO</code>), als er vandaag een dagrapport is toegevoegd of gewijzigd.</td></tr>
+            <tr><td>Aan</td><td>Instructeurs en beheerders die in hun profiel <code>EMAIL_DAGINFO</code> aan hebben, plus <code>DAGINFO_ALWAYS_TO</code>. Alle ontvangers in Bcc, ieder adres één keer.</td></tr>
+            <tr><td>Onderwerp</td><td><code>Dagrapport van &lt;datum&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>De daginfo (vliegveld, baan, startmethode, club bedrijf en/of DDWV, diensten) en alle dagrapporten van die vliegdag: ingevoerd door, tijdstip, vliegveld, vliegend en rollend materieel, verslag en incidenten.</td></tr>
+            <tr><td>Gegevens</td><td><code>Leden/GetObjects</code> (<code>INSTRUCTEURS</code>, <code>BEHEERDERS</code>), <code>Audit/GetObjects</code>, <code>Daginfo/GetObjects</code>, <code>DagRapporten/GetObjects</code></td></tr>
+            <tr><td>Template</td><td><code>dagrapport.html</code> met <code>dagrapport-info.html</code> en per dagrapport <code>dagrapport-details.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/dagrapport</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Zijn er vandaag dagrapporten van meerdere vliegdagen gewijzigd, dan gaat er per vliegdag een mail uit.</p>
+
+    <h2 id="herinnering">44.2 Herinnering dagrapport</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 19:30 (<code>CRON_HERINNERING_DAGINFO</code>), als het vandaag volgens het rooster een clubdag of DDWV dag is.</td></tr>
+            <tr><td>Aan</td><td>Op een clubdag de instructeurs van vandaag (diensttypes ochtend DDI, overlap instructeur, middag DDI en middag instructeur); op een DDWV dag de veldleider (ochtend startleider). Iedere ontvanger een eigen mail.</td></tr>
+            <tr><td>Onderwerp</td><td><code>Je dienst van &lt;dag dd-mm-jjjj&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>Bedankt voor de dienst, met het verzoek een dagrapport te schrijven en een link naar Pegasus. "Al een dagrapport geschreven? Dan mag je deze mail weggooien."</td></tr>
+            <tr><td>Gegevens</td><td><code>Rooster/GetObject</code>, <code>Diensten/GetObjects</code>, <code>Leden/GetObjects</code></td></tr>
+            <tr><td>Template</td><td><code>herinnering-dagrapport.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/herinnering_dagrapport</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        De herinnering gaat ook uit als er al een dagrapport is; er wordt niet gecontroleerd of het rapport er al is. Heeft
+        de dienstdoende geen e-mailadres, dan krijgt ICT een mail.
+    </p>
+
+    <h2 id="materieel">44.3 Rollend en vliegend materieel</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 23:00 (rollend, <code>CRON_ROLLEND</code>) en 23:05 (vliegend, <code>CRON_VLIEGEND</code>).</td></tr>
+            <tr><td>Aan</td><td>Rollend: <code>ROLLEND_EMAIL</code> (standaard <code>comrijdendmaterieel@gezc.org</code>). Vliegend: <code>VLIEGEND_EMAIL</code> (standaard <code>comvliegendmaterieel@gezc.org</code>).</td></tr>
+            <tr><td>Onderwerp</td><td><code>Rapportage rollend &lt;datum&gt;</code> / <code>Rapportage vliegend &lt;datum&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>De tekst van het veld <code>ROLLENDMATERIEEL</code> of <code>VLIEGENDMATERIEEL</code> van het dagrapport.</td></tr>
+            <tr><td>Gegevens</td><td><code>Audit/GetObjects</code> (tabel <code>oper_dagrapporten</code>)</td></tr>
+            <tr><td>Template</td><td><code>rollend.html</code>, <code>vliegend.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/rollend</code>, <code>src/e-mail/vliegend</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Een mail gaat alleen uit als het veld in de wijziging van vandaag:</p>
+    <ul>
+        <li>is veranderd ten opzichte van de vorige versie (of het dagrapport nieuw is),</li>
+        <li>en meer dan 5 woorden bevat; korte teksten als "geen bijzonderheden" worden zo overgeslagen.</li>
+    </ul>
+    <p>
+        Per vliegdag gaat er hoogstens één mail uit, met de laatste versie van de tekst (de audit trail komt nieuwste eerst
+        binnen).
+    </p>
+
+    <h2 id="veiligheid">44.4 Veiligheid</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 23:10 (<code>CRON_VEILIGHEIDSMANAGER</code>).</td></tr>
+            <tr><td>Aan</td><td><code>VEILIGHEID_EMAIL</code> (standaard <code>veiligheidsmanager@gezc.org</code>).</td></tr>
+            <tr><td>Onderwerp</td><td><code>Rapportage veiligheid &lt;datum&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>De tekst van het veld <code>INCIDENTEN</code> van het dagrapport.</td></tr>
+            <tr><td>Gegevens</td><td><code>Audit/GetObjects</code> (tabel <code>oper_dagrapporten</code>)</td></tr>
+            <tr><td>Template</td><td><code>veiligheidsmanager.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/veiligheidsmanager</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Dezelfde regels als bij het materieel (44.3): gewijzigd, meer dan 5 woorden, hoogstens één mail per vliegdag.</p>
+
+    <h2 id="bijzonderheden">44.5 Bijzonderheden</h2>
+    <ul>
+        <li>Omdat alleen de wijzigingen van vandaag tellen, levert een aanpassing van een oud dagrapport vanavond opnieuw een
+            mail op, met de datum van die oude vliegdag.</li>
+        <li>Een dagrapport dat na 22:30 wordt geschreven, komt pas in de mail als het de volgende dag nog eens wordt
+            aangepast; de cron job van vandaag is dan al geweest en die van morgen kijkt alleen naar morgen.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

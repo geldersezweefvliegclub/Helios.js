@@ -76,7 +76,7 @@ describe('LoginService', () =>
 
    describe('lokaal inloggen', () =>
    {
-      it('DDWV met PHP (sha1) wachtwoord mag lokaal inloggen', async () =>
+      it('DDWV met oud (sha1) wachtwoord mag lokaal inloggen', async () =>
       {
          expect((await maakService().verifyUser('DDWVer', 'welkom')).ID).toBe(2);
       });

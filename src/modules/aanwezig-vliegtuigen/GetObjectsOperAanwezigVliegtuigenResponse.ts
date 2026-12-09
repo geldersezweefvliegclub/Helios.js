@@ -2,7 +2,7 @@
 import {ApiTags, ApiProperty} from "@nestjs/swagger";
 import {OperAanwezigVliegtuigDto} from "../../generated/nestjs-dto/operAanwezigVliegtuig.dto";
 
-// deze velden komen uit de aanwezig_vliegtuigen_view in de PHP implementatie (join met ref_vliegtuigen en ref_types)
+// aanvullende velden uit de relaties met ref_vliegtuigen en ref_types
 @ApiTags('AanwezigVliegtuigen')
 export class GetObjectsOperAanwezigVliegtuigenResponse extends OperAanwezigVliegtuigDto
 {

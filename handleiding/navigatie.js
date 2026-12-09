@@ -1,7 +1,8 @@
 // Inhoudsopgave van de Helios handleiding, links op iedere pagina.
 // De enige plek waar de hoofdstukken en paragrafen staan: een nieuwe pagina is een nieuw hoofdstuk,
-// de koppen <h2 id="..."> op die pagina zijn de paragrafen. Een hoofdstuk met een groep (de modules) staat in de
-// zijbalk onder het in- en uitklapbare kopje Modules. De bestandsnamen beginnen met een volgnummer in stappen van 10
+// de koppen <h2 id="..."> op die pagina zijn de paragrafen. Een hoofdstuk met een blok staat in de zijbalk onder een
+// in- en uitklapbaar kopje met die naam (Modules, Synchronisatie); een hoofdstuk met een groep (de modules) staat in
+// het blok Modules, onder het kopje van de groep. De bestandsnamen beginnen met een volgnummer in stappen van 10
 // (hoofdstuk 9 = 090-...), zodat ze in de map in dezelfde volgorde staan.
 const HOOFDSTUKKEN = [
     {
@@ -285,6 +286,7 @@ const HOOFDSTUKKEN = [
             {id: 'swagger', titel: "Swagger"},
             {id: 'controller', titel: "Controller"},
             {id: 'service', titel: "Service"},
+            {id: 'helios-sync', titel: "Synchronisatie met e-Boekhouden"},
             {id: 'bijzonderheden', titel: "Bijzonderheden"},
         ],
     },
@@ -357,6 +359,149 @@ const HOOFDSTUKKEN = [
             {id: 'service', titel: "Service"},
         ],
     },
+    // de synchronisatie met andere systemen door helios-sync (hoofdstuk 35 en verder), in de zijbalk onder het kopje
+    // Synchronisatie
+    {
+        nr: 35, titel: "helios-sync", pagina: '350-sync.html', blok: 'Synchronisatie',
+        paragrafen: [
+            {id: 'wat', titel: "Wat doet helios-sync"},
+            {id: 'werking', titel: "Hoe het werkt"},
+            {id: 'helios', titel: "Toegang tot Helios.js"},
+            {id: 'configuratie', titel: "Configuratie"},
+            {id: 'fouten', titel: "Fouten, log en heartbeat"},
+            {id: 'code', titel: "Opbouw van de code"},
+        ],
+    },
+    {
+        nr: 36, titel: "Google Workspace", pagina: '360-sync-google.html', blok: 'Synchronisatie',
+        paragrafen: [
+            {id: 'wat', titel: "Wat wordt gesynchroniseerd"},
+            {id: 'recht', titel: "Wie krijgt een account"},
+            {id: 'event', titel: "Bij een wijziging van een lid"},
+            {id: 'bulk', titel: "Nachtelijke controle en opruimen"},
+            {id: 'configuratie', titel: "Configuratie"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
+    {
+        nr: 37, titel: "e-Boekhouden leden", pagina: '370-sync-eboekhouden-leden.html', blok: 'Synchronisatie',
+        paragrafen: [
+            {id: 'wat', titel: "Wat wordt gesynchroniseerd"},
+            {id: 'event', titel: "Bij een wijziging van een lid"},
+            {id: 'bulk', titel: "Nachtelijke controle"},
+            {id: 'configuratie', titel: "Configuratie"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
+    {
+        nr: 38, titel: "e-Boekhouden facturen", pagina: '380-sync-eboekhouden-facturen.html', blok: 'Synchronisatie',
+        paragrafen: [
+            {id: 'wat', titel: "Van Helios naar e-Boekhouden"},
+            {id: 'bericht', titel: "Het factuurbericht"},
+            {id: 'verwerking', titel: "Verwerking door helios-sync"},
+            {id: 'terug', titel: "Factuurnummer terug naar Helios"},
+            {id: 'configuratie', titel: "Configuratie en rechten"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
+    {
+        nr: 39, titel: "Flarm-code vliegtuigen", pagina: '390-sync-flarm.html', blok: 'Synchronisatie',
+        paragrafen: [
+            {id: 'wat', titel: "Wat wordt gesynchroniseerd"},
+            {id: 'werking', titel: "Hoe het werkt"},
+            {id: 'configuratie', titel: "Configuratie en rechten"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
+    {
+        nr: 40, titel: "helios2chat", pagina: '400-chat.html', blok: 'helios2chat',
+        paragrafen: [
+            {id: 'wat', titel: "Wat doet helios2chat"},
+            {id: 'werking', titel: "Hoe het werkt"},
+            {id: 'helios', titel: "Toegang tot Helios.js"},
+            {id: 'configuratie', titel: "Configuratie"},
+            {id: 'fouten', titel: "Fouten, log en heartbeat"},
+            {id: 'code', titel: "Opbouw van de code"},
+        ],
+    },
+    {
+        nr: 41, titel: "Journaal naar Google Chat", pagina: '410-chat-journaal.html', blok: 'helios2chat',
+        paragrafen: [
+            {id: 'wat', titel: "Wanneer een bericht"},
+            {id: 'bericht', titel: "Het bericht"},
+            {id: 'waarheen', titel: "Waar komt het bericht"},
+            {id: 'koppelingen', titel: "chat-koppelingen.json"},
+            {id: 'configuratie', titel: "Configuratie"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
+    {
+        nr: 42, titel: "Google Chat naar Helios", pagina: '420-chat-events.html', blok: 'helios2chat',
+        paragrafen: [
+            {id: 'werking', titel: "Hoe het werkt"},
+            {id: 'beveiliging', titel: "Beveiliging"},
+            {id: 'configuratie', titel: "Configuratie"},
+        ],
+    },
+    {
+        nr: 43, titel: "helios2email", pagina: '430-email.html', blok: 'helios2email',
+        paragrafen: [
+            {id: 'wat', titel: "Welke berichten"},
+            {id: 'werking', titel: "Hoe het werkt"},
+            {id: 'helios', titel: "Toegang tot Helios.js"},
+            {id: 'configuratie', titel: "Configuratie"},
+            {id: 'fouten', titel: "Fouten, log en heartbeat"},
+            {id: 'code', titel: "Opbouw van de code"},
+        ],
+    },
+    {
+        nr: 44, titel: "Dagrapport", pagina: '440-email-dagrapport.html', blok: 'helios2email',
+        paragrafen: [
+            {id: 'dagrapport', titel: "Dagrapport"},
+            {id: 'herinnering', titel: "Herinnering dagrapport"},
+            {id: 'materieel', titel: "Rollend en vliegend materieel"},
+            {id: 'veiligheid', titel: "Veiligheid"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
+    {
+        nr: 45, titel: "Logboek en startlijst", pagina: '450-email-vluchten.html', blok: 'helios2email',
+        paragrafen: [
+            {id: 'logboek', titel: "Dagelijks logboek"},
+            {id: 'svs', titel: "Startlijst sleepvluchten"},
+        ],
+    },
+    {
+        nr: 46, titel: "Medical en bevoegdheid", pagina: '460-email-medical.html', blok: 'helios2email',
+        paragrafen: [
+            {id: 'geen-medical', titel: "Vlucht zonder geldig medical"},
+            {id: 'verlopen', titel: "Medical verloopt"},
+            {id: 'bevoegdheid', titel: "Vlucht zonder bevoegdheid"},
+        ],
+    },
+    {
+        nr: 47, titel: "Herinnering diensten", pagina: '470-email-diensten.html', blok: 'helios2email',
+        paragrafen: [
+            {id: 'email', titel: "E-mail, drie dagen vooraf"},
+            {id: 'sms', titel: "SMS, de avond vooraf"},
+        ],
+    },
+    {
+        nr: 48, titel: "Financieel", pagina: '480-email-financieel.html', blok: 'helios2email',
+        paragrafen: [
+            {id: 'penningmeester', titel: "Vluchten niet-leden"},
+            {id: 'ddwv', titel: "Startlijst DDWV"},
+            {id: 'facturen', titel: "Facturen"},
+        ],
+    },
+    {
+        nr: 49, titel: "Leden en opleiding", pagina: '490-email-leden.html', blok: 'helios2email',
+        paragrafen: [
+            {id: 'welkom', titel: "Welkom"},
+            {id: 'dto', titel: "DTO vluchten overzicht"},
+            {id: 'dbo', titel: "DBO maandoverzicht"},
+        ],
+    },
 ];
 
 (function () {
@@ -376,24 +521,33 @@ const HOOFDSTUKKEN = [
 
     const lijst = document.createElement('ol');
 
-    // de modules in een eigen blok, alleen open als we op een modulepagina zijn
-    const modules = document.createElement('details');
-    modules.className = 'modules';
-    modules.open = HOOFDSTUKKEN.some(h => h.groep && h.pagina === huidigePagina);
-    modules.innerHTML = '<summary>Modules</summary>';
-    const moduleLijst = document.createElement('ol');
-    modules.appendChild(moduleLijst);
-    let vorigeGroep = '';
+    // de blokken (Modules, Synchronisatie, helios2chat, helios2email) ieder in een eigen uitklapbaar kopje, alleen open als we op een pagina
+    // van dat blok zijn. Een hoofdstuk met een groep zonder blok hoort bij Modules
+    const blokVan = h => h.blok ?? (h.groep ? 'Modules' : null);
+    const blokken = new Map();
+    const blokLijst = naam => {
+        if (!blokken.has(naam)) {
+            const blok = document.createElement('details');
+            blok.className = 'modules';
+            blok.open = HOOFDSTUKKEN.some(h => blokVan(h) === naam && h.pagina === huidigePagina);
+            blok.innerHTML = `<summary>${naam}</summary>`;
+            const ol = document.createElement('ol');
+            blok.appendChild(ol);
+            blokken.set(naam, {blok, ol, vorigeGroep: ''});
+        }
+        return blokken.get(naam);
+    };
 
     for (const h of HOOFDSTUKKEN) {
         const opDezePagina = h.pagina === huidigePagina;
-        const doel = h.groep ? moduleLijst : lijst;
-        if (h.groep && h.groep !== vorigeGroep) {
+        const blok = blokVan(h) ? blokLijst(blokVan(h)) : null;
+        const doel = blok ? blok.ol : lijst;
+        if (blok && h.groep && h.groep !== blok.vorigeGroep) {
             const kopGroep = document.createElement('li');
             kopGroep.className = 'groep';
             kopGroep.textContent = h.groep;
-            moduleLijst.appendChild(kopGroep);
-            vorigeGroep = h.groep;
+            blok.ol.appendChild(kopGroep);
+            blok.vorigeGroep = h.groep;
         }
         const li = document.createElement('li');
         li.className = 'hoofdstuk' + (opDezePagina ? ' actief' : '');
@@ -422,9 +576,11 @@ const HOOFDSTUKKEN = [
         li.appendChild(sub);
         doel.appendChild(li);
     }
-    const modulesLi = document.createElement('li');
-    modulesLi.appendChild(modules);
-    lijst.appendChild(modulesLi);
+    for (const {blok} of blokken.values()) {
+        const blokLi = document.createElement('li');
+        blokLi.appendChild(blok);
+        lijst.appendChild(blokLi);
+    }
     nav.appendChild(lijst);
     details.appendChild(nav);
     zijbalk.appendChild(details);

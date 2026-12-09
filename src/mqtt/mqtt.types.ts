@@ -1,5 +1,7 @@
 // topics op de MQTT broker
-export const HELIOS_EVENTS_TOPIC = 'gezc/helios';         // Helios.js publiceert hier alle database wijzigingen en factuurberichten
+export const HELIOS_EVENTS_TOPIC = 'gezc/helios';         // Helios.js publiceert hier alle database wijzigingen
+export const FACTUUR_QUEUE = 'helios/factuur';            // factuur_upload van FacturenService op gezc/helios/factuur, zodat
+                                                          // een koppeling met gezc/helios/# beide ontvangt
 export const HEARTBEAT_TOPIC = 'gezc/heartbeat';          // iedere applicatie verstuurt zijn heartbeat op
                                                           // gezc/heartbeat/<applicatie>/<INSTANCE>, retained
 export const HEARTBEAT_ABONNEMENT = `${HEARTBEAT_TOPIC}/#`;  // Helios.js luistert naar alle heartbeats (ook gezc/heartbeat zelf)
@@ -10,10 +12,10 @@ export const HEARTBEAT_ABONNEMENT = `${HEARTBEAT_TOPIC}/#`;  // Helios.js luiste
 //   verwijderd - DeleteObject (soft delete, VERWIJDERD van false naar true)
 //   herstel    - RestoreObject (VERWIJDERD van true naar false)
 //   elimineer  - RemoveObject (permanent verwijderd)
-// Op hetzelfde topic komt ook factuur_upload van FacturenService
+// factuur_upload van FacturenService komt op gezc/helios/factuur (FACTUUR_QUEUE)
 export type HeliosMqttType = 'toevoegen' | 'aanpassen' | 'verwijderd' | 'herstel' | 'elimineer' | 'factuur_upload';
 
-// de envelope van ieder bericht dat Helios.js publiceert, gelijk aan postMqttMessage() in include/helios.php
+// de envelope van ieder bericht dat Helios.js publiceert
 export interface RawMqttMessage<T = unknown>
 {
    type: string;

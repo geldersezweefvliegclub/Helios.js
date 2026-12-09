@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Leden en opleiding</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>49. Leden en opleiding</h1>
+    <p>
+        Een welkomstmail voor nieuwe leden, en overzichten voor de opleiding (DTO). Zie <a href="430-email.html">hoofdstuk 43</a>
+        voor de algemene werking.
+    </p>
+
+    <h2 id="welkom">49.1 Welkom</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Direct, zodra een lid een inlognaam krijgt: een nieuw lid met een <code>INLOGNAAM</code>, of een bestaand lid waarvan de <code>INLOGNAAM</code> van leeg naar gevuld gaat.</td></tr>
+            <tr><td>Aan</td><td>Het lid (<code>EMAIL</code>), vanaf <code>ICT_EMAIL</code> (standaard <code>ict@gezc.org</code>).</td></tr>
+            <tr><td>Onderwerp</td><td><code>Welkom bij de Gelderse Zweefvliegclub</code></td></tr>
+            <tr><td>Inhoud</td><td>Welkomstbrief: de clubwebsite, de inlognaam, hoe je je wachtwoord instelt en hoe de administratie en communicatie binnen de club werken.</td></tr>
+            <tr><td>Gegevens</td><td>Het MQTT bericht op <code>gezc/helios</code> voor tabel <code>ref_leden</code> (<a href="070-audit-mqtt.html#mqtt">7.3</a>); geen aanroep van Helios.js.</td></tr>
+            <tr><td>Template</td><td><code>welkom.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/welkom</code> (<code>@OnEvent(HELIOS_REF_LEDEN)</code>)</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li>Alleen voor de lidtypes studentenlid, lid, donateur, erelid, jeugdlid, private owner, veteraan en DDWV vlieger.</li>
+        <li>Zonder e-mailadres wordt de mail overgeslagen (waarschuwing in de log).</li>
+        <li>De welkomstmail werkt alleen met MQTT (<code>MQTT_BROKER_URL</code>). Een bericht dat gemist wordt, bijvoorbeeld
+            tijdens een herstart van helios2email, wordt niet ingehaald.</li>
+    </ul>
+
+    <h2 id="dto">49.2 DTO vluchten overzicht</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>De 1e van de maand om 05:30, april tot en met oktober (<code>CRON_DTO_VLUCHTEN</code>).</td></tr>
+            <tr><td>Aan</td><td><code>DTO_EMAIL</code> (standaard <code>dto@gezc.org</code>), <code>BESTUUR_EMAIL</code> in kopie, vanaf <code>LEDEN_EMAIL</code>.</td></tr>
+            <tr><td>Onderwerp</td><td><code>DTO vluchten overzicht &lt;jaar&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>Twee tabellen, DBO'ers en solisten, met naam, lidnummer, e-mail, telefoon en het aantal starts in de laatste drie jaar. Gesorteerd op het jaar van het lidnummer (de eerste vier cijfers), dan op achternaam.</td></tr>
+            <tr><td>Gegevens</td><td><code>Leden/GetObjects</code> (lidtypes studentenlid, lid, jeugdlid en veteraan met vliegstatus DBO of solist), per lid en jaar <code>Startlijst/GetLogboekTotalen</code></td></tr>
+            <tr><td>Template</td><td><code>dto-vluchten.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/dto-vluchten</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Zo ziet de opleiding welke leerlingen weinig vliegen.</p>
+
+    <h2 id="dbo">49.3 DBO maandoverzicht</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>De 1e van de maand om 03:50, april tot en met november (<code>CRON_DBO_MAANDOVERZICHT</code>), over de vorige maand.</td></tr>
+            <tr><td>Aan</td><td><code>DBO_MAANDOVERZICHT_EMAIL</code> (zonder waarde <code>DTO_EMAIL</code>), <code>BESTUUR_EMAIL</code> in kopie, vanaf <code>LEDEN_EMAIL</code>.</td></tr>
+            <tr><td>Onderwerp</td><td><code>DBO maandoverzicht &lt;maand&gt; &lt;jaar&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>Per clubdag van de vorige maand de aanwezige DBO'ers met hun aantal starts en vliegtijd, en het totaal van die dag. Een dag zonder DBO'ers staat er ook in.</td></tr>
+            <tr><td>Gegevens</td><td><code>Rooster/GetObjects</code> (dagen met club bedrijf), <code>AanwezigLeden/GetObjects</code> (de hele maand in één keer)</td></tr>
+            <tr><td>Template</td><td><code>dbo-maandoverzicht.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/dbo-maandoverzicht</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Een maand zonder clubdagen geeft geen mail.</p>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

@@ -1,8 +1,7 @@
 import {ApiProperty} from "@nestjs/swagger";
 import {IsNotEmpty, IsOptional, IsString, IsUUID} from "class-validator";
 
-// body voor AanwezigVliegtuigen/Afmelden - het vliegtuig moet al aangemeld zijn, anders volgt een 409,
-// zie AanwezigVliegtuigen.Afmelden() in de PHP implementatie
+// body voor AanwezigVliegtuigen/Afmelden - het vliegtuig moet al aangemeld zijn, anders volgt een 409
 export class AfmeldenVliegtuigRequest
 {
    @IsOptional()

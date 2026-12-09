@@ -3,7 +3,7 @@ import {IsOptional, IsUUID} from "class-validator";
 import {ApiProperty} from "@nestjs/swagger";
 
 export class GetObjectsOperReserveringRequest extends GetObjectsDateRequest {
-    // specifieke velden voor GetObjects, zie route.Reservering.php / class.Reservering.inc.php
+    // specifieke velden voor GetObjects
     @IsOptional()
     @IsUUID()
     @ApiProperty({name: 'LID_GUID', required: false, type: String, description: 'Opvragen reserveringen van een specifiek lid'})

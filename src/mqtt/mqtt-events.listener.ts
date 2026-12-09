@@ -4,10 +4,10 @@ import {MqttService} from './mqtt.service';
 import {DatabaseEvents} from '../core/helpers/Events';
 import {MqttEventData} from './mqtt.types';
 
-// queue waarop alle database wijzigingen gepubliceerd worden: topic gezc/helios, zoals in de PHP versie
+// queue waarop alle database wijzigingen gepubliceerd worden: topic gezc/helios
 export const MQTT_EVENTS_QUEUE = 'helios';
 
-// De services geven bij een event hun klassenaam mee. Externe afnemers kennen (net als in de PHP versie) de
+// De services geven bij een event hun klassenaam mee. Externe afnemers kennen de
 // database tabelnaam, zie @@map in prisma/schema. Een service die hier ontbreekt wordt met zijn klassenaam gepubliceerd
 const TABEL_PER_SERVICE: Record<string, string> = {
    AanwezigLedenService: 'oper_aanwezig_leden',
@@ -38,8 +38,8 @@ const TABEL_PER_SERVICE: Record<string, string> = {
 // velden die nooit op de bus mogen: wachtwoord hashes en tokens. Iedere subscriber kan meelezen
 const GEHEIME_VELDEN = ['WACHTWOORD', 'REFRESH_TOKEN', 'INGEVOERD_WACHTWOORD'];
 
-// Publiceert iedere database wijziging op de MQTT bus, zoals de PHP versie dat in de gedeelde basisklasse deed.
-// Luistert naar dezelfde events als de audit trail. Types zoals in PHP:
+// Publiceert iedere database wijziging op de MQTT bus.
+// Luistert naar dezelfde events als de audit trail. Types:
 //   toevoegen  - AddObject
 //   aanpassen  - UpdateObject
 //   verwijderd - UpdateObject waarbij VERWIJDERD van false naar true gaat (DeleteObject, soft delete)
@@ -89,7 +89,7 @@ export class MqttEventsListener
    }
 
    // stuurt het bericht zonder te wachten (event listener), fouten worden alleen gelogd.
-   // Staat MQTT uit (geen MQTT_HOST), dan gebeurt er niets, net als PHP zonder $mqtt_settings
+   // Staat MQTT uit (geen MQTT_HOST), dan gebeurt er niets
    private publiceer(type: string, objNaam: string, bericht: MqttEventData): void
    {
       if (!this.mqttService.isGeconfigureerd())

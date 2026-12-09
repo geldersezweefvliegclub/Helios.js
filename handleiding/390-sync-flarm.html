@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Flarm-code vliegtuigen</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>39. Flarm-code vliegtuigen</h1>
+    <p>
+        helios-sync haalt iedere nacht de Flarm-codes van vliegtuigen op uit de Open Glider Network database (Glidernet)
+        en zet ze in Helios. Met de Flarm-code herkent Flarm.js een vliegtuig in de ontvangen Flarm-signalen. De code staat
+        in <code>src/glidernet/glidernet.worker.ts</code>. Zie <a href="350-sync.html">hoofdstuk 35</a> voor de algemene werking.
+    </p>
+
+    <h2 id="wat">39.1 Wat wordt gesynchroniseerd</h2>
+    <p>
+        <code>FLARMCODE</code> van ieder vliegtuig in <code>ref_vliegtuigen</code> (<a href="130-module-vliegtuigen.html">hoofdstuk 13</a>),
+        op basis van de <code>REGISTRATIE</code>. Heeft een registratie meerdere Flarm apparaten in Glidernet, dan worden
+        de codes met komma's gescheiden opgeslagen (bijv. <code>DD1234,3E5678</code>).
+    </p>
+
+    <h2 id="werking">39.2 Hoe het werkt</h2>
+    <p>Iedere nacht om 04:30 (<code>CRON_GLIDERNET_BULKSYNC</code>):</p>
+    <ol>
+        <li>De hele Glidernet database wordt gedownload van <code>http://ddb.glidernet.org/download/</code> (CSV, met
+            onder meer <code>DEVICE_ID</code> en <code>REGISTRATION</code>).</li>
+        <li>Alle vliegtuigen worden opgehaald uit Helios.js (<code>Vliegtuigen/GetObjects</code>).</li>
+        <li>Voor ieder vliegtuig met een registratie die in Glidernet staat en een andere Flarm-code heeft, wordt de
+            nieuwe code opgeslagen met <code>PUT Vliegtuigen/SaveObject</code> (met de GUID van het vliegtuig).</li>
+    </ol>
+    <p>Er is geen MQTT: een nieuw vliegtuig in Helios krijgt zijn Flarm-code de eerstvolgende nacht.</p>
+
+    <h2 id="configuratie">39.3 Configuratie en rechten</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>CRON_GLIDERNET_BULKSYNC</code></td><td>Tijdstip van de import, standaard <code>30 4 * * *</code>.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Het account van helios-sync heeft in de <a href="060-autorisatie.html#permissies">permissietabel</a> rechten nodig
+        op <code>Vliegtuigen.GetObjects</code> en <code>Vliegtuigen.UpdateObject</code>.
+    </p>
+
+    <h2 id="bijzonderheden">39.4 Bijzonderheden</h2>
+    <ul>
+        <li>De registratie moet precies gelijk zijn aan die in Glidernet (bijv. <code>PH-1234</code>).</li>
+        <li>Staat een registratie niet (meer) in Glidernet, dan blijft de Flarm-code in Helios ongewijzigd; hij wordt nooit leeggemaakt.</li>
+        <li>Een Flarm-code die in Helios met de hand is ingevuld, wordt overschreven als Glidernet een andere code heeft.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

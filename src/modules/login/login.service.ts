@@ -169,7 +169,7 @@ export class LoginService
       return lid; // geeft het user object terug voor volgende acties
    }
 
-   // Helios.js slaat een bcrypt hash op (leden.controller.ts), de PHP versie sha1(lowercase(inlognaam) . wachtwoord)
+   // Helios.js slaat een bcrypt hash op (leden.controller.ts), oude wachtwoorden zijn sha1(lowercase(inlognaam) . wachtwoord)
    private async wachtwoordKlopt(lid: RefLid, inlognaam: string, wachtwoord: string): Promise<boolean> {
       const opgeslagen = lid.WACHTWOORD;
       if (!opgeslagen)
@@ -332,7 +332,7 @@ export class LoginService
       this.mislukt.set(sleutel, pogingen);
    }
 
-   // Een wachtwoord met een oude sha1 hash (uit PHP) wordt na een geslaagde login opgeslagen als bcrypt hash. Lukt
+   // Een wachtwoord met een oude sha1 hash wordt na een geslaagde login opgeslagen als bcrypt hash. Lukt
    // dat niet, dan gaat het inloggen gewoon door: de volgende login probeert het opnieuw
    private async vervangOudeHash(lid: RefLid, wachtwoord: string): Promise<void> {
       if (!lid.WACHTWOORD || lid.WACHTWOORD.startsWith('$2'))

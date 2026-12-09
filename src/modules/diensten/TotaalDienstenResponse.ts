@@ -1,6 +1,6 @@
 import {ApiProperty} from "@nestjs/swagger";
 
-// Response voor Diensten/TotaalDiensten, zie TotaalDiensten() in class.Diensten.inc.php - per lid een rij
+// Response voor Diensten/TotaalDiensten - per lid een rij
 // per maand, gevolgd door een jaartotaal-rij (MAAND: null) voor dat lid
 export class TotaalDienstenResponse {
    @ApiProperty({type: Number, nullable: true, description: 'ID van het lid'})

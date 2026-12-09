@@ -238,9 +238,8 @@ export class DienstenController  extends HeliosController
          .map(rooster => new Date(rooster.DATUM));
    }
 
-   // PHP class.Diensten.inc.php::GetObject()/GetObjects() - UITBETAALD mag enkel gezien worden door
+   // GetObject()/GetObjects() - UITBETAALD mag enkel gezien worden door
    // Beheerder/BeheerderDDWV; voor andere gebruikers wordt het veld volledig weggelaten uit de response
-   // (net als PHP's unset($obj['UITBETAALD']))
    private maskeerUitbetaaldVoorGebruiker(dienst: GetOperDienstenResponse, currentUser: RefLid): GetOperDienstenResponse
    {
       if (this.permissieService.isBeheerder(currentUser) || this.permissieService.isBeheerderDDWV(currentUser))
@@ -250,13 +249,12 @@ export class DienstenController  extends HeliosController
       return dienst;
    }
 
-   // PHP class.Diensten.inc.php::magVerwijderenAanpassen() - wie mag een dienst aanpassen of verwijderen?
+   // wie mag een dienst aanpassen of verwijderen?
    // DDWV'ers (LIDTYPE_ID = DDWV) mogen dit nooit. Beheerder/BeheerderDDWV/Rooster mogen altijd. Iedereen
    // anders mag enkel zijn/haar EIGEN dienst aanpassen, en dat alleen binnen 4 uur na de laatste aanpassing
    // wanneer de dienst-datum binnen 60 dagen (verleden of toekomst) ligt - verder weg gelegen diensten zijn
-   // altijd vrij aan te passen. (De PHP-implementatie gebruikt hiervoor een ondertekend dagverschil dat voor
-   // oude, ver-in-het-verleden liggende diensten altijd "binnen 60 dagen" oplevert - hier bewust met de
-   // absolute waarde van het verschil geïmplementeerd, zoals de intentie van de code duidelijk is.)
+   // altijd vrij aan te passen. Het dagverschil wordt als absolute waarde berekend, zodat dit zowel voor het
+   // verleden als de toekomst geldt.
    private controleerSchrijfrechten(dienst: GetOperDienstenResponse, currentUser: RefLid): void
    {
       if (this.permissieService.isDDWVer(currentUser)) {

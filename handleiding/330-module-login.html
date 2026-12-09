@@ -85,7 +85,7 @@
         <tr><td><code>moetGoogleGebruiken</code></td><td>Zegt of dit lid met Google moet inloggen: Google aan, een lidtype met Google account en een ingevulde <code>GMAIL</code>.</td></tr>
         <tr><td><code>login</code></td><td>Maakt het access en refresh token voor een lid en slaat het refresh token op. Een lokaal account met een beheerrol krijgt een kortere sessie (1 dag).</td></tr>
         <tr><td><code>verifyUser</code></td><td>Controleert inlognaam en wachtwoord bij lokaal inloggen en Basic authentication, inclusief de blokkade na te veel mislukte pogingen. Een clublid dat Google moet gebruiken krijgt 403.</td></tr>
-        <tr><td><code>wachtwoordKlopt</code></td><td>Vergelijkt het wachtwoord met de opgeslagen hash, zowel de bcrypt hash van Helios.js als de oude sha1 hash uit PHP.</td></tr>
+        <tr><td><code>wachtwoordKlopt</code></td><td>Vergelijkt het wachtwoord met de opgeslagen hash, zowel de bcrypt hash als een oude sha1 hash.</td></tr>
         <tr><td><code>verifyGoogleUser</code></td><td>Controleert dat het Google account geverifieerd is, van het club domein komt en bij een actief clublid hoort.</td></tr>
         <tr><td><code>veryifyUserRefreshToken</code></td><td>Controleert het refresh token tegen de database en laat het oude token na een korte overgangstijd vervallen; geeft het lid terug.</td></tr>
         <tr><td><code>logout</code></td><td>Verwijdert het refresh token uit de database; een ongeldig of ontbrekend token is geen fout.</td></tr>

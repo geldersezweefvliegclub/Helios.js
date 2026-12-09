@@ -1,6 +1,6 @@
 import {ApiProperty, ApiTags} from "@nestjs/swagger";
 
-// logboek-projectie van een vlucht, zie de $velden lijst in GetLogboek() in class.Startlijst.inc.php
+// logboek-projectie van een vlucht, zoals Startlijst.GetLogboek die teruggeeft
 @ApiTags('Startlijst')
 export class GetLogboekResponse
 {

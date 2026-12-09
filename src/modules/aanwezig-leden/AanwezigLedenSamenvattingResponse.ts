@@ -21,7 +21,7 @@ export class AanwezigLedenSamenvattingOverland
    naam: string;
 }
 
-// samenvatting van de aanmeldingen van een vliegdag, zie AanwezigLeden.Samenvatting() in de PHP implementatie
+// samenvatting van de aanmeldingen van een vliegdag
 export class AanwezigLedenSamenvattingResponse
 {
    @ApiProperty({type: "integer", format: "int32"})

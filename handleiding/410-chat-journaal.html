@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Journaal naar Google Chat</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>41. Journaal naar Google Chat</h1>
+    <p>
+        Iedere melding in het journaal (<a href="250-module-journaal.html">hoofdstuk 25</a>) verschijnt in Google Chat,
+        zodat de technische commissie en de vliegers direct zien wat er met een vliegtuig of rollend materieel aan de hand
+        is. De code staat in <code>src/mqtt2chat/journaal.worker.ts</code>. Zie <a href="400-chat.html">hoofdstuk 40</a>
+        voor de algemene werking.
+    </p>
+
+    <h2 id="wat">41.1 Wanneer een bericht</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>MQTT bericht over <code>oper_journaal</code></th><th>Bericht in Google Chat</th></tr></thead>
+            <tbody>
+            <tr><td><code>toevoegen</code></td><td><strong>NIEUW</strong>, met de melding na het toevoegen</td></tr>
+            <tr><td><code>aanpassen</code></td><td><strong>AANGEPAST</strong>, met de melding na het aanpassen</td></tr>
+            <tr><td><code>verwijderd</code></td><td><strong>VERWIJDERD</strong>, met de melding van vóór het verwijderen</td></tr>
+            <tr><td><code>herstel</code></td><td><strong>HERSTELD</strong>, met de melding na het herstellen</td></tr>
+            <tr><td><code>elimineer</code></td><td>geen bericht: permanent verwijderen volgt altijd op een eerder VERWIJDERD bericht</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="bericht">41.2 Het bericht</h2>
+    <p>
+        Het MQTT bericht bevat alleen de kolommen van de tabel (ID's, geen namen). helios2chat haalt de melding daarom op
+        met <code>Journaal/GetObjects</code>, met de <code>GUID</code> van de melding, <code>VERWIJDERD</code> (waar bij een
+        verwijderde melding) en een datumbereik van een dag vóór tot een dag na de <code>DATUM</code> van de melding.
+        Zonder datum zoekt <code>GetObjects</code> alleen in het huidige jaar; het bereik van drie dagen vangt verschillen
+        in tijdzone op. Het bericht ziet er zo uit:
+    </p>
+    <pre><code><strong>NIEUW</strong>
+Titel: <strong>Kapotte band</strong>
+Defect
+Band van het staartwiel is lek
+
+Beoordeeld: Jan Jansen
+Afgetekend: Piet Pietersen</code></pre>
+    <ul>
+        <li>Regel 1 is de actie; bij rollend materieel <code>JOURNAAL <strong>NIEUW</strong>  &lt;naam rollend materieel&gt;</code>.</li>
+        <li>Daarna de titel (vet), de categorie en de omschrijving, regel voor regel.</li>
+        <li>Na een witregel <em>Beoordeeld</em> (de technicus) en <em>Afgetekend</em>, alleen als ze ingevuld zijn.</li>
+    </ul>
+    <p>
+        Google Chat leest de tekst als Markdown en maakt van een enkele regelovergang een spatie. Daarom zet
+        <code>chatRegelAfbreking()</code> (<code>src/google/chat-tekst.ts</code>) twee spaties voor iedere regelovergang,
+        zodat iedere regel ook in Chat op een eigen regel staat.
+    </p>
+
+    <h2 id="waarheen">41.3 Waar komt het bericht</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Melding over</th><th>Plaats in Google Chat</th></tr></thead>
+            <tbody>
+            <tr><td>Een vliegtuig (<code>VLIEGTUIG_ID</code>), met een gekoppeld bericht</td><td>Een reactie in de thread van het gekoppelde bericht in <code>mappings</code> (41.4).</td></tr>
+            <tr><td>Een vliegtuig zonder gekoppeld bericht</td><td>Een reactie in een eigen thread per vliegtuig in <code>vliegtuigen.space</code>. Bestaat die thread nog niet (Google Chat antwoordt NOT_FOUND), dan plaatst de app eerst een bericht met de registratie (callsign) van het vliegtuig en reageert daarop. Bij een andere fout (rechten, quota, netwerk) volgt een foutmail en geen nieuw bericht. In de log staat een waarschuwing.</td></tr>
+            <tr><td>Rollend materieel (<code>ROLLEND_ID</code>)</td><td>Een nieuw bericht (geen reactie) in <code>rollend.space</code>.</td></tr>
+            <tr><td>Geen van beide</td><td>Geen bericht, alleen een waarschuwing in de log.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Ontbreekt de benodigde space in de configuratie, dan volgt een foutmail.</p>
+
+    <h2 id="koppelingen">41.4 chat-koppelingen.json</h2>
+    <p>
+        Welke space en thread bij welk vliegtuig horen staat in <code>chat-koppelingen.json</code> (pad in
+        <code>GOOGLE_CHAT_KOPPELINGEN</code>; voorbeeld: <code>chat-koppelingen.json.example</code>):
+    </p>
+    <pre><code>{
+  "beheerder": "ict@gezc.org",
+  "vliegtuigen": {
+    "space": "https://chat.google.com/room/SPACE_ID",
+    "mappings": [
+      { "id": 224, "naam": "PH-1058 (E1)", "bericht": "https://chat.google.com/room/SPACE_ID/THREAD_ID" },
+      { "id": 226, "naam": "PH-1076 (E2)", "bericht": "" }
+    ]
+  },
+  "rollend": {
+    "space": "https://chat.google.com/room/SPACE_ID"
+  }
+}</code></pre>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Veld</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>beheerder</code></td><td>Gebruiker die lid is van alle spaces; namens deze gebruiker voegt de Chat app zichzelf toe (41.5).</td></tr>
+            <tr><td><code>vliegtuigen.space</code></td><td>De space voor de vliegtuigen.</td></tr>
+            <tr><td><code>vliegtuigen.mappings[].id</code></td><td>Het <code>ID</code> van het vliegtuig in Helios (verplicht, een getal).</td></tr>
+            <tr><td><code>vliegtuigen.mappings[].naam</code></td><td>Alleen ter informatie, voor wie het bestand leest.</td></tr>
+            <tr><td><code>vliegtuigen.mappings[].bericht</code></td><td>Link naar het bericht waarop gereageerd wordt. Leeg = de app maakt zelf een thread aan (41.3).</td></tr>
+            <tr><td><code>rollend.space</code></td><td>De space voor het rollend materieel.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        De links kopieer je in Google Chat met <em>Link kopiëren</em> (bij een space of bij een bericht). Deze vormen worden
+        herkend: <code>https://chat.google.com/room/&lt;space&gt;[/&lt;thread&gt;]</code>,
+        <code>https://mail.google.com/chat/u/0/#chat/space/&lt;space&gt;[/&lt;thread&gt;]</code> en
+        <code>spaces/&lt;space&gt;[/threads/&lt;thread&gt;]</code>.
+    </p>
+    <div class="let-op">
+        Het bestand wordt alleen bij het opstarten gelezen: na een wijziging is een herstart nodig. Een ongeldige link, een
+        mapping zonder <code>id</code> of een <code>bericht</code> dat naar een space wijst in plaats van naar een bericht,
+        laat helios2chat niet opstarten. Ontbreekt het bestand, dan start helios2chat wel, met een waarschuwing, maar
+        worden er geen journaalberichten geplaatst.
+    </div>
+
+    <h2 id="configuratie">41.5 Configuratie</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Service account (JSON) van de Chat app. Zie hieronder voor de rechten.</td></tr>
+            <tr><td><code>GOOGLE_CHAT_KOPPELINGEN</code></td><td>Pad naar <code>chat-koppelingen.json</code>, standaard <code>chat-koppelingen.json</code>.</td></tr>
+            <tr><td><code>GOOGLE_CHAT_SPACE</code></td><td>Standaard space (<code>spaces/AAAA...</code>) voor een bericht zonder eigen space. Het journaal gebruikt altijd de spaces uit <code>chat-koppelingen.json</code>.</td></tr>
+            <tr><td><code>VERZENDEN_CHAT</code></td><td><code>false</code> = geen Chat berichten versturen, alleen loggen (ontwikkeling). De app wordt dan ook niet aan spaces toegevoegd.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>In Google:</p>
+    <ul>
+        <li>In de Google Cloud console is voor het project de <strong>Google Chat API</strong> aangezet en als Chat app
+            geconfigureerd, met het service account. Berichten worden geplaatst als de Chat app (scope
+            <code>chat.bot</code>, zonder delegation).</li>
+        <li>Bij het opstarten voegt de Chat app zichzelf toe aan alle spaces uit <code>chat-koppelingen.json</code>, namens
+            <code>beheerder</code>. Daarvoor heeft het service account domain-wide delegation nodig voor de scope
+            <code>https://www.googleapis.com/auth/chat.memberships.app</code>, en moet <code>beheerder</code> lid zijn van
+            die spaces. Is de app al lid, dan gebeurt er niets; lukt het niet, dan staat er een fout in de log en gaat
+            het opstarten door.</li>
+        <li>Voor de foutmails: domain-wide delegation voor de scope <code>gmail.send</code>, namens
+            <code>GOOGLE_ADMIN_EMAIL</code>.</li>
+    </ul>
+
+    <h2 id="bijzonderheden">41.6 Bijzonderheden</h2>
+    <ul>
+        <li>Een melding wordt opgezocht met de <code>GUID</code>, niet met het <code>ID</code>: Helios.js zoekt records op
+            met de GUID. Wordt de melding niet gevonden, dan volgt een foutmail.</li>
+        <li>Bij een vliegtuig met een gekoppeld bericht moet de reactie in die thread lukken
+            (<code>REPLY_MESSAGE_OR_FAIL</code>): bestaat het bericht niet meer, dan volgt een foutmail in plaats van een
+            nieuw bericht op een onverwachte plek. Pas dan de link in <code>chat-koppelingen.json</code> aan.</li>
+        <li>helios2chat kijkt naar het type van het MQTT bericht: een bericht met type <code>verwijderd</code> bevat alleen
+            <code>voor</code>.</li>
+        <li>De meldingen worden een voor een verwerkt, in de volgorde waarin ze binnenkomen. Zo staan ze in Google Chat
+            in de goede volgorde en krijgt een vliegtuig maar een eigen thread, ook als er twee meldingen tegelijk
+            binnenkomen.</li>
+        <li>Er is geen nachtelijke controle: een melding die binnenkomt terwijl helios2chat of MQTT niet draait, komt niet
+            alsnog in Google Chat.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

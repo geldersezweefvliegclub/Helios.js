@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>e-Boekhouden facturen</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>38. e-Boekhouden facturen</h1>
+    <p>
+        Contributiefacturen (<a href="270-module-facturen.html">hoofdstuk 27</a>) en DDWV-transacties
+        (<a href="260-module-transacties.html">hoofdstuk 26</a>) worden via helios-sync als factuur in e-Boekhouden
+        aangemaakt. Daarna zet helios-sync het factuurnummer terug in Helios. De code staat in
+        <code>src/e-boekhouden/eboekhouden.worker.ts</code>. Zie <a href="350-sync.html">hoofdstuk 35</a> voor de algemene werking.
+    </p>
+
+    <h2 id="wat">38.1 Van Helios naar e-Boekhouden</h2>
+    <ol>
+        <li>In Pegasus wordt een factuur geüpload: <code>Facturen/UploadFactuur</code> (contributie) of
+            <code>Facturen/UploadTransactieFactuur</code> (DDWV, de nog niet gefactureerde transacties van een lid op een vliegdag).</li>
+        <li>Helios.js zet een factuurbericht op het topic <code>gezc/helios/factuur</code> en antwoordt direct met 202.</li>
+        <li>helios-sync maakt de factuur aan in e-Boekhouden (38.3).</li>
+        <li>helios-sync zet het factuurnummer terug in Helios (38.4).</li>
+    </ol>
+
+    <h2 id="bericht">38.2 Het factuurbericht</h2>
+    <p>
+        Het bericht heeft type <code>factuur_upload</code> en de gewone envelope (<a href="070-audit-mqtt.html#mqtt">7.3</a>).
+        Het topic <code>gezc/helios/factuur</code> is een subtopic van <code>gezc/helios</code>: wie abonneert op
+        <code>gezc/helios/#</code> krijgt beide. <code>table</code> geeft aan om welke soort factuur het gaat:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th><code>table</code></th><th>Soort</th><th>Komt van</th></tr></thead>
+            <tbody>
+            <tr><td><code>oper_facturen</code></td><td>Contributiefactuur, één regel</td><td><code>UploadFactuur</code></td></tr>
+            <tr><td><code>oper_transacties</code></td><td>DDWV factuur van een vliegdag, een regel per transactie</td><td><code>UploadTransactieFactuur</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <pre><code>{
+  "type": "factuur_upload",
+  "table": "oper_transacties",
+  "data": {
+    "FACTUUR_ID": null,
+    "FACTUUR_GUID": null,
+    "LID_ID": 10123,
+    "LIDNR": "900123",
+    "NAAM": "Jan Jansen",
+    "JAAR": null,
+    "DATUM": "2026-06-14",
+    "OMSCHRIJVING": "DDWV 2026-06-14",
+    "REGELS": [
+      { "TRANSACTIE_ID": 4711, "TRANSACTIE_GUID": "01936f2a-...", "CODE": "8010",
+        "OMSCHRIJVING": "Lierstart", "AANTAL": 2, "BEDRAG_PER_EENHEID": 7.5 }
+    ]
+  },
+  "timestamp": "2026-06-14T18:30:00.000Z"
+}</code></pre>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Veld</th><th>Inhoud</th></tr></thead>
+            <tbody>
+            <tr><td><code>FACTUUR_ID</code>, <code>FACTUUR_GUID</code></td><td>De factuur in <code>oper_facturen</code>; <code>null</code> bij een DDWV factuur.</td></tr>
+            <tr><td><code>LID_ID</code>, <code>LIDNR</code>, <code>NAAM</code></td><td>Het lid. <code>LIDNR</code> is de relatiecode in e-Boekhouden.</td></tr>
+            <tr><td><code>JAAR</code></td><td>Jaar van het lidmaatschap; <code>null</code> bij een DDWV factuur.</td></tr>
+            <tr><td><code>DATUM</code></td><td>Factuurdatum (<code>YYYY-MM-DD</code>): de dag van uploaden bij contributie, de vliegdag bij DDWV.</td></tr>
+            <tr><td><code>OMSCHRIJVING</code></td><td>Omschrijving van de factuur.</td></tr>
+            <tr><td><code>REGELS[].TRANSACTIE_ID</code>, <code>TRANSACTIE_GUID</code></td><td>De transactie in <code>oper_transacties</code>; <code>null</code> bij een contributiefactuur.</td></tr>
+            <tr><td><code>REGELS[].CODE</code></td><td>Contributie: de lidmaatschapscode. DDWV: de <code>EXT_REF</code> van het transactietype, de grootboekrekening in e-Boekhouden.</td></tr>
+            <tr><td><code>REGELS[].AANTAL</code>, <code>BEDRAG_PER_EENHEID</code></td><td>Aantal en prijs per eenheid.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="verwerking">38.3 Verwerking door helios-sync</h2>
+    <p>Factuurberichten worden één voor één verwerkt:</p>
+    <ol>
+        <li>Het bericht wordt getoond op de console en, als de directory <code>eboekhouden.log</code> bestaat, met een
+            tijdstempel weggeschreven in <code>eboekhouden.log/factuur-&lt;jaar&gt;.log</code>. Bestaat de directory niet,
+            dan staat er een waarschuwing in de log.</li>
+        <li>De relatie wordt in e-Boekhouden opgezocht met relatiecode <code>LIDNR</code>.</li>
+        <li><strong>Duplicaat check</strong>: iedere factuur krijgt in e-Boekhouden een vaste referentie,
+            <code>Helios factuur &lt;FACTUUR_ID&gt;</code> bij contributie of
+            <code>Helios transactie &lt;laagste TRANSACTIE_ID&gt;</code> bij DDWV (een transactie komt maar op één factuur).
+            Heeft de relatie al een factuur met die referentie, dan wordt er geen nieuwe aangemaakt maar de bestaande gebruikt.</li>
+        <li>De factuur wordt aangemaakt, zonder btw, niet per e-mail verstuurd en niet in de boekhouding geplaatst:
+            <div class="tabel-scroll"><table>
+                <thead><tr><th></th><th>Contributie</th><th>DDWV</th></tr></thead>
+                <tbody>
+                <tr><td>Factuursjabloon</td><td><code>Factuur Lidmaatschap</code></td><td><code>Factuur Lid</code></td></tr>
+                <tr><td>Grootboekrekening</td><td><code>1800</code></td><td><code>CODE</code> van de regel</td></tr>
+                <tr><td>Code van de regel</td><td><code>CODE</code></td><td><code>TRANSACTIE_ID</code></td></tr>
+                <tr><td>Betaaltermijn</td><td colspan="2">14 dagen</td></tr>
+                </tbody>
+            </table></div>
+        </li>
+    </ol>
+
+    <h2 id="terug">38.4 Factuurnummer terug naar Helios</h2>
+    <p>Na een geslaagde upload zet helios-sync het factuurnummer van e-Boekhouden terug, met de GUID uit het bericht:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Soort</th><th>Veld</th><th>Endpoint</th></tr></thead>
+            <tbody>
+            <tr><td>Contributie</td><td><code>FACTUUR_NUMMER</code> van de factuur (<code>oper_facturen</code> heeft geen <code>EXT_REF</code>)</td><td><code>PUT Facturen/SaveObject</code></td></tr>
+            <tr><td>DDWV</td><td><code>EXT_REF</code> van iedere transactie op de factuur</td><td><code>PUT Transacties/SaveObject</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Dit gebeurt ook als de factuur al bestond (duplicaat), zodat een eerder mislukte opslag alsnog gedaan wordt.
+        Daarna geldt in Helios:
+    </p>
+    <ul>
+        <li>een factuur met <code>FACTUUR_NUMMER</code> kan niet meer als verwijderd gemarkeerd worden;</li>
+        <li>een transactie met <code>EXT_REF</code> wordt niet nog eens gefactureerd.</li>
+    </ul>
+
+    <h2 id="configuratie">38.5 Configuratie en rechten</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling (helios-sync)</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>EB_ACCESS_TOKEN</code>, <code>EB_BASE_URL</code>, <code>EB_SOURCE</code></td><td>Toegang tot e-Boekhouden, zie <a href="370-sync-eboekhouden-leden.html#configuratie">37.4</a>.</td></tr>
+            <tr><td><code>EB_SJABLOON_CONTRIBUTIE</code></td><td>Factuursjabloon voor contributie, standaard <code>Factuur Lidmaatschap</code>.</td></tr>
+            <tr><td><code>EB_SJABLOON_DDWV</code></td><td>Factuursjabloon voor DDWV, standaard <code>Factuur Lid</code>.</td></tr>
+            <tr><td><code>EB_TEGENREKENING_CONTRIBUTIE</code></td><td>Grootboekrekening voor contributie, standaard <code>1800</code>.</td></tr>
+            <tr><td><code>EB_BETAALTERMIJN</code></td><td>Betaaltermijn in dagen, standaard 14.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="let-op">
+        Het account van helios-sync (rol Systeem koppeling) heeft in de
+        <a href="060-autorisatie.html#permissies">permissietabel</a> rechten nodig op <code>Facturen.UpdateObject</code> en
+        <code>Transacties.UpdateObject</code>. Zonder die rechten geeft het terugzetten van het factuurnummer een 401.
+        Daarnaast staat <code>Transacties/SaveObject</code> naast beheerder en beheerder DDWV ook een systeem koppeling toe
+        (<a href="260-module-transacties.html#controller">26.3</a>).
+    </div>
+
+    <h2 id="bijzonderheden">38.6 Bijzonderheden</h2>
+    <ul>
+        <li>Mislukt een stap, dan logt helios-sync een fout en stuurt een foutmail. Mislukt alleen het terugzetten van het
+            factuurnummer, dan staat de factuur al in e-Boekhouden; een nieuwe upload maakt dan geen tweede factuur maar zet
+            het nummer alsnog terug.</li>
+        <li>Een gecorrigeerde contributiefactuur opnieuw uploaden maakt geen nieuwe factuur: de duplicaat check herkent hem
+            aan de referentie. Verwijder of crediteer eerst de oude factuur in e-Boekhouden.</li>
+        <li>Zonder MQTT verbinding geeft de upload in Helios.js een fout (500); het bericht wordt niet bewaard. Draait
+            helios-sync niet op het moment van uploaden, dan gaat het bericht verloren: upload de factuur dan opnieuw.</li>
+        <li>De relatie in e-Boekhouden moet bestaan met relatiecode <code>LIDNR</code>; leden worden aangemaakt door de
+            ledensynchronisatie (<a href="370-sync-eboekhouden-leden.html">hoofdstuk 37</a>).</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

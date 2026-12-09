@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>e-Boekhouden leden</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>37. e-Boekhouden leden</h1>
+    <p>
+        helios-sync houdt de leden in e-Boekhouden gelijk aan Helios, zodat er facturen naar gestuurd kunnen worden
+        (<a href="380-sync-eboekhouden-facturen.html">hoofdstuk 38</a>). De code staat in
+        <code>src/e-boekhouden/eboekhouden.worker.ts</code>; e-Boekhouden wordt aangeroepen via de REST API
+        (<code>api.e-boekhouden.nl</code>). Zie <a href="350-sync.html">hoofdstuk 35</a> voor de algemene werking.
+    </p>
+
+    <h2 id="wat">37.1 Wat wordt gesynchroniseerd</h2>
+    <p>
+        Een lid wordt in e-Boekhouden gevonden met het lidnummer: <code>LIDNR</code> in Helios is
+        <code>memberNumber</code> in e-Boekhouden (<a href="120-module-leden.html">hoofdstuk 12</a>). Een lid zonder
+        <code>LIDNR</code> wordt overgeslagen. DDWV leden zonder lidnummer krijgen in Helios.js automatisch een
+        90xxxx nummer.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>e-Boekhouden</th><th>Helios (<code>ref_leden</code>)</th></tr></thead>
+            <tbody>
+            <tr><td><code>memberNumber</code></td><td><code>LIDNR</code></td></tr>
+            <tr><td><code>name</code></td><td><code>NAAM</code></td></tr>
+            <tr><td><code>salutation</code></td><td><code>VOORNAAM</code></td></tr>
+            <tr><td><code>address</code>, <code>postalCode</code>, <code>city</code></td><td><code>ADRES</code>, <code>POSTCODE</code>, <code>WOONPLAATS</code></td></tr>
+            <tr><td><code>phoneNumber</code>, <code>mobilePhoneNumber</code></td><td><code>TELEFOON</code>, <code>MOBIEL</code></td></tr>
+            <tr><td><code>emailAddress</code></td><td><code>EMAIL</code></td></tr>
+            <tr><td><code>freeText1</code></td><td><code>ID</code> van het lid in Helios</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="event">37.2 Bij een wijziging van een lid</h2>
+    <p>Bij ieder MQTT bericht over <code>ref_leden</code> met een lid met <code>LIDNR</code>:</p>
+    <ul>
+        <li>bestaat het lid niet in e-Boekhouden &rarr; aanmaken;</li>
+        <li>bestaat het wel &rarr; alleen bijwerken als een van de velden hierboven afwijkt;</li>
+        <li>is het lid verwijderd &rarr; de naam wordt <code>ZZ &lt;naam&gt; (verwijderd)</code>. Het lid wordt niet uit
+            e-Boekhouden verwijderd, want er kunnen facturen aan hangen; door de <code>ZZ</code> staat het onderaan de lijst.</li>
+    </ul>
+
+    <h2 id="bulk">37.3 Nachtelijke controle</h2>
+    <p>
+        Iedere nacht om 03:00 (<code>CRON_EB_BULKSYNC</code>) worden alle actieve en verwijderde leden opgehaald uit
+        Helios.js en wordt ieder lid met een <code>LIDNR</code> gesynchroniseerd zoals hierboven, met 5 seconden pauze per
+        lid. Een verwijderd lid doet alleen mee als zijn <code>LIDNR</code> niet bij een actief lid hoort.
+    </p>
+
+    <h2 id="configuratie">37.4 Configuratie</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>EB_ACCESS_TOKEN</code></td><td>API token van e-Boekhouden. Leeg = de nachtelijke controle wordt overgeslagen.</td></tr>
+            <tr><td><code>EB_BASE_URL</code></td><td>Standaard <code>https://api.e-boekhouden.nl</code>.</td></tr>
+            <tr><td><code>EB_SOURCE</code></td><td>Naam van de applicatie richting e-Boekhouden, standaard <code>helios</code>.</td></tr>
+            <tr><td><code>CRON_EB_BULKSYNC</code></td><td>Tijdstip van de nachtelijke controle, standaard <code>0 3 * * *</code>.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="bijzonderheden">37.5 Bijzonderheden</h2>
+    <ul>
+        <li>Een bericht met type <code>verwijderd</code> bevat geen nieuwe toestand van het lid; zo'n lid wordt pas in de
+            nachtelijke controle als verwijderd gemarkeerd.</li>
+        <li>Een gewijzigd <code>LIDNR</code> maakt een nieuw lid aan in e-Boekhouden; het lid onder het oude nummer blijft staan.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

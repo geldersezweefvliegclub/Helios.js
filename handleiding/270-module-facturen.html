@@ -18,8 +18,9 @@
     <p>
         De module Facturen beheert de contributiefacturen per lid per jaar en stuurt factuurgegevens door naar de
         boekhouding. De facturen staan in de tabel <code>oper_facturen</code>. Facturen en DDWV-transacties worden niet
-        rechtstreeks naar de boekhouding gestuurd, maar als bericht op de MQTT bus gezet; een extern interface-proces
-        verwerkt dat bericht. In Pegasus wordt de module gebruikt door het facturen-scherm en het
+        rechtstreeks naar de boekhouding gestuurd, maar als bericht op de MQTT bus gezet (topic
+        <code>gezc/helios/factuur</code>); de koppeling helios-sync verwerkt dat bericht, maakt de factuur aan in
+        e-Boekhouden en zet het factuurnummer terug in Helios (zie <a href="380-sync-eboekhouden-facturen.html">hoofdstuk 38</a>). In Pegasus wordt de module gebruikt door het facturen-scherm en het
         factuur-uploaden-onderdeel.
     </p>
 
@@ -103,7 +104,8 @@
         <a href="080-opbouw.html#service">8.5</a>). Leden worden opgehaald via <code>LedenService</code> en de
         lidmaatschapstypes met hun contributiebedrag via <code>TypesService</code>. Wijzigingen worden als event
         verstuurd voor audit en MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>); de factuurberichten gaan via de
-        <code>MqttService</code> uit de <code>MqttModule</code> (<a href="070-audit-mqtt.html#module">7.5</a>). Is er geen
+        <code>MqttService</code> uit de <code>MqttModule</code> (<a href="070-audit-mqtt.html#module">7.5</a>), op het topic
+        <code>gezc/helios/factuur</code> (<code>FACTUUR_QUEUE</code> in <code>mqtt.types.ts</code>). Is er geen
         verbinding met de broker, dan geeft het uploaden een fout (500) en wordt het bericht niet bewaard.
     </p>
     <div class="tabel-scroll"><table class="functies twee">
@@ -125,12 +127,21 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">27.5 Bijzonderheden</h2>
+    <h2 id="helios-sync">27.5 Synchronisatie met e-Boekhouden</h2>
+    <p>
+        Het factuurbericht op <code>gezc/helios/factuur</code> wordt verwerkt door helios-sync: de factuur wordt
+        aangemaakt in e-Boekhouden en het factuurnummer komt terug in <code>FACTUUR_NUMMER</code>. De inhoud van het
+        bericht, de verwerking, de duplicaat check en de benodigde rechten staan in
+        <a href="380-sync-eboekhouden-facturen.html">hoofdstuk 38, e-Boekhouden facturen</a>.
+    </p>
+
+    <h2 id="bijzonderheden">27.6 Bijzonderheden</h2>
     <ul>
         <li>Een factuur met een <code>FACTUUR_NUMMER</code> is al geüpload naar de boekhouding en kan niet meer als verwijderd gemarkeerd worden.</li>
         <li>De upload endpoints wachten niet op de boekhouding: 202 betekent alleen dat het bericht op de MQTT bus staat.</li>
-        <li>Uploaden van DDWV-transacties neemt alleen transacties mee met een bedrag en zonder <code>EXT_REF</code>.</li>
-        <li>Facturen zijn alleen voor de beheerder: de <a href="060-autorisatie.html#permissies">permissietabel</a> geeft geen enkel Facturen endpoint aan een andere rol, behalve <code>UploadTransactieFactuur</code> aan de beheerder DDWV. Dat is gelijk aan PHP.</li>
+        <li>Uploaden van DDWV-transacties neemt alleen transacties mee met een bedrag en zonder <code>EXT_REF</code>. Omdat helios-sync het factuurnummer in <code>EXT_REF</code> zet, wordt een transactie na een geslaagde upload niet nog eens gefactureerd (<a href="380-sync-eboekhouden-facturen.html#terug">38.4</a>).</li>
+        <li>Een gecorrigeerde contributiefactuur opnieuw uploaden maakt geen nieuwe factuur in e-Boekhouden: de duplicaat check herkent hem aan de referentie (<a href="380-sync-eboekhouden-facturen.html#verwerking">38.3</a>). Verwijder of crediteer eerst de oude factuur in e-Boekhouden.</li>
+        <li>Facturen zijn alleen voor de beheerder: de <a href="060-autorisatie.html#permissies">permissietabel</a> geeft geen enkel Facturen endpoint aan een andere rol, behalve <code>UploadTransactieFactuur</code> aan de beheerder DDWV.</li>
     </ul>
 
     <footer>Helios — GeZC</footer>

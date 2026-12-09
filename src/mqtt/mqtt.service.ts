@@ -13,7 +13,7 @@ const RECONNECT_PERIOD = 5000;
 //  - bij het opstarten één verbinding; de MQTT client verbindt na een storing zelf opnieuw (iedere 5 seconden) en
 //    abonneert dan opnieuw. Na iedere (her)verbinding het event MQTT_VERBONDEN
 //  - ontvangen berichten worden per topic omgezet naar een event (zie mqtt.events.ts), de modules luisteren met @OnEvent
-//  - publish() verstuurt een bericht in de envelope {type, table, data, timestamp}, zoals postMqttMessage() in de PHP versie
+//  - publish() verstuurt een bericht in de envelope {type, table, data, timestamp}
 // Instellingen in .env: MQTT_HOST (verplicht, leeg = MQTT uit), MQTT_PORT (1883), MQTT_CLIENT_ID (helios-js),
 // MQTT_USERNAME en MQTT_PASSWORD. Zonder MQTT_USERNAME wordt anoniem verbonden en MQTT_PASSWORD genegeerd
 @Injectable()
@@ -74,7 +74,7 @@ export class MqttService implements OnApplicationBootstrap, OnApplicationShutdow
       await this.client?.endAsync();
    }
 
-   // is MQTT_HOST gezet? Zo niet, dan publiceert de event listener niets (net als PHP zonder $mqtt_settings)
+   // is MQTT_HOST gezet? Zo niet, dan publiceert de event listener niets
    isGeconfigureerd(): boolean
    {
       return this.client !== undefined;
@@ -103,7 +103,7 @@ export class MqttService implements OnApplicationBootstrap, OnApplicationShutdow
       await this.client!.publishAsync(topic, '', {qos: 0, retain: true});
    }
 
-   // publiceert op topic "gezc/<queue>" (bijv. gezc/helios), zoals postMqttMessage() in de PHP versie.
+   // publiceert op topic "gezc/<queue>" (bijv. gezc/helios).
    // Zonder verbinding met de broker een fout: het bericht wordt niet bewaard om later te versturen
    async publish(queue: string, type: string, table: string, data: unknown): Promise<void>
    {

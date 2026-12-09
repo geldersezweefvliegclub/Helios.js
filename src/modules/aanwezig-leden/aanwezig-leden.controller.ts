@@ -268,7 +268,7 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    // een DDWV-lid mag andere DDWV-leden (LIDTYPE_ID = LidType.DDWV) wel herkennen, maar geen persoonsgegevens
-   // van de overige (niet-DDWV) leden zien - vergelijkbaar met privacyMask() in de PHP implementatie
+   // van de overige (niet-DDWV) leden zien
    private PrivacyMask(currentUser: RefLid, dataset: GetObjectsOperAanwezigLedenResponse[]): GetObjectsOperAanwezigLedenResponse[]
    {
       // de vliegcurrency (STATUS_BAROMETER) is enkel zichtbaar voor beheerder, instructeur en CIMT
@@ -312,7 +312,7 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/AddObject
-   // alleen een eigen aanmelding, tenzij volledige toegang op die datum - zie AddObject() in class.AanwezigLeden.inc.php
+   // alleen een eigen aanmelding, tenzij volledige toegang op die datum
    private async heeftDataToegangAddObject(currentUser: RefLid, data: CreateOperAanwezigLidDto): Promise<void>
    {
       // ontbrekende DATUM / LID_ID wordt verderop in AddObject met een 400 afgevangen
@@ -323,7 +323,7 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/UpdateObject
-   // alleen de eigen aanmelding, tenzij volledige toegang op die datum - zie UpdateObject() in class.AanwezigLeden.inc.php
+   // alleen de eigen aanmelding, tenzij volledige toegang op die datum
    private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data: UpdateOperAanwezigLidDto): Promise<void>
    {
       const bestaand = await this.AanwezigLedenService.GetObject(id);
@@ -337,7 +337,7 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/DeleteObject
-   // alleen de eigen aanmelding, tenzij volledige toegang op die datum - zie VerwijderObject() in class.AanwezigLeden.inc.php
+   // alleen de eigen aanmelding, tenzij volledige toegang op die datum
    private async heeftDataToegangDeleteObject(currentUser: RefLid, id: number): Promise<void>
    {
       const bestaand = await this.AanwezigLedenService.GetObject(id);
@@ -360,7 +360,7 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/Aanmelden
-   // alleen zichzelf aanmelden, tenzij volledige toegang op die datum - zie Aanmelden() in class.AanwezigLeden.inc.php
+   // alleen zichzelf aanmelden, tenzij volledige toegang op die datum
    private async heeftDataToegangAanmelden(currentUser: RefLid, data: AanmeldenRequest): Promise<void>
    {
       // ontbrekende LID_ID wordt in de service met een 406 afgevangen
@@ -374,7 +374,7 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/Afmelden
-   // alleen zichzelf afmelden, tenzij volledige toegang op die datum - zie Afmelden() in class.AanwezigLeden.inc.php
+   // alleen zichzelf afmelden, tenzij volledige toegang op die datum
    private async heeftDataToegangAfmelden(currentUser: RefLid, data: AfmeldenRequest): Promise<void>
    {
       // ontbrekende LID_ID wordt in de service met een 406 afgevangen
@@ -410,7 +410,7 @@ export class AanwezigLedenController  extends HeliosController
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
-   // volledige toegang tot de aanmeldingen van een datum, zie heeftDataToegang($datum) in include/helios.php: beheerder,
+   // volledige toegang tot de aanmeldingen van een datum: beheerder,
    // instructeur of CIMT altijd, starttoren alleen vandaag, beheerder DDWV op DDWV dagen en DDWV crew op DDWV dagen
    // waarop hij/zij zelf dienst heeft
    private async heeftVolleToegangOpDatum(currentUser: RefLid, datum: Date): Promise<boolean>
