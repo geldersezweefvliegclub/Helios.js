@@ -1,7 +1,7 @@
 // Inhoudsopgave van de Helios handleiding, links op iedere pagina.
 // De enige plek waar de hoofdstukken en paragrafen staan: een nieuwe pagina is een nieuw hoofdstuk,
 // de koppen <h2 id="..."> op die pagina zijn de paragrafen. Een hoofdstuk met een blok staat in de zijbalk onder een
-// in- en uitklapbaar kopje met die naam (Modules, Synchronisatie); een hoofdstuk met een groep (de modules) staat in
+// in- en uitklapbaar kopje met die naam (Modules, helios-sync, helios2chat, helios2email); een hoofdstuk met een groep (de modules) staat in
 // het blok Modules, onder het kopje van de groep. De bestandsnamen beginnen met een volgnummer in stappen van 10
 // (hoofdstuk 9 = 090-...), zodat ze in de map in dezelfde volgorde staan.
 const HOOFDSTUKKEN = [
@@ -360,9 +360,9 @@ const HOOFDSTUKKEN = [
         ],
     },
     // de synchronisatie met andere systemen door helios-sync (hoofdstuk 35 en verder), in de zijbalk onder het kopje
-    // Synchronisatie
+    // helios-sync
     {
-        nr: 35, titel: "helios-sync", pagina: '350-sync.html', blok: 'Synchronisatie',
+        nr: 35, titel: "helios-sync", pagina: '350-sync.html', blok: 'helios-sync',
         paragrafen: [
             {id: 'wat', titel: "Wat doet helios-sync"},
             {id: 'werking', titel: "Hoe het werkt"},
@@ -373,7 +373,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 36, titel: "Google Workspace", pagina: '360-sync-google.html', blok: 'Synchronisatie',
+        nr: 36, titel: "Google Workspace", pagina: '360-sync-google.html', blok: 'helios-sync',
         paragrafen: [
             {id: 'wat', titel: "Wat wordt gesynchroniseerd"},
             {id: 'recht', titel: "Wie krijgt een account"},
@@ -384,7 +384,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 37, titel: "e-Boekhouden leden", pagina: '370-sync-eboekhouden-leden.html', blok: 'Synchronisatie',
+        nr: 37, titel: "e-Boekhouden leden", pagina: '370-sync-eboekhouden-leden.html', blok: 'helios-sync',
         paragrafen: [
             {id: 'wat', titel: "Wat wordt gesynchroniseerd"},
             {id: 'event', titel: "Bij een wijziging van een lid"},
@@ -394,7 +394,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 38, titel: "e-Boekhouden facturen", pagina: '380-sync-eboekhouden-facturen.html', blok: 'Synchronisatie',
+        nr: 38, titel: "e-Boekhouden facturen", pagina: '380-sync-eboekhouden-facturen.html', blok: 'helios-sync',
         paragrafen: [
             {id: 'wat', titel: "Van Helios naar e-Boekhouden"},
             {id: 'bericht', titel: "Het factuurbericht"},
@@ -405,7 +405,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 39, titel: "Flarm-code vliegtuigen", pagina: '390-sync-flarm.html', blok: 'Synchronisatie',
+        nr: 39, titel: "Flarm-code vliegtuigen", pagina: '390-sync-flarm.html', blok: 'helios-sync',
         paragrafen: [
             {id: 'wat', titel: "Wat wordt gesynchroniseerd"},
             {id: 'werking', titel: "Hoe het werkt"},
@@ -521,7 +521,7 @@ const HOOFDSTUKKEN = [
 
     const lijst = document.createElement('ol');
 
-    // de blokken (Modules, Synchronisatie, helios2chat, helios2email) ieder in een eigen uitklapbaar kopje, alleen open als we op een pagina
+    // de blokken (Modules, helios-sync, helios2chat, helios2email) ieder in een eigen uitklapbaar kopje, alleen open als we op een pagina
     // van dat blok zijn. Een hoofdstuk met een groep zonder blok hoort bij Modules
     const blokVan = h => h.blok ?? (h.groep ? 'Modules' : null);
     const blokken = new Map();
@@ -606,4 +606,11 @@ const HOOFDSTUKKEN = [
         markeer((inBeeld ?? erboven ?? koppen[0]).id);
     }, {rootMargin: '0px 0px -60% 0px'});
     koppen.forEach(k => waarnemer.observe(k));
+})();
+
+// het zoekveld boven de inhoud (zoeken.js), zo hoeft niet iedere pagina een eigen <script> te hebben
+(function () {
+    const script = document.createElement('script');
+    script.src = 'zoeken.js';
+    document.body.appendChild(script);
 })();

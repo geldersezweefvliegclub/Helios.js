@@ -17,13 +17,17 @@
     <h1>Helios handleiding</h1>
     <p>
         Deze handleiding beschrijft de werking, de instellingen en het beheer van Helios (Helios.js en Pegasus).
-        Kies hieronder een hoofdstuk, of gebruik de inhoudsopgave links.
+        Kies hieronder een hoofdstuk, of gebruik de inhoudsopgave links. Met het zoekveld linksboven (sneltoets
+        <kbd>/</kbd>) zoek je in de hele handleiding; de gevonden woorden worden op de pagina geel gemarkeerd.
     </p>
 
     <!-- Nieuw hoofdstuk: maak een html bestand in deze directory (met de opbouw van een bestaande pagina), zet het
-         in HOOFDSTUKKEN in navigatie.js (een module met groep, een synchronisatie hoofdstuk met blok) en voeg hier een <li> toe. De bestandsnaam begint met een volgnummer in
+         in HOOFDSTUKKEN in navigatie.js (een module met groep, een hoofdstuk van een koppeling met blok) en voeg hier een <li> toe. De bestandsnaam begint met een volgnummer in
          stappen van 10 (hoofdstuk 9 = 090-...), zodat de bestanden in dezelfde volgorde staan als in de handleiding.
-         Een tussengevoegd hoofdstuk krijgt een nummer ertussen (bijv. 085-...). -->
+         Een tussengevoegd hoofdstuk krijgt een nummer ertussen (bijv. 085-...).
+         Zoeken: na iedere wijziging van de handleiding de zoekindex opnieuw maken met npm run handleiding:zoekindex
+         (maakt zoekindex.js, zie maak-zoekindex.cjs en zoeken.js). De test src/handleiding/zoekindex.spec.ts faalt als
+         de index niet bij is. -->
     <ul class="hoofdstukken">
         <li>
             <a href="010-functioneel.html">1. Functionele beschrijving</a>
@@ -99,7 +103,7 @@
         <li><a href="330-module-login.html">33. Login</a></li>
         <li><a href="340-module-systeem-status.html">34. Systeemstatus</a></li>
     </ul>
-    <h2 id="synchronisatie">Synchronisatie</h2>
+    <h2 id="helios-sync">helios-sync</h2>
     <p>Hoofdstuk 35 en verder beschrijven hoe helios-sync Helios gelijk houdt met andere systemen: eerst de werking in het algemeen, daarna ieder functioneel deel.</p>
     <ul class="hoofdstukken">
         <li>

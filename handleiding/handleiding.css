@@ -59,9 +59,84 @@ header a {
 
 #zijbalk nav {
     position: sticky;
-    top: 16px;
-    max-height: calc(100vh - 32px);
+    top: 64px;                /* onder het zoekveld */
+    max-height: calc(100vh - 80px);
     overflow-y: auto;
+}
+
+/* ---------- zoeken (zoeken.js) ---------- */
+#zijbalk .zoeken {
+    position: sticky;
+    top: 16px;
+    z-index: 20;
+    margin-bottom: 12px;
+}
+
+#zijbalk .zoeken input {
+    width: 100%;
+    padding: 6px 10px;
+    font: inherit;
+    border: 1px solid var(--rand);
+    border-radius: 6px;
+    background: var(--achtergrond);
+    color: var(--tekst);
+}
+
+#zijbalk .zoeken input:focus {
+    outline: 2px solid var(--secondary);
+    border-color: var(--primary);
+}
+
+/* de resultaten vallen over de inhoud heen, breder dan de zijbalk */
+#zijbalk .zoekresultaten {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    width: min(460px, calc(100vw - 32px));
+    max-height: 70vh;
+    overflow-y: auto;
+    background: var(--achtergrond);
+    border: 1px solid var(--rand);
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+#zijbalk .zoekresultaten a {
+    display: block;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--rand);
+    text-decoration: none;
+    color: var(--tekst);
+}
+
+#zijbalk .zoekresultaten a:hover,
+#zijbalk .zoekresultaten a:focus {
+    background: var(--vlak);
+    outline: none;
+}
+
+#zijbalk .zoekresultaten strong {
+    display: block;
+    color: var(--primary);
+}
+
+#zijbalk .zoekresultaten span {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--grijs);
+}
+
+#zijbalk .zoekresultaten .geen {
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    color: var(--grijs);
+}
+
+mark {
+    background: #fff3b0;      /* licht geel, past bij het geel van Pegasus */
+    color: inherit;
+    padding: 0 1px;
 }
 
 #zijbalk summary {
@@ -407,6 +482,11 @@ footer {
     #zijbalk nav {
         position: static;
         max-height: none;
+    }
+
+    #zijbalk .zoeken {
+        position: relative;
+        top: 0;
     }
 
     #zijbalk summary {

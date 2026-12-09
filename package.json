@@ -17,7 +17,8 @@
     "test:e2e": "NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-e2e.config.json",
     "prisma:generate": "prisma generate",
     "prisma:deploy": "prisma migrate deploy",
-    "testdata:maak": "node prisma/testdata/maak-testdata.cjs"
+    "testdata:maak": "node prisma/testdata/maak-testdata.cjs",
+    "handleiding:zoekindex": "node handleiding/maak-zoekindex.cjs"
   },
   "dependencies": {
     "@datalust/winston-seq": "^3.0.1",
