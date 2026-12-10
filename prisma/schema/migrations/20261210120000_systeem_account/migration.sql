@@ -26,8 +26,9 @@ WHERE `ROL_ID` = 2714;
 DELETE FROM `ref_permissie` WHERE `ROL_ID` = 2714;
 
 -- 2. alle endpoints die de koppelingen aanroepen (Login endpoints doen geen heeftToegang en hebben geen regel nodig).
---    Een bestaande, verwijderde regel wordt weer actief
-INSERT INTO `ref_permissie` (`ROL_ID`, `ENDPOINT`, `VERWIJDERD`, `LAATSTE_AANPASSING`)
+--    Een bestaande, verwijderde regel wordt weer actief. IGNORE: in een nieuwe, lege database bestaat lidtype 613
+--    nog niet (die komt uit de testdata); de foreign key slaat de regels dan over, net als in 20261015140000
+INSERT IGNORE INTO `ref_permissie` (`ROL_ID`, `ENDPOINT`, `VERWIJDERD`, `LAATSTE_AANPASSING`)
 VALUES
     -- Flarm.js
     (613, 'AanwezigVliegtuigen.Aanmelden', 0, NOW(3)),
