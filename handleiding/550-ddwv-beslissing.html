@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>De beslissing en de mails</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>55. De beslissing en de mails</h1>
+    <p>
+        Een DDWV dag gaat alleen door als er genoeg vliegers zijn. Iedere avond om 21:00 telt helios_ddwv de aanmeldingen
+        voor morgen, beslist welk bedrijf er komt, legt dat vast in Helios en mailt de vliegers en de crew. Zie
+        <a href="540-ddwv.html">hoofdstuk 54</a> voor de algemene werking.
+    </p>
+    <p>
+        De beslissing wordt in helios_ddwv zelf genomen (<code>bepaalTypeBedrijf</code> in
+        <code>src/ddwv_beslissing/ddwv-beslissing-workflow.service.ts</code>). Helios.js heeft er geen eigen endpoint
+        voor: een endpoint <code>DDWV/ToetsingDDWV</code> bestaat in Helios.js niet. Tot augustus 2026 liet helios_ddwv
+        de beslissing aan de server over; de README noemt die aanroep nog.
+    </p>
+
+    <h2 id="toetsing">55.1 Hoe de beslissing tot stand komt</h2>
+    <p>De beslissing gebruikt alleen deze gegevens van morgen:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Gegeven</th><th>Waar vandaan</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>DDWV</code></td><td>Rooster (<a href="180-module-rooster.html">hoofdstuk 18</a>)</td><td>Is morgen een DDWV dag. Zo niet, dan wordt er niets beslist (<a href="#geen-ddwv">55.6</a>).</td></tr>
+            <tr><td><code>CLUB_BEDRIJF</code></td><td>Rooster</td><td>Is er morgen ook clubbedrijf.</td></tr>
+            <tr><td><code>MIN_SLEEPSTART</code></td><td>Rooster</td><td>Aantal aanmeldingen dat nodig is voor een sleepbedrijf, 0 tot 25; standaard 3.</td></tr>
+            <tr><td><code>MIN_LIERSTART</code></td><td>Rooster</td><td>Aantal aanmeldingen dat nodig is voor een lierbedrijf, 0 tot 25; standaard 10.</td></tr>
+            <tr><td>Aantal aanmeldingen</td><td><code>totaal</code> van <code>AanwezigLeden/GetObjects</code> (<a href="160-module-aanwezig-leden.html">hoofdstuk 16</a>)</td><td>Alle aanmeldingen voor morgen op Terlet (<code>VLIEGVELD=901</code>) die niet verwijderd zijn. Iedere aanmelding telt één keer, ongeacht het lidtype: clubleden die zich aanmelden tellen dus mee.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        De drempels staan per roosterdag in het rooster; een nieuwe roosterdag krijgt de standaardwaarden uit de database.
+        Een beheerder, beheerder DDWV of roostermaker kan ze per dag aanpassen (<code>Rooster.UpdateObject</code>). De regels worden in deze volgorde toegepast; een latere regel wint:
+    </p>
+    <ol>
+        <li>De uitkomst is <strong>annuleren</strong>.</li>
+        <li>Is het aantal aanmeldingen minstens <code>MIN_SLEEPSTART</code>, dan <strong>slepen</strong>.</li>
+        <li>Is het aantal aanmeldingen minstens <code>MIN_LIERSTART</code>, dan <strong>lieren</strong>.</li>
+        <li>Staat <code>CLUB_BEDRIJF</code> aan, dan <strong>club</strong>, ongeacht het aantal aanmeldingen.</li>
+    </ol>
+    <p>Met de standaarddrempels (3 en 10):</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Aanmeldingen</th><th>Zonder clubbedrijf</th><th>Met clubbedrijf</th></tr></thead>
+            <tbody>
+            <tr><td>0 – 2</td><td>Annuleren</td><td>Club</td></tr>
+            <tr><td>3 – 9</td><td>Slepen</td><td>Club</td></tr>
+            <tr><td>10 of meer</td><td>Lieren</td><td>Club</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li>Ontbreekt een drempel in het antwoord van het rooster, dan wordt die drempel nooit gehaald (fail closed):
+            zonder beide drempels is de uitkomst annuleren (of club).</li>
+        <li>Is <code>MIN_LIERSTART</code> niet hoger dan <code>MIN_SLEEPSTART</code>, dan komt slepen nooit voor: wie de
+            sleepdrempel haalt, haalt dan ook de lierdrempel. Een drempel 0 wordt altijd gehaald.</li>
+        <li>De beslissing valt één keer, om 21:00. Wie zich daarna nog aan- of afmeldt verandert niets meer.</li>
+    </ul>
+
+    <h2 id="uitkomsten">55.2 De vier uitkomsten</h2>
+    <p>
+        Na de beslissing legt helios_ddwv de uitkomst vast in Helios, nog voordat de mails uitgaan. Bij club, lieren en
+        slepen wordt de daginfo van morgen (<a href="200-module-dag-info.html">hoofdstuk 20</a>) bijgewerkt
+        (<code>PUT Daginfo/SaveObject</code>) of, als die er nog niet is, aangemaakt (<code>POST Daginfo/SaveObject</code>
+        met <code>DATUM</code>). Een startmethode of clubbedrijf die al in de daginfo stond wordt overschreven.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Uitkomst</th><th>In Helios</th><th>Vliegers</th><th>Crew</th></tr></thead>
+            <tbody>
+            <tr><td><strong>Club</strong>: gecombineerde dag van DDWV en clubbedrijf</td><td>Daginfo: <code>STARTMETHODE_ID</code> 550 (lieren), <code>CLUB_BEDRIJF</code> aan, <code>VELD_ID</code> 901 (Terlet), <code>DDWV</code> aan.</td><td>Alleen DDWV vliegers, <code>ddwv-club.html</code></td><td>Geen mail</td></tr>
+            <tr><td><strong>Lieren</strong>: genoeg aanmeldingen voor een lierbedrijf</td><td>Daginfo: <code>STARTMETHODE_ID</code> 550 (lieren), <code>CLUB_BEDRIJF</code> uit, <code>VELD_ID</code> 901, <code>DDWV</code> aan.</td><td><code>ddwv-lieren.html</code></td><td>"lierbedrijf"</td></tr>
+            <tr><td><strong>Slepen</strong>: te weinig voor lieren, genoeg voor slepen</td><td>Daginfo: <code>STARTMETHODE_ID</code> 501 (slepen), <code>CLUB_BEDRIJF</code> uit, <code>VELD_ID</code> 901, <code>DDWV</code> aan.</td><td><code>ddwv-slepen.html</code></td><td>"sleepbedrijf"</td></tr>
+            <tr><td><strong>Annuleren</strong>: te weinig aanmeldingen</td><td>Rooster: <code>DDWV</code> uit (<code>PUT Rooster/SaveObject</code>). Daginfo: <code>DDWV</code> uit, alleen als die al bestaat; er wordt geen daginfo aangemaakt.</td><td><code>ddwv-annuleren.html</code></td><td>"annuleren"</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Na annuleren is morgen voor Helios en de andere koppelingen geen DDWV dag meer; zo stuurt helios2email de avond
+        erna geen DDWV startlijst (<a href="480-email-financieel.html#ddwv">48.2</a>). Draait helios_ddwv nog een keer
+        voor dezelfde datum, dan stopt het direct (<a href="#geen-ddwv">55.6</a>).
+    </p>
+
+    <h2 id="vliegers">55.3 Mail aan de vliegers</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 21:00 (<code>CRON_DDWV_BESLISSING</code>), direct na het vastleggen van de beslissing; bij iedere uitkomst.</td></tr>
+            <tr><td>Aan</td><td>Iedereen met een aanmelding voor morgen op Terlet en een e-mailadres. Bij de uitkomst club alleen de aanmeldingen met lidtype DDWV vlieger (625); de clubleden krijgen dan niets. Iedere ontvanger een eigen mail.</td></tr>
+            <tr><td>Afzender</td><td><code>GOOGLE_ADMIN_EMAIL</code></td></tr>
+            <tr><td>Onderwerp</td><td><code>DDWV Vliegdag &lt;dag dd-mm-jjjj&gt;</code>, bijv. <code>DDWV Vliegdag dinsdag 14-04-2026</code></td></tr>
+            <tr><td>Inhoud</td><td>Per uitkomst een eigen tekst, zie de tabel hieronder.</td></tr>
+            <tr><td>Gegevens</td><td><code>AanwezigLeden/GetObjects</code> (naam, e-mail, lidtype van de aanmelding)</td></tr>
+            <tr><td>Template</td><td><code>ddwv-club.html</code>, <code>ddwv-lieren.html</code>, <code>ddwv-slepen.html</code> of <code>ddwv-annuleren.html</code></td></tr>
+            <tr><td>Code</td><td><code>emailVliegers</code> in <code>src/ddwv_beslissing/ddwv-beslissing-workflow.service.ts</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Uitkomst</th><th>Tekst (na "Je hebt jezelf ingeschreven voor de vliegdag van morgen, &lt;datum&gt;.")</th></tr></thead>
+            <tbody>
+            <tr><td>Club</td><td>De vliegdag is een gecombineerde dag van DDWV en het GeZC clubbedrijf.</td></tr>
+            <tr><td>Lieren</td><td>Er zijn voldoende inschrijvingen voor een lierbedrijf. Wie toch niet gaat vliegen hoeft zich niet af te melden, maar krijgt wel een rekening om de kosten van de veldleider te dekken.</td></tr>
+            <tr><td>Slepen</td><td>Er zijn onvoldoende inschrijvingen voor een lierbedrijf; bij een klein vliegbedrijf gaan we over op een sleepbedrijf. Verder als bij lieren (rekening voor de veldleider).</td></tr>
+            <tr><td>Annuleren</td><td>Er zijn onvoldoende inschrijvingen om de vliegdag te laten doorgaan; hopelijk later alsnog.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        De aanhef is <code>VOORNAAM</code>, en anders <code>NAAM</code> van de aanmelding. <code>AanwezigLeden/GetObjects</code>
+        geeft geen voornaam mee, dus in de praktijk is het de volledige naam.
+    </p>
+    <div class="let-op">
+        <strong>Let op: clubdag.</strong> Voor de selectie op een clubdag kijkt helios_ddwv naar het veld
+        <code>LIDTYPE</code> van de aanmelding, maar <code>AanwezigLeden/GetObjects</code> geeft het lidtype als
+        <code>LIDTYPE_ID</code>. Daardoor voldoet geen enkele aanmelding en krijgt op een clubdag ook de DDWV vlieger
+        geen mail.
+    </div>
+
+    <h2 id="crew">55.4 Mail aan de crew</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Direct na de mails aan de vliegers, bij lieren, slepen en annuleren. Niet bij club: dan geldt het gewone clubrooster.</td></tr>
+            <tr><td>Aan</td><td>Iedere dienst van morgen (<a href="190-module-diensten.html">hoofdstuk 19</a>) met een lid, ongeacht het diensttype; het e-mailadres komt van het lid. Een mail per dienst: wie twee diensten heeft krijgt twee mails.</td></tr>
+            <tr><td>Afzender</td><td><code>GOOGLE_ADMIN_EMAIL</code></td></tr>
+            <tr><td>Onderwerp</td><td><code>Je dienst voor &lt;dag dd-mm-jjjj&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>"Je staat voor morgen &lt;datum&gt; op het DDWV rooster." gevolgd door het bericht van de uitkomst (hieronder).</td></tr>
+            <tr><td>Gegevens</td><td><code>Diensten/GetObjects</code> (<code>DATUM</code>), per dienst <code>Leden/GetObject</code> (voornaam en e-mail)</td></tr>
+            <tr><td>Template</td><td><code>ddwv-crew.html</code></td></tr>
+            <tr><td>Code</td><td><code>emailCrew</code> en <code>getCrewBericht</code> in <code>src/ddwv_beslissing/ddwv-beslissing-workflow.service.ts</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Uitkomst</th><th>Bericht</th></tr></thead>
+            <tbody>
+            <tr><td>Lieren</td><td>Op basis van het aantal aanmeldingen gaan we een <b>lierbedrijf</b> opzetten.</td></tr>
+            <tr><td>Slepen</td><td>Op basis van het aantal aanmeldingen beperken we de DDWV dag tot een <b>sleepbedrijf</b>.</td></tr>
+            <tr><td>Annuleren</td><td>Helaas zijn er onvoldoende aanmeldingen en zijn we genoodzaakt de DDWV dag te <b>annuleren</b>.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        De aanhef is de voornaam van het lid. In de log staat per mail het diensttype; de ochtend startleider (1804) heet
+        daar <code>Veldleider</code>. Zijn er morgen geen diensten, dan gaat er geen crew mail uit. Los hiervan krijgt
+        iedereen met een dienst drie dagen vooraf een herinnering van helios2email
+        (<a href="470-email-diensten.html#email">47.1</a>).
+    </p>
+
+    <h2 id="templates">55.5 De templates</h2>
+    <p>
+        De templates staan in de map <code>templates</code> van de repository en zitten in de image. Ze zijn HTML met
+        placeholders tussen accolades; <code>{base64img}</code> wordt het GeZC logo uit <code>gezc-logo.png</code>. Alle
+        mails aan vliegers en crew zijn ondertekend met "De DDWV beheerder".
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Template</th><th>Voor</th><th>Placeholders</th></tr></thead>
+            <tbody>
+            <tr><td><code>ddwv-club.html</code></td><td>Vliegers, uitkomst club</td><td><code>{VOORNAAM}</code>, <code>{DATUM}</code></td></tr>
+            <tr><td><code>ddwv-lieren.html</code></td><td>Vliegers, uitkomst lieren</td><td><code>{VOORNAAM}</code>, <code>{DATUM}</code></td></tr>
+            <tr><td><code>ddwv-slepen.html</code></td><td>Vliegers, uitkomst slepen</td><td><code>{VOORNAAM}</code>, <code>{DATUM}</code></td></tr>
+            <tr><td><code>ddwv-annuleren.html</code></td><td>Vliegers, uitkomst annuleren</td><td><code>{VOORNAAM}</code>, <code>{DATUM}</code></td></tr>
+            <tr><td><code>ddwv-crew.html</code></td><td>Crew, bij lieren, slepen en annuleren</td><td><code>{VOORNAAM}</code>, <code>{DATUM}</code>, <code>{BERICHT}</code> (HTML)</td></tr>
+            <tr><td><code>error-email.html</code></td><td>Foutmail aan <code>DDWV_ERROR_EMAIL</code> (<a href="540-ddwv.html#fouten">54.5</a>)</td><td><code>{TITEL}</code>, <code>{INHOUD}</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li><code>{DATUM}</code> is de dag met datum, bijv. <code>dinsdag 14-04-2026</code>.</li>
+        <li>Anders dan bij helios2email worden de naam en de datum niet ge-escaped; alleen de foutmail escapet zijn
+            tekst.</li>
+        <li>Een tekst aanpassen kan in de repository (dan een nieuwe image), of door een eigen map met templates en logo
+            als volume te koppelen en <code>TEMPLATE_PATH</code> daarnaar te laten wijzen. Templates worden bij iedere
+            mail opnieuw gelezen, dus een gewijzigd template geldt vanaf de volgende run.</li>
+    </ul>
+
+    <h2 id="geen-ddwv">55.6 Als morgen geen DDWV dag is</h2>
+    <p>
+        Staat <code>DDWV</code> in het rooster van morgen uit, dan stopt de workflow direct na het ophalen van het rooster
+        en logt <code>Geen DDWV dag voor &lt;datum&gt;; workflow stopt.</code> Er wordt niets geteld, niets in Helios
+        gewijzigd en niemand gemaild. Dat geldt voor:
+    </p>
+    <ul>
+        <li>dagen die geen DDWV dag zijn: standaard is alleen een doordeweekse dag in het DDWV seizoen een DDWV dag
+            (<a href="180-module-rooster.html#service">18.4</a>), dus o.a. de weekenden en de winter;</li>
+        <li>een DDWV dag die de beheerder DDWV vóór 21:00 zelf in het rooster heeft uitgezet: dan krijgen de aangemelde
+            vliegers en de crew <em>geen</em> mail van helios_ddwv;</li>
+        <li>een DDWV dag die helios_ddwv al geannuleerd heeft (<a href="#uitkomsten">55.2</a>).</li>
+    </ul>
+    <p>
+        Kan het rooster van morgen niet opgehaald worden, dan volgt een foutmail aan <code>DDWV_ERROR_EMAIL</code> en stopt
+        de workflow ook (<a href="540-ddwv.html#fouten">54.5</a>). Normaal bestaat de roosterdag altijd: Helios.js maakt
+        het rooster twee jaar vooruit aan (<a href="180-module-rooster.html#scheduler">18.5</a>).
+    </p>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

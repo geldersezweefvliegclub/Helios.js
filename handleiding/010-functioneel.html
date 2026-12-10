@@ -60,9 +60,17 @@
                     startlijst automatisch aan met starttijd, landingstijd, startmethode en sleephoogte (<a href="500-flarm.html">hoofdstuk 50</a>).</li>
                 <li><strong>helios-sync</strong>: houdt Google Workspace (accounts en groepen van clubleden),
                     e-Boekhouden en Glidernet gelijk met Helios (<a href="350-sync.html">hoofdstuk 35</a>).</li>
-                <li><strong>helios2email</strong>: stuurt iedere avond de daginfo per e-mail naar instructeurs en
-                    beheerders die daarvoor gekozen hebben.</li>
-                <li><strong>helios2chat</strong>: koppelt Helios aan Google Chat.</li>
+                <li><strong>helios2email</strong>: stuurt e-mail en SMS op basis van de gegevens in Helios: dagrapport,
+                    logboek, medical en bevoegdheid, herinneringen voor diensten, financiële overzichten en berichten
+                    over leden en opleiding (<a href="430-email.html">hoofdstuk 43</a>).</li>
+                <li><strong>helios2chat</strong>: zet de meldingen uit het journaal in Google Chat en verwerkt acties
+                    uit Google Chat in Helios (<a href="400-chat.html">hoofdstuk 40</a>).</li>
+                <li><strong>helios_ddwv</strong>: beslist de avond voor een DDWV dag of die doorgaat (club, lieren,
+                    slepen of annuleren) en mailt de aangemelde vliegers en de dienstdoenden
+                    (<a href="540-ddwv.html">hoofdstuk 54</a>).</li>
+                <li><strong>gsheet2helios</strong>: leest formulierreacties uit Google Sheets, zet de competentie
+                    (het vinkje) in de progressiekaart van het lid en stuurt het lid een e-mail
+                    (<a href="560-gsheet.html">hoofdstuk 56</a>).</li>
             </ul>
         </div>
     </div>
@@ -122,7 +130,8 @@
         <div class="kaart">
             <h3>Rooster en diensten</h3>
             <p>Per dag: clubbedrijf, DDWV of winterwerk. De roostermaker deelt de diensten in (startleider, lierist,
-                instructeur, sleepvlieger, ...). De roosterdagen worden twee jaar vooruit automatisch aangemaakt.</p>
+                instructeur, sleepvlieger, ...). De roosterdagen worden twee jaar vooruit automatisch aangemaakt. Of een
+                DDWV dag doorgaat, beslist helios_ddwv de avond ervoor.</p>
         </div>
         <div class="kaart">
             <h3>Aanmelden</h3>
@@ -161,7 +170,9 @@
         <div class="kaart">
             <h3>Competenties en progressie</h3>
             <p>De vaardigheden van de opleiding staan in een boom van competenties. Instructeurs tekenen per leerling
-                af wat behaald is; de progressiekaart en de startaantekeningen tonen de voortgang.</p>
+                af wat behaald is; de progressiekaart en de startaantekeningen tonen de voortgang. Competenties die leden
+                via een Google formulier halen (bijvoorbeeld een vragenlijst) zet gsheet2helios automatisch in de
+                progressiekaart.</p>
         </div>
         <div class="kaart">
             <h3>Tracks</h3>
@@ -247,7 +258,16 @@
             <tr><td>Leden in e-Boekhouden bijwerken</td><td>Bij iedere wijziging van een lid, en iedere nacht</td><td>helios-sync</td></tr>
             <tr><td>Facturen aanmaken in e-Boekhouden</td><td>Bij iedere upload van een factuur</td><td>helios-sync</td></tr>
             <tr><td>Flarm-codes van vliegtuigen bijwerken uit Glidernet</td><td>Iedere nacht om 04:30</td><td>helios-sync</td></tr>
-            <tr><td>Daginfo e-mail versturen</td><td>Iedere avond om 22:00</td><td>helios2email</td></tr>
+            <tr><td>Meldingen uit het journaal in Google Chat zetten</td><td>Bij iedere wijziging in het journaal</td><td>helios2chat</td></tr>
+            <tr><td>Herinneringen voor diensten (e-mail drie dagen vooraf, SMS de avond vooraf)</td><td>Dagelijks 19:00 en 20:00</td><td>helios2email (<a href="470-email-diensten.html">47</a>)</td></tr>
+            <tr><td>Herinnering dagrapport</td><td>Dagelijks 19:30, op een clubdag of DDWV dag</td><td>helios2email (<a href="440-email-dagrapport.html">44</a>)</td></tr>
+            <tr><td>Controle vluchten zonder bevoegdheid of geldig medical</td><td>Dagelijks 21:10 en 22:05</td><td>helios2email (<a href="460-email-medical.html">46</a>)</td></tr>
+            <tr><td>Dagelijks logboek naar de vliegers</td><td>Dagelijks 22:00, als er gestart is</td><td>helios2email (<a href="450-email-vluchten.html">45</a>)</td></tr>
+            <tr><td>Dagrapport, rollend en vliegend materieel, veiligheid</td><td>Dagelijks tussen 22:30 en 23:10</td><td>helios2email (<a href="440-email-dagrapport.html">44</a>)</td></tr>
+            <tr><td>Startlijst DDWV, vluchten niet-leden, facturen</td><td>Dagelijks 21:55, 23:30 en 23:55</td><td>helios2email (<a href="480-email-financieel.html">48</a>)</td></tr>
+            <tr><td>Medical verloopt, DTO en DBO overzichten</td><td>Maandelijks, op de 1e</td><td>helios2email (<a href="460-email-medical.html">46</a>, <a href="490-email-leden.html">49</a>)</td></tr>
+            <tr><td>Beslissing DDWV dag van morgen mailen</td><td>Iedere avond om 21:00, alleen voor een DDWV dag</td><td>helios_ddwv (<a href="550-ddwv-beslissing.html">55</a>)</td></tr>
+            <tr><td>Formulierreacties uit Google Sheets in de progressiekaart zetten</td><td>Iedere 15 minuten tussen 06:00 en 23:00, januari tot en met oktober</td><td>gsheet2helios (<a href="570-gsheet-sheets.html">57</a>)</td></tr>
             </tbody>
         </table>
     </div>

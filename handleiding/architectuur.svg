@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 720" font-family="-apple-system, 'Segoe UI', Roboto, Arial, sans-serif" role="img" aria-labelledby="titel omschrijving">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 740" font-family="-apple-system, 'Segoe UI', Roboto, Arial, sans-serif" role="img" aria-labelledby="titel omschrijving">
     <title id="titel">Logische opbouw van Helios</title>
     <desc id="omschrijving">De gebruiker bovenaan werkt met Pegasus en met Google apps (Gmail, Chat, Agenda, Drive). Pegasus (frontend), via Nginx Proxy Manager naar Helios.js (applicatieserver) met de MariaDB database onderaan.
-        Links de koppelingen (Flarm.js, helios-sync, helios2email, helios2chat) die via de REST API en de MQTT broker met Helios.js praten.
+        Links de koppelingen (Flarm.js, helios-sync, helios2email, helios2chat, helios_ddwv, gsheet2helios) die via de REST API met Helios.js praten; Flarm.js, helios-sync, helios2email en helios2chat krijgen de wijzigingen via de MQTT broker.
         Rechts Google Workspace voor het inloggen met Google (OAuth 2.0), rechtsonder Seq voor de logging.</desc>
 
     <defs>
@@ -13,7 +13,7 @@
         </marker>
     </defs>
 
-    <rect x="0" y="0" width="920" height="720" fill="#ffffff"/>
+    <rect x="0" y="0" width="920" height="740" fill="#ffffff"/>
 
     <!-- Gebruiker -->
     <g transform="translate(460,14)">
@@ -115,17 +115,25 @@
 
         <rect x="30" y="320" width="200" height="40" rx="6" fill="#ffffff" stroke="#718096"/>
         <text x="130" y="337" text-anchor="middle" font-weight="700" fill="#2d3748">helios2email</text>
-        <text x="130" y="353" text-anchor="middle" font-size="11" fill="#4a5568">daginfo per e-mail (22:00)</text>
+        <text x="130" y="353" text-anchor="middle" font-size="11" fill="#4a5568">e-mail en SMS</text>
 
         <rect x="30" y="368" width="200" height="40" rx="6" fill="#ffffff" stroke="#718096"/>
         <text x="130" y="385" text-anchor="middle" font-weight="700" fill="#2d3748">helios2chat</text>
-        <text x="130" y="401" text-anchor="middle" font-size="11" fill="#4a5568">Google Chat</text>
+        <text x="130" y="401" text-anchor="middle" font-size="11" fill="#4a5568">journaal in Google Chat</text>
+
+        <rect x="30" y="416" width="200" height="40" rx="6" fill="#ffffff" stroke="#718096"/>
+        <text x="130" y="433" text-anchor="middle" font-weight="700" fill="#2d3748">helios_ddwv</text>
+        <text x="130" y="449" text-anchor="middle" font-size="11" fill="#4a5568">DDWV dag: gaat hij door?</text>
+
+        <rect x="30" y="464" width="200" height="40" rx="6" fill="#ffffff" stroke="#718096"/>
+        <text x="130" y="481" text-anchor="middle" font-weight="700" fill="#2d3748">gsheet2helios</text>
+        <text x="130" y="497" text-anchor="middle" font-size="11" fill="#4a5568">Google Sheets → competenties</text>
     </g>
 
     <!-- MQTT broker -->
-    <rect x="40" y="470" width="180" height="50" rx="8" fill="#f7fafc" stroke="#718096" stroke-dasharray="5 3"/>
-    <text x="130" y="492" text-anchor="middle" font-size="14" font-weight="700" fill="#2d3748">MQTT broker</text>
-    <text x="130" y="510" text-anchor="middle" font-size="11" fill="#4a5568">Mosquitto · gezc/helios</text>
+    <rect x="40" y="550" width="180" height="50" rx="8" fill="#f7fafc" stroke="#718096" stroke-dasharray="5 3"/>
+    <text x="130" y="572" text-anchor="middle" font-size="14" font-weight="700" fill="#2d3748">MQTT broker</text>
+    <text x="130" y="590" text-anchor="middle" font-size="11" fill="#4a5568">Mosquitto · gezc/helios</text>
 
     <!-- Google -->
     <rect x="690" y="206" width="200" height="110" rx="10" fill="#ffffff" stroke="#d5ac49" stroke-width="2"/>
@@ -147,14 +155,23 @@
         <path d="M230,292 H298" marker-end="url(#pijl)"/>
         <path d="M230,340 H264 V308 H298" marker-end="url(#pijl)"/>
         <path d="M230,388 H264 V340"/>
+        <path d="M230,436 H264 V388"/>
+        <path d="M230,484 H264 V436"/>
     </g>
     <text x="236" y="230" font-size="11" fill="#4a5568">REST API</text>
 
     <!-- Helios -> MQTT -> koppelingen -->
-    <path d="M340,346 V495 H222" stroke="#4a5568" stroke-width="1.5" fill="none" stroke-dasharray="5 3" marker-end="url(#pijl)"/>
-    <text x="250" y="488" font-size="11" fill="#4a5568">wijzigingen</text>
-    <path d="M130,470 V410" stroke="#4a5568" stroke-width="1.5" fill="none" stroke-dasharray="5 3" marker-end="url(#pijl)"/>
-    <text x="138" y="446" font-size="11" fill="#4a5568">events</text>
+    <path d="M340,346 V575 H222" stroke="#4a5568" stroke-width="1.5" fill="none" stroke-dasharray="5 3" marker-end="url(#pijl)"/>
+    <text x="250" y="568" font-size="11" fill="#4a5568">wijzigingen</text>
+    <!-- MQTT -> de koppelingen die naar wijzigingen luisteren (helios_ddwv en gsheet2helios werken op tijd, zonder MQTT) -->
+    <g stroke="#4a5568" stroke-width="1.5" fill="none" stroke-dasharray="5 3">
+        <path d="M40,575 H16 V244"/>
+        <path d="M16,244 H28" stroke-dasharray="none" marker-end="url(#pijl)"/>
+        <path d="M16,292 H28" stroke-dasharray="none" marker-end="url(#pijl)"/>
+        <path d="M16,340 H28" stroke-dasharray="none" marker-end="url(#pijl)"/>
+        <path d="M16,388 H28" stroke-dasharray="none" marker-end="url(#pijl)"/>
+    </g>
+    <text x="22" y="540" font-size="11" fill="#4a5568">events</text>
 
     <!-- Google: Helios <-> Google (OAuth) en browser -> Google -->
     <line x1="620" y1="262" x2="688" y2="262" stroke="#b8892a" stroke-width="2" marker-end="url(#pijlGoud)" marker-start="url(#pijlGoud)"/>

@@ -1,7 +1,7 @@
 // Inhoudsopgave van de Helios handleiding, links op iedere pagina.
 // De enige plek waar de hoofdstukken en paragrafen staan: een nieuwe pagina is een nieuw hoofdstuk,
 // de koppen <h2 id="..."> op die pagina zijn de paragrafen. Een hoofdstuk met een blok staat in de zijbalk onder een
-// in- en uitklapbaar kopje met die naam (Modules, helios-sync, helios2chat, helios2email, Flarm.js); een hoofdstuk met een groep (de modules) staat in
+// in- en uitklapbaar kopje met die naam (Modules, helios-sync, helios2chat, helios2email, Flarm.js, helios_ddwv, gsheet2helios); een hoofdstuk met een groep (de modules) staat in
 // het blok Modules, onder het kopje van de groep. De bestandsnamen beginnen met een volgnummer in stappen van 10
 // (hoofdstuk 9 = 090-...), zodat ze in de map in dezelfde volgorde staan.
 const HOOFDSTUKKEN = [
@@ -543,6 +543,52 @@ const HOOFDSTUKKEN = [
             {id: 'berichten', titel: "De berichten"},
         ],
     },
+    {
+        nr: 54, titel: "helios_ddwv", pagina: '540-ddwv.html', blok: 'helios_ddwv',
+        paragrafen: [
+            {id: 'wat', titel: "Wat doet helios_ddwv"},
+            {id: 'werking', titel: "Hoe het werkt"},
+            {id: 'helios', titel: "Toegang tot Helios.js"},
+            {id: 'configuratie', titel: "Configuratie"},
+            {id: 'fouten', titel: "Fouten en log"},
+            {id: 'code', titel: "Opbouw van de code"},
+        ],
+    },
+    {
+        nr: 55, titel: "De beslissing en de mails", pagina: '550-ddwv-beslissing.html', blok: 'helios_ddwv',
+        paragrafen: [
+            {id: 'toetsing', titel: "Hoe de beslissing tot stand komt"},
+            {id: 'uitkomsten', titel: "De vier uitkomsten"},
+            {id: 'vliegers', titel: "Mail aan de vliegers"},
+            {id: 'crew', titel: "Mail aan de crew"},
+            {id: 'templates', titel: "De templates"},
+            {id: 'geen-ddwv', titel: "Als morgen geen DDWV dag is"},
+        ],
+    },
+    {
+        nr: 56, titel: "gsheet2helios", pagina: '560-gsheet.html', blok: 'gsheet2helios',
+        paragrafen: [
+            {id: 'wat', titel: "Wat doet gsheet2helios"},
+            {id: 'werking', titel: "Hoe het werkt"},
+            {id: 'helios', titel: "Toegang tot Helios.js"},
+            {id: 'google', titel: "Google"},
+            {id: 'configuratie', titel: "Configuratie"},
+            {id: 'fouten', titel: "Fouten en log"},
+            {id: 'code', titel: "Opbouw van de code"},
+        ],
+    },
+    {
+        nr: 57, titel: "Sheets en vinkjes", pagina: '570-gsheet-sheets.html', blok: 'gsheet2helios',
+        paragrafen: [
+            {id: 'sheets', titel: "Een sheet instellen (sheets.json)"},
+            {id: 'regel', titel: "Een regel verwerken"},
+            {id: 'lid', titel: "Een regel aan een lid koppelen"},
+            {id: 'competentie', titel: "De competentie zetten"},
+            {id: 'status', titel: "Niet twee keer verwerken: de statuskolom"},
+            {id: 'email', titel: "De e-mail aan het lid"},
+            {id: 'fouten', titel: "Onbekend lid en fouten"},
+        ],
+    },
 ];
 
 (function () {
@@ -562,7 +608,7 @@ const HOOFDSTUKKEN = [
 
     const lijst = document.createElement('ol');
 
-    // de blokken (Modules, helios-sync, helios2chat, helios2email, Flarm.js) ieder in een eigen uitklapbaar kopje, alleen open als we op een pagina
+    // de blokken (Modules, helios-sync, helios2chat, helios2email, Flarm.js, helios_ddwv, gsheet2helios) ieder in een eigen uitklapbaar kopje, alleen open als we op een pagina
     // van dat blok zijn. Een hoofdstuk met een groep zonder blok hoort bij Modules
     const blokVan = h => h.blok ?? (h.groep ? 'Modules' : null);
     const blokken = new Map();

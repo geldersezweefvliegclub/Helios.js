@@ -142,6 +142,19 @@ services:
   #   volumes:
   #     - ./EHTL.geojson:/app/EHTL.geojson:ro   # baanpolygonen, VLIEGVELD_GEOJSON=./EHTL.geojson
   #   networks: [backend, proxy]
+  # helios_ddwv:
+  #   image: gezc/helios_ddwv:latest
+  #   env_file: helios_ddwv.env                 # o.a. TEMPLATE_PATH=./templates
+  #   volumes:
+  #     - ./google-sa.json:/usr/src/app/google-sa.json:ro   # GOOGLE_CREDENTIALS_PATH=google-sa.json
+  #   networks: [backend, proxy]
+  # gsheet2helios:
+  #   image: gezc/gsheet2helios:latest
+  #   env_file: gsheet2helios.env
+  #   volumes:
+  #     - ./google-sa.json:/usr/src/app/google-sa.json:ro   # GOOGLE_CREDENTIALS_PATH=google-sa.json
+  #     - ./sheets.json:/usr/src/app/sheets.json:ro         # GOOGLE_SHEETS_CONFIG=sheets.json
+  #   networks: [backend, proxy]
 
 volumes:
   mariadb_data:
