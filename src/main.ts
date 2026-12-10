@@ -88,10 +88,12 @@ const createLogger = async () => {
       }
    }
 
-   // @datalust/winston-seq is ESM-only, dynamic import zodat het nooit ge-require()'d wordt als de Seq server niet geconfigureerd is
+   // @datalust/winston-seq is ESM-only (met top-level await) en kan dus niet ge-require()'d worden. Met "module": "commonjs"
+   // maakt TypeScript van een gewone import() alsnog een require(), daarom via new Function: dat blijft een echte import()
    if (process.env.LOGGER_SERVER_URL)
    {
-      const {SeqTransport} = await import("@datalust/winston-seq");
+      const esmImport = new Function("specifier", "return import(specifier)") as (specifier: string) => Promise<typeof import("@datalust/winston-seq")>;
+      const {SeqTransport} = await esmImport("@datalust/winston-seq");
       transports.push(new SeqTransport({
          serverUrl: process.env.LOGGER_SERVER_URL,
          apiKey: process.env.LOGGER_API_KEY,
