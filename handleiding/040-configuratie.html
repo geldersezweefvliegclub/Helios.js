@@ -33,7 +33,7 @@
             <tr>
                 <td><strong>Pegasus</strong></td>
                 <td><code>src/assets/pegasus.config.json</code></td>
-                <td><code>pegasus/www/assets/pegasus.config.json</code> in de gebouwde Pegasus. Aanpassen zonder opnieuw te bouwen: de browser leest het bestand bij het opstarten.</td>
+                <td><code>pegasus.config.json</code> naast het compose bestand, met een volume gekoppeld aan <code>/usr/share/nginx/html/assets/pegasus.config.json</code> in de container. Aanpassen zonder opnieuw te bouwen: de browser leest het bestand bij het opstarten (het wordt niet gecachet).</td>
             </tr>
             </tbody>
         </table>

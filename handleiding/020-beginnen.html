@@ -189,7 +189,8 @@
             <tr><td><code>gezc/helios:app-&lt;versie&gt;</code></td><td>Helios.js, een vaste versie</td></tr>
             <tr><td><code>gezc/helios:migrate</code></td><td>Werkt de database bij naar de nieuwste versie (draait één keer en stopt)</td></tr>
             <tr><td><code>gezc/helios:migrate-&lt;versie&gt;</code></td><td>Idem, voor een vaste versie</td></tr>
-            <tr><td><code>gezc/helios_sync</code>, <code>gezc/helios2email</code>, <code>gezc/flarm.js</code></td><td>De koppelingen</td></tr>
+            <tr><td><code>gezc/pegasus</code></td><td>Pegasus (de web app met nginx), altijd de laatste versie</td></tr>
+            <tr><td><code>gezc/helios_sync</code>, <code>gezc/helios2chat</code>, <code>gezc/helios2email</code>, <code>gezc/flarm.js</code></td><td>De koppelingen</td></tr>
             </tbody>
         </table>
     </div>
@@ -239,11 +240,10 @@
             inloggen met Google, <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>,
             <code>GOOGLE_CALLBACK_URL</code> en <code>GOOGLE_DOMAIN</code>. Alle instellingen en een voorbeeld staan in
             <a href="040-configuratie.html">hoofdstuk 4</a>.</li>
-        <li><strong>Pegasus</strong> — bouw Pegasus (<code>npm ci</code> en <code>npm run build</code>) en zet de inhoud
-            van <code>dist/pegasus/browser</code> in <code>pegasus/www</code>. Zet in
-            <code>pegasus/www/assets/pegasus.config.json</code> bij <code>"url"</code> het https adres van Helios.js.
-            Kopieer <code>nginx/conf.d/default.conf</code> uit de Pegasus repository naar
-            <code>pegasus/nginx.conf</code>.</li>
+        <li><strong>Pegasus</strong> — het image <code>gezc/pegasus</code> bevat de gebouwde app en nginx. Kopieer
+            <code>src/assets/pegasus.config.json</code> uit de Pegasus repository naar <code>pegasus.config.json</code>
+            naast het compose bestand en zet bij <code>"url"</code> het https adres van Helios.js (en bij
+            <code>"flarm_url"</code> dat van Flarm.js). Het bestand wordt met een volume in de container gezet.</li>
         <li><strong>MQTT</strong> — maak <code>mosquitto/mosquitto.conf</code>, bijvoorbeeld met
             <code>listener 1883</code> en, voor een beveiligde broker, een wachtwoordbestand
             (zet dan ook <code>MQTT_USERNAME</code> en <code>MQTT_PASSWORD</code> in <code>helios.env</code>).</li>
@@ -333,8 +333,8 @@
 
         <div class="kaart">
             <h3>nginx (Pegasus)</h3>
-            <p>Serveert de bestanden van Pegasus. Gebruik <code>nginx/conf.d/default.conf</code> uit de Pegasus
-                repository: die stuurt iedere onbekende URL naar <code>index.html</code>
+            <p>Serveert de bestanden van Pegasus; zit in het image <code>gezc/pegasus</code>, met
+                <code>nginx/conf.d/default.conf</code> uit de Pegasus repository. Die stuurt iedere onbekende URL naar <code>index.html</code>
                 (<code>try_files … /index.html</code>), anders werkt het vernieuwen van een pagina zoals
                 <code>/login/callback</code> niet.</p>
             <ul>
