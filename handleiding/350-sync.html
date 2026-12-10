@@ -72,13 +72,17 @@ HELIOS_PASSWORD=...</code></pre>
         helios-sync logt één keer in met <code>Login/Login</code> (Basic authentication) en blijft daarna ingelogd zoals de
         starttoren: iedere 10 minuten vernieuwt het het access token met de <code>Refresh</code> cookie
         (<code>Login/refresh</code>), bij een 401 vernieuwt het en probeert het verzoek opnieuw, en alleen als vernieuwen
-        niet lukt logt het opnieuw in (<a href="330-module-login.html#bijzonderheden">33.6</a>). De eerste synchronisatie na het opstarten logt in, de volgende gebruiken dezelfde sessie. Het account heeft de
-        rol <strong>Systeem koppeling</strong> (<a href="060-autorisatie.html#rollen">6.3</a>): via de
-        <a href="060-autorisatie.html#permissies">permissietabel</a> krijgt het alleen de endpoints die nodig zijn:
+        niet lukt logt het opnieuw in (<a href="330-module-login.html#bijzonderheden">33.6</a>). De eerste synchronisatie na het opstarten logt in, de volgende gebruiken dezelfde sessie. Het account heeft
+        het lidtype <strong>Systeem account</strong>
+        (<a href="060-autorisatie.html#systeemaccount">6.3</a>) en geen extra rol: de controles op de gegevens beperken een
+        systeem account niet. Het gebruikt deze endpoints; ze staan in de
+        <a href="060-autorisatie.html#permissies">permissietabel</a> allemaal voor het lidtype Systeem account
+        (een systeem account heeft de rol Iedereen niet)
+        (migratie <code>20261210120000_systeem_account</code>):
     </p>
     <div class="tabel-scroll">
         <table>
-            <thead><tr><th>Endpoint</th><th>Voor</th></tr></thead>
+            <thead><tr><th>Endpoint</th><th>Waarvoor</th></tr></thead>
             <tbody>
             <tr><td><code>Leden.GetObjects</code></td><td>Nachtelijke controle Google en e-Boekhouden leden</td></tr>
             <tr><td><code>Vliegtuigen.GetObjects</code>, <code>Vliegtuigen.UpdateObject</code></td><td>Flarm-code</td></tr>
@@ -100,7 +104,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>MQTT_TOPIC</code></td><td>Basistopic, standaard <code>gezc/helios</code>. helios-sync abonneert op <code>&lt;MQTT_TOPIC&gt;/#</code>.</td></tr>
             <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inloggen bij de broker.</td></tr>
             <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api (verplicht).</td></tr>
-            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met de rol Systeem koppeling (verplicht).</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (verplicht).</td></tr>
             <tr><td><code>GOOGLE_CREDENTIALS_PATH</code>, <code>GOOGLE_ADMIN_EMAIL</code></td><td>Google service account en afzender, voor de foutmails (en de Google accounts, <a href="360-sync-google.html#configuratie">36.5</a>).</td></tr>
             <tr><td><code>ICT_EMAIL</code></td><td>Ontvanger van de foutmails, standaard <code>ict@gezc.org</code>.</td></tr>
             <tr><td><code>VERZENDEN_EMAIL</code></td><td><code>false</code> = geen mails versturen, alleen loggen (ontwikkeling).</td></tr>

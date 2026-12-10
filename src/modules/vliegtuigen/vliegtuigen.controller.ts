@@ -168,20 +168,26 @@ export class VliegtuigenController extends HeliosController
    //------------- Specifieke endpoints staan hieronder --------------------//
 
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/GetObject
-   private heeftDataToegangGetObject(_currentUser: RefLid): void
+   private heeftDataToegangGetObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/GetObjects
-   private heeftDataToegangGetObjects(_currentUser: RefLid): void
+   private heeftDataToegangGetObjects(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/AddObject
    private heeftDataToegangAddObject(currentUser: RefLid, data: CreateRefVliegtuigDto): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // een clubkist aanmaken mag alleen de beheerder of een technicus, zelfde regel als heeftDataToegangUpdateObject
       if (data.CLUBKIST === true && !this.permissieService.isBeheerder(currentUser) && !this.permissieService.isTechnicus(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -190,6 +196,8 @@ export class VliegtuigenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/UpdateObject
    private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data: UpdateRefVliegtuigDto): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // een clubkist mag alleen door de beheerder of een technicus aangepast worden. Dat geldt ook voor het omzetten
       // van een privékist naar een clubkist
       if (this.permissieService.isBeheerder(currentUser) || this.permissieService.isTechnicus(currentUser))
@@ -203,6 +211,8 @@ export class VliegtuigenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/DeleteObject
    private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -211,6 +221,8 @@ export class VliegtuigenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder; zelfde rechten als DeleteObject
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -219,6 +231,8 @@ export class VliegtuigenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Vliegtuigen/RestoreObject
    private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);

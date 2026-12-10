@@ -82,20 +82,26 @@ export class SysteemStatusController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van SysteemStatus/GetSystemStatus
-   private heeftDataToegangGetSystemStatus(_currentUser: RefLid): void
+   private heeftDataToegangGetSystemStatus(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // geen extra regels: de permissietabel (ref_permissie) bepaalt wie de status mag zien
    }
 
    // controleer of de gebruiker toegang heeft tot de data van SysteemStatus/GetBoolStatus
-   private heeftDataToegangGetBoolStatus(_currentUser: RefLid): void
+   private heeftDataToegangGetBoolStatus(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // geen extra regels: de permissietabel (ref_permissie) bepaalt wie de status mag zien
    }
 
    // controleer of de gebruiker toegang heeft tot de data van SysteemStatus/ResetSystemStatus
    private heeftDataToegangResetSystemStatus(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // wissen alleen door de beheerder, ook als de permissietabel (ref_permissie) het aan een andere rol geeft
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Alleen de beheerder mag de systeemstatus wissen", HttpStatus.UNAUTHORIZED);

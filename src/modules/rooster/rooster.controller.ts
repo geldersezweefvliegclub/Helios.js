@@ -165,35 +165,43 @@ export class RoosterController  extends HeliosController
       return data;
    }
 
-   // beheerders en roostermaker mogen OPMERKINGEN, DDWV, CLUB_BEDRIJF en WINTER_WERK zelf invullen,
+   // beheerders, systeem account en roostermaker mogen OPMERKINGEN, DDWV, CLUB_BEDRIJF en WINTER_WERK zelf invullen,
    private magVeldenInvullen(currentUser: RefLid): boolean
    {
-      return this.permissieService.isBeheerder(currentUser)
+      return this.permissieService.heeftOnbeperkteDataToegang(currentUser)
          || this.permissieService.isBeheerderDDWV(currentUser)
          || this.permissieService.isRooster(currentUser);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Rooster/GetObject
-   private heeftDataToegangGetObject(_currentUser: RefLid): void
+   private heeftDataToegangGetObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Rooster/GetObjects
-   private heeftDataToegangGetObjects(_currentUser: RefLid): void
+   private heeftDataToegangGetObjects(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Rooster/AddObject
-   private heeftDataToegangAddObject(_currentUser: RefLid): void
+   private heeftDataToegangAddObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Rooster/UpdateObject
    private heeftDataToegangUpdateObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.permissieService.isBeheerder(currentUser)
          && !this.permissieService.isBeheerderDDWV(currentUser)
          && !this.permissieService.isRooster(currentUser)
@@ -204,6 +212,8 @@ export class RoosterController  extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Rooster/DeleteObject
    private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.permissieService.isBeheerder(currentUser)
          && !this.permissieService.isBeheerderDDWV(currentUser)
          && !this.permissieService.isRooster(currentUser))
@@ -213,6 +223,8 @@ export class RoosterController  extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Rooster/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // definitief verwijderen alleen door de beheerder, ook als de permissietabel (ref_permissie) RemoveObject
       // aan een andere rol geeft
       if (!this.permissieService.isBeheerder(currentUser))
@@ -222,6 +234,8 @@ export class RoosterController  extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Rooster/RestoreObject
    private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.permissieService.isBeheerder(currentUser)
          && !this.permissieService.isBeheerderDDWV(currentUser)
          && !this.permissieService.isRooster(currentUser))

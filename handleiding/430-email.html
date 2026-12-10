@@ -94,13 +94,17 @@ HELIOS_PASSWORD=...</code></pre>
         helios2email logt één keer in met <code>Login/Login</code> (Basic authentication) en blijft daarna ingelogd zoals de
         starttoren: iedere 10 minuten vernieuwt het het access token met de <code>Refresh</code> cookie
         (<code>Login/refresh</code>), bij een 401 vernieuwt het en probeert het verzoek opnieuw, en alleen als vernieuwen
-        niet lukt logt het opnieuw in (<a href="330-module-login.html#bijzonderheden">33.6</a>). De eerste workflow na het opstarten logt in, de volgende gebruiken dezelfde sessie. Het account heeft de rol
-        <strong>Systeem koppeling</strong> (<a href="060-autorisatie.html#rollen">6.3</a>) en via de
-        <a href="060-autorisatie.html#permissies">permissietabel</a> deze endpoints:
+        niet lukt logt het opnieuw in (<a href="330-module-login.html#bijzonderheden">33.6</a>). De eerste workflow na het opstarten logt in, de volgende gebruiken dezelfde sessie. Het account heeft
+        het lidtype <strong>Systeem account</strong>
+        (<a href="060-autorisatie.html#systeemaccount">6.3</a>) en geen extra rol: de controles op de gegevens beperken een
+        systeem account niet. Het gebruikt deze endpoints; ze staan in de
+        <a href="060-autorisatie.html#permissies">permissietabel</a> allemaal voor het lidtype Systeem account
+        (een systeem account heeft de rol Iedereen niet)
+        (migratie <code>20261210120000_systeem_account</code>):
     </p>
     <div class="tabel-scroll">
         <table>
-            <thead><tr><th>Endpoint</th><th>Voor</th></tr></thead>
+            <thead><tr><th>Endpoint</th><th>Waarvoor</th></tr></thead>
             <tbody>
             <tr><td><code>Leden.GetObjects</code></td><td>Bijna alle berichten: e-mailadres, mobiel, medical, lidtype van de leden</td></tr>
             <tr><td><code>Audit.GetObjects</code></td><td>Gewijzigde dagrapporten (44) en transacties met een factuurnummer (48.3)</td></tr>
@@ -115,7 +119,7 @@ HELIOS_PASSWORD=...</code></pre>
     </div>
     <div class="let-op">
         <strong>Afgeschermde velden.</strong> <code>Leden.GetObjects</code> schermt velden af
-        (<a href="060-autorisatie.html#velden">6.7</a>). Die afscherming geldt niet voor de rol Systeem koppeling: het
+        (<a href="060-autorisatie.html#velden">6.7</a>). Die afscherming geldt niet voor een systeem account: het
         account krijgt alle gegevens van een lid, ook van leden met <code>PRIVACY</code>, behalve wachtwoord en
         inlognaam. Zo werken de medical controles (46), de SMS herinnering (47.2), het overzicht vluchten niet-leden
         (48.1) en het DTO overzicht (49.2) voor alle leden.
@@ -133,7 +137,7 @@ HELIOS_PASSWORD=...</code></pre>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
             <tbody>
             <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api (verplicht).</td></tr>
-            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met de rol Systeem koppeling (verplicht).</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (verplicht).</td></tr>
             <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>JSON sleutel van het Google service account (verplicht).</td></tr>
             <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Account waarnamens het service account mailt; de standaard afzender (verplicht).</td></tr>
             <tr><td><code>TEMPLATE_PATH</code></td><td>Map met de HTML templates en het logo, standaard <code>./templates</code>.</td></tr>

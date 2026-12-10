@@ -55,20 +55,26 @@
         <code>CRON_TIMEZONE</code>) steeds dezelfde verwerking:
     </p>
     <ol>
-        <li><strong>Controle.</strong> Kon <code>sheets.json</code> niet gelezen worden, of staat er geen sheet in, dan
-            staat er een waarschuwing in de log (<code>Scheduler not ready or no sheets configured</code>) en gebeurt er
-            niets.</li>
+        <li><strong>Controle.</strong> Bij het opstarten wordt iedere sheet in <code>sheets.json</code> gecontroleerd
+            (<a href="570-gsheet-sheets.html#sheets">57.1</a>); een sheet met een fout staat in de log (niveau
+            <code>error</code>) en wordt overgeslagen, de andere sheets worden gewoon verwerkt. Kon
+            <code>sheets.json</code> niet gelezen worden, of staat er geen goede sheet in, dan staat er bij iedere
+            verwerking een waarschuwing in de log (<code>Scheduler not ready or no sheets configured</code>) en gebeurt er
+            niets. Is de vorige verwerking nog bezig, dan wordt deze overgeslagen.</li>
         <li><strong>Inloggen.</strong> <code>LoginService.login()</code> zorgt voor een sessie bij Helios.js; is er al een
             sessie, dan wordt die hergebruikt (<a href="#helios">56.3</a>).</li>
         <li><strong>Leden.</strong> <code>LedenService.getLeden()</code> haalt de ledenlijst op met
             <code>Leden/GetObjects</code>. De lijst wordt in het geheugen bewaard. Binnen het uur na de laatste volledige
             ophaalactie stuurt gsheet2helios de hash van de bewaarde lijst mee (<code>HASH</code>); is de lijst in Helios
             niet gewijzigd, dan antwoordt Helios.js met 304 (<em>Data is ongewijzigd</em>) en blijft de bewaarde lijst in
-            gebruik. Na een uur wordt de lijst altijd volledig opgehaald.</li>
+            gebruik. Na een uur wordt de lijst altijd volledig opgehaald. Lukt het ophalen niet, dan wordt de bewaarde
+            lijst gebruikt; is er nog geen lijst (de eerste verwerking na het opstarten), dan wordt de verwerking
+            overgeslagen.</li>
         <li><strong>Sheets.</strong> De sheets uit <code>sheets.json</code> worden één voor één verwerkt, in de volgorde
             van het bestand (<code>VerwerkService.sheet2Vinkje</code>). Per sheet worden alleen de regels verwerkt waarvan
             de statuskolom nog leeg is; wat er per regel gebeurt staat in <a href="570-gsheet-sheets.html#regel">57.2</a>.
-            Na iedere verwerkte regel wacht gsheet2helios een seconde, zodat Google en Helios niet overspoeld worden.</li>
+            Na iedere regel waarvoor een lid gezocht is, wacht gsheet2helios een seconde, zodat Google en Helios niet
+            overspoeld worden. Een fout in één regel of in één sheet stopt de rest niet (<a href="#fouten">56.6</a>).</li>
         <li><strong>Resultaat.</strong> Per sheet het aantal verwerkte regels en de details komen in de log (niveau
             <code>debug</code>).</li>
     </ol>
@@ -78,9 +84,8 @@
         niet. Een formulier dat in die maanden ingevuld wordt, wordt in januari verwerkt.
     </p>
     <ul>
-        <li><strong>Wat bewaard wordt.</strong> Alleen de ledenlijst, in het geheugen. <code>LedenService</code> kijkt bij
-            de eerste aanroep ook in <code>cache/ledenCache.json</code> (<code>StorageService</code>), maar dat bestand
-            wordt nergens geschreven; na een herstart wordt de ledenlijst dus volledig opgehaald. Welke regels al verwerkt
+        <li><strong>Wat bewaard wordt.</strong> Alleen de ledenlijst, in het geheugen; na een herstart wordt de
+            ledenlijst volledig opgehaald. Welke regels al verwerkt
             zijn, staat niet in gsheet2helios maar in de sheet zelf, in de statuskolom
             (<a href="570-gsheet-sheets.html#status">57.5</a>). Een herstart of een gemiste cron job is daarom geen
             probleem: de volgende verwerking pakt de regels op die nog geen status hebben.</li>
@@ -105,43 +110,42 @@ HELIOS_PASSWORD=...</code></pre>
         staat dat in de log en probeert de volgende verwerking het opnieuw.
     </p>
     <p>
-        gsheet2helios gebruikt deze endpoints. De competenties zelf worden niet opgevraagd: het ID van de competentie
-        staat in <code>sheets.json</code> (<a href="570-gsheet-sheets.html#sheets">57.1</a>).
+        Het account heeft het lidtype <strong>Systeem account</strong>
+        (<a href="060-autorisatie.html#systeemaccount">6.3</a>) en geen extra rol: de controles op de gegevens
+        (<a href="060-autorisatie.html#heeftdatatoegang">6.6</a>), zoals dat alleen een beheerder, instructeur of CIMT de
+        progressie van een ander lid mag lezen of toevoegen, beperken een systeem account niet. gsheet2helios gebruikt deze
+        endpoints; ze staan in de <a href="060-autorisatie.html#permissies">permissietabel</a> allemaal voor het lidtype Systeem account
+        (een systeem account heeft de rol Iedereen niet) (migratie <code>20261210120000_systeem_account</code>). De competenties zelf worden niet
+        opgevraagd: het ID van de competentie staat in <code>sheets.json</code>
+        (<a href="570-gsheet-sheets.html#sheets">57.1</a>).
     </p>
     <div class="tabel-scroll">
         <table>
-            <thead><tr><th>Endpoint</th><th>Voor</th></tr></thead>
+            <thead><tr><th>Endpoint</th><th>Waarvoor</th></tr></thead>
             <tbody>
-            <tr><td><code>Leden.GetObjects</code></td><td>De ledenlijst: <code>ID</code> en <code>EMAIL</code> om een regel aan een lid te koppelen (<a href="570-gsheet-sheets.html#lid">57.3</a>)</td></tr>
-            <tr><td><code>Progressie.GetObjects</code></td><td>Heeft het lid de competentie al (<a href="570-gsheet-sheets.html#competentie">57.4</a>)</td></tr>
-            <tr><td><code>Progressie.AddObject</code></td><td>De competentie zetten: <code>POST Progressie/SaveObject</code> met <code>LID_ID</code> en <code>COMPETENTIE_ID</code></td></tr>
+            <tr><td><code>Leden.GetObjects</code></td><td>De ledenlijst, alleen met <code>HASH</code>: <code>EMAIL</code> om een regel aan een lid te koppelen, <code>GUID</code> om de progressie op te vragen en <code>ID</code> om de progressie toe te voegen (<a href="570-gsheet-sheets.html#lid">57.3</a>)</td></tr>
+            <tr><td><code>Progressie.GetObjects</code></td><td>Heeft het lid de competentie al: <code>LID_GUID</code> (de <code>GUID</code> van het lid) en <code>IN</code> (het ID van de competentie) (<a href="570-gsheet-sheets.html#competentie">57.4</a>)</td></tr>
+            <tr><td><code>Progressie.AddObject</code></td><td>De competentie zetten: <code>POST Progressie/SaveObject</code> met in de body alleen <code>LID_ID</code> en <code>COMPETENTIE_ID</code>. Records worden aangewezen met de GUID, maar de verwijzingen in de data blijven integer (<a href="080-opbouw.html">hoofdstuk 8</a>)</td></tr>
             </tbody>
         </table>
     </div>
     <p>
-        Het account heeft de rol <strong>Systeem koppeling</strong> (<a href="060-autorisatie.html#rollen">6.3</a>) en via
-        de <a href="060-autorisatie.html#permissies">permissietabel</a> de drie endpoints hierboven. Dat is niet genoeg:
+        Helios.js vult <code>INSTRUCTEUR_ID</code> van de progressie met het ID van het account van de koppeling: in de
+        progressiekaart staat gsheet2helios als degene die de competentie heeft afgetekend (<code>INSTRUCTEUR_NAAM</code>
+        is de naam van het account).
     </p>
-    <div class="let-op">
-        <strong>Ook de rol Instructeur (of CIMT) nodig.</strong> De module Progressie controleert naast de permissietabel
-        de data-toegang (<a href="060-autorisatie.html#heeftdatatoegang">6.6</a>): de progressie van een ander lid lezen en
-        progressie toevoegen mag alleen een beheerder, instructeur of CIMT (anders 401, <em>Geen rechten</em> of
-        <em>Geen schrijfrechten</em>). Het account van gsheet2helios heeft daarom ook de rol Instructeur of CIMT nodig.
-        Gevolgen: de koppeling staat in de progressiekaart als instructeur die de competentie heeft afgetekend
-        (<code>INSTRUCTEUR_ID</code> wordt het ID van het account), en een lokaal account met zo'n rol krijgt een
-        refresh token van één dag (<a href="330-module-login.html#bijzonderheden">33.6</a>). Omdat gsheet2helios iedere
-        10 minuten vernieuwt, blijft de sessie toch geldig.
-    </div>
     <ul>
-        <li><strong>Welke leden.</strong> Voor een account dat geen beheerder, beheerder DDWV of starttoren is, geeft
-            <code>Leden.GetObjects</code> alleen de clubleden en DDWV-ers (lidtypes student, erelid, lid, jeugdlid,
-            private owner, veteraan, donateur en DDWV; zie <a href="120-module-leden.html#controller">12.3</a>). Een
-            formulier van bijvoorbeeld een zusterclub-lid of iemand van de wachtlijst geeft daarom <em>Geen lid
-            gevonden</em> (<a href="570-gsheet-sheets.html#fouten">57.7</a>). Het e-mailadres zelf is niet afgeschermd:
-            de privacy regels gelden niet voor een systeem koppeling (<a href="060-autorisatie.html#velden">6.7</a>).</li>
-        <li><strong>304 en 704.</strong> Een 304 (ongewijzigde hash) is geen fout: <code>APIService</code> logt hem niet
-            en <code>LedenService</code> houdt de bewaarde lijst. gsheet2helios behandelt ook een 704 als "ongewijzigd";
-            die code geeft Helios.js niet, het is een overblijfsel uit een eerdere versie van de koppeling.</li>
+        <li><strong>Welke leden.</strong> Een systeem account krijgt van <code>Leden.GetObjects</code> alle lidtypes
+            (<a href="120-module-leden.html#controller">12.3</a>), dus ook een cursist, een zusterclub-lid of iemand van de
+            wachtlijst. Het e-mailadres wordt door de privacy regels niet afgeschermd
+            (<a href="060-autorisatie.html#velden">6.7</a>).</li>
+        <li><strong>304.</strong> Alleen <code>Leden.GetObjects</code> krijgt een <code>HASH</code> mee; een 304
+            (ongewijzigde hash) is geen fout: <code>APIService</code> logt hem niet en <code>LedenService</code> houdt de
+            bewaarde lijst. <code>Progressie.GetObjects</code> wordt zonder <code>HASH</code> opgevraagd en geeft dus nooit
+            304.</li>
+        <li><strong>409.</strong> Heeft het lid de competentie al, dan weigert <code>Progressie.AddObject</code> met 409
+            (<code>uniekeProgressie</code>); gsheet2helios behandelt dat als <em>Lid heeft al progressie</em>
+            (<a href="570-gsheet-sheets.html#competentie">57.4</a>).</li>
     </ul>
 
     <h2 id="google">56.4 Google</h2>
@@ -176,20 +180,21 @@ HELIOS_PASSWORD=...</code></pre>
     <p>
         De instellingen staan in <code>.env</code> (zie <code>.env.example</code> in de repository); de lijst met sheets
         staat in een apart JSON bestand (<a href="570-gsheet-sheets.html#sheets">57.1</a>). Bij het opstarten controleert
-        een Joi schema (<code>src/app.module.ts</code>) alleen de instellingen die als verplicht gemarkeerd zijn.
+        een Joi schema (<code>src/app.module.ts</code>) de verplichte instellingen; ontbreekt er een, dan start
+        gsheet2helios niet.
     </p>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
             <tbody>
             <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api, bijv. <code>https://helios.example.org/api/</code> (verplicht).</td></tr>
-            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met de rollen Systeem koppeling en Instructeur (<a href="#helios">56.3</a>) (verplicht).</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (<a href="#helios">56.3</a>) (verplicht).</td></tr>
             <tr><td><code>GOOGLE_SHEETS_CONFIG</code></td><td>Pad naar de lijst met sheets, bijv. <code>sheets.json</code> (verplicht). Wordt één keer gelezen bij het opstarten.</td></tr>
-            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Pad naar de JSON sleutel van het Google service account. Zonder (leesbaar) bestand mislukt iedere verwerking bij het lezen van de eerste sheet.</td></tr>
-            <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Account waarnamens het service account de sheets leest en schrijft en de e-mails verstuurt; ook de afzender.</td></tr>
+            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Pad naar de JSON sleutel van het Google service account (verplicht). Bestaat het bestand niet, dan staat dat bij het opstarten in de log en geeft iedere sheet een fout.</td></tr>
+            <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Account waarnamens het service account de sheets leest en schrijft en de e-mails verstuurt; ook de afzender (verplicht).</td></tr>
             <tr><td><code>GOOGLE_PROJECT_ID</code></td><td>Het Google project. Wordt alleen bij het opstarten gelogd, verder niet gebruikt.</td></tr>
             <tr><td><code>VERZENDEN_EMAIL</code></td><td><code>false</code> = geen e-mail versturen, alleen in de log (niveau <code>debug</code>) aan wie hij gestuurd zou worden. Iedere andere waarde, of geen waarde, = wel versturen. De sheet en Helios worden wel bijgewerkt.</td></tr>
-            <tr><td><code>CRON_TRIGGER</code></td><td>Wanneer de sheets verwerkt worden, als cron expressie. Standaard <code>*/15 6-23 * 1-10 *</code> (<a href="#werking">56.2</a>). Let op: <code>.env.example</code> heeft <code>* 6-23 * 1-10 *</code>, iedere minuut.</td></tr>
+            <tr><td><code>CRON_TRIGGER</code></td><td>Wanneer de sheets verwerkt worden, als cron expressie. Standaard <code>*/15 6-23 * 1-10 *</code> (<a href="#werking">56.2</a>), ook in <code>.env.example</code>. Bij het opstarten staat de gebruikte expressie in de log.</td></tr>
             <tr><td><code>CRON_TIMEZONE</code></td><td>Tijdzone van de cron job, standaard <code>Europe/Amsterdam</code>.</td></tr>
             <tr><td><code>LOGGER_LEVEL</code>, <code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logniveau (standaard <code>info</code>) en de Seq server (<a href="040-configuratie.html#logging">4.5</a>).</td></tr>
             <tr><td><code>INSTANCE</code>, <code>NODE_ENV</code></td><td>Naam van de installatie en de omgeving, in iedere logregel (standaard <code>Local</code>).</td></tr>
@@ -197,17 +202,17 @@ HELIOS_PASSWORD=...</code></pre>
         </table>
     </div>
     <p>
-        <code>PORT</code> uit <code>.env.example</code> wordt niet gebruikt: gsheet2helios heeft geen webserver. Ook
-        <code>GOOGLE_CREDENTIALS</code>, <code>GOOGLE_APPLICATION_CREDENTIALS</code> (in het Joi schema) en
-        <code>HELIOS_CREDENTIAL_FILE</code> / <code>helios.account.json</code> (vroeger) worden niet gebruikt.
+        gsheet2helios heeft geen webserver en geen poort (geen <code>PORT</code>, geen <code>EXPOSE</code> in de image).
+        <code>HELIOS_CREDENTIAL_FILE</code> / <code>helios.account.json</code>, <code>GOOGLE_CREDENTIALS</code> en
+        <code>GOOGLE_APPLICATION_CREDENTIALS</code> worden niet meer gebruikt.
     </p>
-    <div class="let-op">
-        <strong><code>CRON_TRIGGER</code> en <code>CRON_TIMEZONE</code> als echte environment variabelen.</strong> De cron
-        expressie wordt gelezen als de code geladen wordt, vóórdat <code>ConfigModule</code> het <code>.env</code> bestand
-        inleest. In docker compose met <code>env_file</code> zijn het echte environment variabelen en werkt het; lokaal met
-        alleen een <code>.env</code> bestand geldt de standaard. De instellingen worden gelezen als de applicatie start; na
-        een wijziging moet gsheet2helios opnieuw gestart worden.
-    </div>
+    <p>
+        De cron expressie wordt gelezen als de code geladen wordt, vóórdat <code>ConfigModule</code> zijn werk doet.
+        Daarom leest <code>src/env.ts</code> als allereerste het <code>.env</code> bestand in de werkmap in (als dat er is).
+        Echte environment variabelen (bijv. docker compose met <code>env_file</code>) gaan voor op het <code>.env</code>
+        bestand. De instellingen worden gelezen als de applicatie start; na een wijziging moet gsheet2helios opnieuw
+        gestart worden.
+    </p>
     <p>
         De image (<code>gezc/gsheet2helios:latest</code>, linux/amd64 en linux/arm64) bevat geen configuratie of geheimen.
         De Google sleutel en <code>sheets.json</code> worden met een volume gekoppeld, in de werkmap van de container
@@ -225,15 +230,19 @@ HELIOS_PASSWORD=...</code></pre>
 
     <h2 id="fouten">56.6 Fouten en log</h2>
     <ul>
-        <li>Mislukt het inloggen of het lezen van een sheet, dan staat de fout in de log
-            (<code>Error during scheduled process</code>) en stopt de verwerking; de sheets die nog niet aan de beurt waren
-            komen bij de volgende verwerking aan bod. Regels die al verwerkt zijn, hebben hun status al
-            (<a href="570-gsheet-sheets.html#status">57.5</a>).</li>
+        <li>Mislukt het inloggen, dan staat de fout in de log (<code>Error during scheduled process</code>) en gebeurt er
+            niets; de volgende verwerking probeert het opnieuw.</li>
         <li>Mislukt het ophalen van de leden, dan logt <code>LedenService</code> de fout en gaat de verwerking verder met
-            de bewaarde ledenlijst. Is er nog geen lijst (de eerste verwerking na het opstarten), dan stopt de verwerking
-            bij de eerste regel die een lid zoekt.</li>
-        <li>Een fout bij één regel (de competentie zetten, de status schrijven of de e-mail versturen) wordt gelogd; de
-            volgende regel wordt gewoon verwerkt. Wat er dan met die regel gebeurt staat in
+            de bewaarde ledenlijst. Is er nog geen lijst (de eerste verwerking na het opstarten), dan wordt de verwerking
+            overgeslagen (<code>Geen ledenlijst beschikbaar</code>).</li>
+        <li>Mislukt het lezen van een sheet (bijv. geen toegang of een Google fout), dan staat de fout in de log
+            (<code>Fout bij verwerken van sheet &lt;naam&gt;</code>) en gaat de verwerking verder met de volgende sheet.
+            Bestaat het tabblad <code>tabName</code> niet, dan staat er een waarschuwing in de log met de tabbladen die er
+            wel zijn.</li>
+        <li>Een fout bij één regel (het lid of de progressie opvragen, de competentie zetten of de status schrijven) wordt
+            gelogd met de cel (<code>Fout bij cel &lt;kolom&gt;&lt;regel&gt;</code>, het echte regelnummer in de sheet);
+            de regel krijgt geen status en wordt bij de volgende verwerking opnieuw geprobeerd. De volgende regels en
+            sheets worden gewoon verwerkt. Een mislukte e-mail wordt alleen gelogd. Zie
             <a href="570-gsheet-sheets.html#fouten">57.7</a>.</li>
         <li>Er gaat geen foutmail naar ICT en er is <strong>geen heartbeat</strong>: gsheet2helios staat niet bij
             Systeemstatus in Pegasus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>). Of de koppeling werkt is
@@ -248,12 +257,12 @@ HELIOS_PASSWORD=...</code></pre>
         <table>
             <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>
             <tbody>
-            <tr><td><code>src/main.ts</code>, <code>src/app.module.ts</code></td><td>Start als NestJS application context (geen webserver), met Winston als logger; configuratie (Joi schema) en de cron module.</td></tr>
-            <tr><td><code>src/verwerk</code></td><td><code>VerwerkScheduler</code>: leest <code>sheets.json</code> en start de verwerking met <code>@Cron</code>. <code>VerwerkService.sheet2Vinkje</code>: de verwerking van één sheet, regel voor regel (<a href="570-gsheet-sheets.html#regel">57.2</a>). <code>dto/verwerk.dto.ts</code>: de velden van een sheet.</td></tr>
-            <tr><td><code>src/google</code></td><td><code>GoogleService</code>: cellen lezen en schrijven (Sheets API) en e-mail versturen (Gmail API).</td></tr>
-            <tr><td><code>src/helios/services</code></td><td>De REST API van Helios.js: <code>APIService</code> (verzoeken, token vernieuwen bij 401), <code>LoginService</code> (inloggen, iedere 10 minuten vernieuwen), <code>LedenService</code> (ledenlijst met hash), <code>ProgressieService</code> (progressie lezen en toevoegen) en <code>StorageService</code> (bestandscache in <code>cache/</code>).</td></tr>
+            <tr><td><code>src/main.ts</code>, <code>src/env.ts</code>, <code>src/app.module.ts</code></td><td>Start als NestJS application context (geen webserver), met Winston als logger; <code>.env</code> inlezen vóór de rest; configuratie (Joi schema) en de cron module.</td></tr>
+            <tr><td><code>src/verwerk</code></td><td><code>VerwerkScheduler</code>: leest <code>sheets.json</code> en start de verwerking met <code>@Cron</code>. <code>VerwerkService.sheet2Vinkje</code>: de verwerking van één sheet, regel voor regel (<a href="570-gsheet-sheets.html#regel">57.2</a>). <code>dto/verwerk.dto.ts</code>: de velden van een sheet en de controle van <code>sheets.json</code> (<code>leesSheets</code>).</td></tr>
+            <tr><td><code>src/google</code></td><td><code>GoogleService</code>: tabbladen en cellen lezen, cellen schrijven (Sheets API) en e-mail versturen (Gmail API).</td></tr>
+            <tr><td><code>src/helios/services</code></td><td>De REST API van Helios.js: <code>APIService</code> (verzoeken, token vernieuwen bij 401), <code>LoginService</code> (inloggen, iedere 10 minuten vernieuwen), <code>LedenService</code> (ledenlijst met hash, in het geheugen) en <code>ProgressieService</code> (progressie lezen en toevoegen).</td></tr>
             <tr><td><code>templates</code></td><td>De HTML templates van de e-mails en het logo (<code>gezc-logo.png</code>).</td></tr>
-            <tr><td><code>test</code></td><td><code>helios-login.test.ts</code>: het ingelogd blijven tegen een nep Helios.js api (<code>npm test</code>).</td></tr>
+            <tr><td><code>test</code></td><td><code>helios-login.test.ts</code>: het ingelogd blijven tegen een nep Helios.js api. <code>verwerk.test.ts</code>: de verwerking van een sheet tegen een nep Helios.js api (die onbekende parameters en velden weigert zoals Helios.js) en een nep Google (<code>npm test</code>).</td></tr>
             </tbody>
         </table>
     </div>

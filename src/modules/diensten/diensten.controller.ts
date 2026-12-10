@@ -239,10 +239,10 @@ export class DienstenController  extends HeliosController
    }
 
    // GetObject()/GetObjects() - UITBETAALD mag enkel gezien worden door
-   // Beheerder/BeheerderDDWV; voor andere gebruikers wordt het veld volledig weggelaten uit de response
+   // Beheerder/systeem account/BeheerderDDWV; voor andere gebruikers wordt het veld volledig weggelaten uit de response
    private maskeerUitbetaaldVoorGebruiker(dienst: GetOperDienstenResponse, currentUser: RefLid): GetOperDienstenResponse
    {
-      if (this.permissieService.isBeheerder(currentUser) || this.permissieService.isBeheerderDDWV(currentUser))
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser) || this.permissieService.isBeheerderDDWV(currentUser))
          return dienst;
 
       dienst.UITBETAALD = undefined as unknown as boolean;
@@ -250,7 +250,7 @@ export class DienstenController  extends HeliosController
    }
 
    // wie mag een dienst aanpassen of verwijderen?
-   // DDWV'ers (LIDTYPE_ID = DDWV) mogen dit nooit. Beheerder/BeheerderDDWV/Rooster mogen altijd. Iedereen
+   // DDWV'ers (LIDTYPE_ID = DDWV) mogen dit nooit. Beheerder/systeem account/BeheerderDDWV/Rooster mogen altijd. Iedereen
    // anders mag enkel zijn/haar EIGEN dienst aanpassen, en dat alleen binnen 4 uur na de laatste aanpassing
    // wanneer de dienst-datum binnen 60 dagen (verleden of toekomst) ligt - verder weg gelegen diensten zijn
    // altijd vrij aan te passen. Het dagverschil wordt als absolute waarde berekend, zodat dit zowel voor het
@@ -261,7 +261,7 @@ export class DienstenController  extends HeliosController
          throw new HttpException("Geen schrijfrechten DDWV", HttpStatus.UNAUTHORIZED);
       }
 
-      if (this.permissieService.isBeheerder(currentUser) ||
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser) ||
           this.permissieService.isBeheerderDDWV(currentUser) ||
           this.permissieService.isRooster(currentUser))
       {
@@ -284,38 +284,50 @@ export class DienstenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Diensten/GetObject
-   private heeftDataToegangGetObject(_currentUser: RefLid): void
+   private heeftDataToegangGetObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Diensten/GetObjects
-   private heeftDataToegangGetObjects(_currentUser: RefLid): void
+   private heeftDataToegangGetObjects(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Diensten/AddObject
-   private heeftDataToegangAddObject(_currentUser: RefLid): void
+   private heeftDataToegangAddObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Diensten/UpdateObject
-   private heeftDataToegangUpdateObject(_currentUser: RefLid): void
+   private heeftDataToegangUpdateObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Diensten/DeleteObject
-   private heeftDataToegangDeleteObject(_currentUser: RefLid): void
+   private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Diensten/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // definitief verwijderen alleen door de beheerder, ook als de permissietabel (ref_permissie) RemoveObject
       // aan een andere rol geeft
       if (!this.permissieService.isBeheerder(currentUser))
@@ -323,14 +335,18 @@ export class DienstenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Diensten/RestoreObject
-   private heeftDataToegangRestoreObject(_currentUser: RefLid): void
+   private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Diensten/TotaalDiensten
-   private heeftDataToegangTotaalDiensten(_currentUser: RefLid): void
+   private heeftDataToegangTotaalDiensten(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 }

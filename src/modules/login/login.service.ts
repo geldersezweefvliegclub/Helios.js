@@ -36,7 +36,7 @@ const REFRESH_BEHEER_MS = 24 * 60 * 60 * 1000;     // 1 dag
 export const MELDING_GEBRUIK_GOOGLE = 'Clubleden loggen in met Google';
 
 // Bescherming tegen het raden van wachtwoorden: na MAX_MISLUKT foute wachtwoorden binnen BLOKKADE_MS wordt de
-// combinatie IP adres + inlognaam BLOKKADE_MS geblokkeerd. Alleen mislukte pogingen tellen, systeem koppelingen die
+// combinatie IP adres + inlognaam BLOKKADE_MS geblokkeerd. Alleen mislukte pogingen tellen, systeem accounts die
 // bij ieder request Basic authentication gebruiken merken er dus niets van
 export const MAX_MISLUKT = 5;
 const BLOKKADE_MS = 15 * 60 * 1000;

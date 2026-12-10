@@ -67,13 +67,17 @@ HELIOS_PASSWORD=...</code></pre>
         helios2chat logt één keer in met <code>Login/Login</code> (Basic authentication) en blijft daarna ingelogd zoals de
         starttoren: iedere 10 minuten vernieuwt het het access token met de <code>Refresh</code> cookie
         (<code>Login/refresh</code>), bij een 401 vernieuwt het en probeert het verzoek opnieuw, en alleen als vernieuwen
-        niet lukt logt het opnieuw in (<a href="330-module-login.html#bijzonderheden">33.6</a>). Het account heeft de rol
-        <strong>Systeem koppeling</strong> (<a href="060-autorisatie.html#rollen">6.3</a>). Via de
-        <a href="060-autorisatie.html#permissies">permissietabel</a> krijgt het alleen de endpoints die nodig zijn:
+        niet lukt logt het opnieuw in (<a href="330-module-login.html#bijzonderheden">33.6</a>). Het account heeft
+        het lidtype <strong>Systeem account</strong>
+        (<a href="060-autorisatie.html#systeemaccount">6.3</a>) en geen extra rol: de controles op de gegevens beperken een
+        systeem account niet. Het gebruikt deze endpoints; ze staan in de
+        <a href="060-autorisatie.html#permissies">permissietabel</a> allemaal voor het lidtype Systeem account
+        (een systeem account heeft de rol Iedereen niet)
+        (migratie <code>20261210120000_systeem_account</code>):
     </p>
     <div class="tabel-scroll">
         <table>
-            <thead><tr><th>Endpoint</th><th>Voor</th></tr></thead>
+            <thead><tr><th>Endpoint</th><th>Waarvoor</th></tr></thead>
             <tbody>
             <tr><td><code>Journaal.GetObjects</code></td><td>De melding ophalen met de namen van vliegtuig, categorie, technicus en aftekenaar (<a href="410-chat-journaal.html#bericht">41.2</a>)</td></tr>
             </tbody>
@@ -96,7 +100,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>MQTT_TOPIC</code></td><td>Topic waarop geabonneerd wordt, standaard <code>gezc/helios</code>. Moet gelijk zijn aan het topic waarop Helios.js de database wijzigingen publiceert.</td></tr>
             <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inloggen bij de broker.</td></tr>
             <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api (verplicht).</td></tr>
-            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met de rol Systeem koppeling (verplicht).</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (verplicht).</td></tr>
             <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Google service account (JSON): de Chat app en de foutmails (<a href="410-chat-journaal.html#configuratie">41.5</a>). Verplicht.</td></tr>
             <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Afzender van de foutmails; het service account verstuurt namens dit adres (domain-wide delegation, scope <code>gmail.send</code>). Verplicht.</td></tr>
             <tr><td><code>ICT_EMAIL</code></td><td>Ontvanger van de foutmails, standaard <code>ict@gezc.org</code>.</td></tr>

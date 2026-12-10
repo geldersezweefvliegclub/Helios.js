@@ -375,8 +375,9 @@ export class StartlijstController extends HeliosController
       data: CreateOperStartlijstDto | UpdateOperStartlijstDto,
       currentUser: RefLid): Promise<CreateOperStartlijstDto | UpdateOperStartlijstDto>
    {
-      // CHECKSTART mag alleen door beheerder, CIMT of instructeur gezet worden, voor anderen wordt het genegeerd
-      if (!this.permissieService.isBeheerder(currentUser)
+      // CHECKSTART mag alleen door beheerder, systeem account, CIMT of instructeur gezet worden, voor anderen
+      // wordt het genegeerd
+      if (!this.permissieService.heeftOnbeperkteDataToegang(currentUser)
          && !this.permissieService.isCIMT(currentUser)
          && !this.permissieService.isInstructeur(currentUser))
          delete data.CHECKSTART;
@@ -404,7 +405,7 @@ export class StartlijstController extends HeliosController
    private async controleerVliegtuigLogboekToegang(currentUser: RefLid, vliegtuig: RefVliegtuigDto): Promise<void>
    {
       const heeftVrijeToegang =
-         this.permissieService.isBeheerder(currentUser) ||
+         this.permissieService.heeftOnbeperkteDataToegang(currentUser) ||
          this.permissieService.isBeheerderDDWV(currentUser) ||
          this.permissieService.isStarttoren(currentUser) ||
          this.permissieService.isRapporteur(currentUser) ||
@@ -415,12 +416,13 @@ export class StartlijstController extends HeliosController
          throw new HttpException("Niet gemachtigd om logboek te bekijken", HttpStatus.NOT_ACCEPTABLE);
    }
 
-   // volledige toegang tot alle startlijst data: beheerder, CIMT en (als instructeurs = true) instructeur.
+   // volledige toegang tot alle startlijst data: beheerder, systeem account (zie
+   // PermissieService.heeftOnbeperkteDataToegang), CIMT en (als instructeurs = true) instructeur.
    // instructeurs = false bij het invoeren, wijzigen, verwijderen en herstellen: een instructeur mag alleen een vlucht
    // invoeren of aanpassen waarop hij zelf vlieger of inzittende is
    private heeftVolleToegang(currentUser: RefLid, instructeurs = true): boolean
    {
-      return this.permissieService.isBeheerder(currentUser)
+      return this.permissieService.heeftOnbeperkteDataToegang(currentUser)
          || (instructeurs && this.permissieService.isInstructeur(currentUser))
          || this.permissieService.isCIMT(currentUser);
    }
@@ -538,13 +540,17 @@ export class StartlijstController extends HeliosController
    // is opgehaald, zodat het niet twee keer uit de database gehaald wordt
    private async heeftDataToegangGetObject(currentUser: RefLid, start: OperStartlijst): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen een start waarop je zelf vlieger of inzittende bent, tenzij volledige toegang
       await this.controleerEigenStart(currentUser, start, "Geen leesrechten voor dit record");
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/GetObjects
-   private heeftDataToegangGetObjects(_currentUser: RefLid): void
+   private heeftDataToegangGetObjects(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // geen 401, de dataset wordt beperkt, zie BeperkingGetObjects()
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
@@ -552,6 +558,8 @@ export class StartlijstController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/AddObject
    private async heeftDataToegangAddObject(currentUser: RefLid, data: CreateOperStartlijstDto): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // zonder volledige toegang op die datum mogen alleen vluchten voor jezelf ingevoerd worden
       const datum = parseDateOnly(data.DATUM as Date | string) as Date;
       if (await this.heeftVolleToegangOpDatum(currentUser, datum, false))
@@ -564,6 +572,8 @@ export class StartlijstController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/UpdateObject
    private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data: UpdateOperStartlijstDto): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // zonder volledige toegang op de datum van de bestaande start
       // mag alleen de eigen start aangepast worden, en mag je jezelf er niet af halen
       const bestaand = await this.startlijstService.GetObject(id);
@@ -590,6 +600,8 @@ export class StartlijstController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/DeleteObject
    private async heeftDataToegangDeleteObject(currentUser: RefLid, id: number): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // zonder volledige toegang alleen een start waarop je zelf vlieger of inzittende bent
       const start = await this.startlijstService.GetObject(id);
       await this.controleerEigenStart(currentUser, start, "Geen schrijfrechten", false);
@@ -598,6 +610,8 @@ export class StartlijstController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // definitief verwijderen alleen door de beheerder, ook als de permissietabel (ref_permissie) RemoveObject
       // aan een andere rol geeft
       if (!this.permissieService.isBeheerder(currentUser))
@@ -607,6 +621,8 @@ export class StartlijstController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/RestoreObject
    private async heeftDataToegangRestoreObject(currentUser: RefLid, id: number): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // zelfde regel als DeleteObject
       const start = await this.startlijstService.GetObject(id);
       await this.controleerEigenStart(currentUser, start, "Geen schrijfrechten", false);
@@ -615,6 +631,8 @@ export class StartlijstController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/GetRecency
    private heeftDataToegangGetRecency(currentUser: RefLid, vliegerId: number): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // de recency van een ander lid alleen met volledige toegang of als rapporteur
       if (vliegerId !== currentUser.ID && !this.heeftVolleToegang(currentUser) && !this.permissieService.isRapporteur(currentUser))
          throw new HttpException("Geen leesrechten", HttpStatus.UNAUTHORIZED);
@@ -623,6 +641,8 @@ export class StartlijstController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/GetLogboek
    private heeftDataToegangGetLogboek(currentUser: RefLid, lidId: number): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // zelfde regel als GetLogboekTotalen()
       this.controleerLogboekToegang(currentUser, lidId);
    }
@@ -631,6 +651,8 @@ export class StartlijstController extends HeliosController
    // het vliegtuig is opgehaald, zodat het niet twee keer uit de database gehaald wordt
    private async heeftDataToegangGetVliegtuigLogboek(currentUser: RefLid, vliegtuig: RefVliegtuigDto): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       await this.controleerVliegtuigLogboekToegang(currentUser, vliegtuig);
    }
 
@@ -638,12 +660,16 @@ export class StartlijstController extends HeliosController
    // nadat het vliegtuig is opgehaald, zodat het niet twee keer uit de database gehaald wordt
    private async heeftDataToegangGetVliegtuigLogboekTotalen(currentUser: RefLid, vliegtuig: RefVliegtuigDto): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       await this.controleerVliegtuigLogboekToegang(currentUser, vliegtuig);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/GetRecencyClubZonderInstructie
    private heeftDataToegangGetRecencyClubZonderInstructie(currentUser: RefLid, vliegerId: number): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // zelfde regel als GetRecency()
       if (vliegerId !== currentUser.ID && !this.heeftVolleToegang(currentUser) && !this.permissieService.isRapporteur(currentUser))
          throw new HttpException("Geen leesrechten", HttpStatus.UNAUTHORIZED);
@@ -652,12 +678,16 @@ export class StartlijstController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/GetLogboekTotalen
    private heeftDataToegangGetLogboekTotalen(currentUser: RefLid, lidId: number): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       this.controleerLogboekToegang(currentUser, lidId);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Startlijst/GetVliegDagen
-   private heeftDataToegangGetVliegDagen(_currentUser: RefLid): void
+   private heeftDataToegangGetVliegDagen(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // geen 401, de dataset wordt beperkt, zie BeperkingGetVliegDagen()
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }

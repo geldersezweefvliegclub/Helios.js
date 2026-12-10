@@ -21,7 +21,7 @@ const EXTRA_FUNCTIES = ['Diensten.AddObject.AndersLid'];
 // minimale wachtwoordlengte, zie minimaleWachtwoordLengte()
 export const WACHTWOORD_LENGTE_STANDAARD = 5;
 export const WACHTWOORD_LENGTE_BEHEER = 12;      // beheerder, beheerder DDWV, CIMT, instructeur
-export const WACHTWOORD_LENGTE_SYSTEEM = 32;     // systeem koppeling
+export const WACHTWOORD_LENGTE_SYSTEEM = 32;     // systeem account (lidtype)
 
 @Injectable()
 export class PermissieService extends IHeliosService implements OnApplicationBootstrap
@@ -170,7 +170,10 @@ export class PermissieService extends IHeliosService implements OnApplicationBoo
    // controleer of de gebruiker toegang heeft tot de functie (endpoint), anders UNAUTHORIZED. Een beheerder heeft
    // altijd toegang. Anders moet een van de rollen van de gebruiker (ROLLEN_ID, de oude booleans, het lidtype en
    // de impliciete rol Iedereen) in ref_permissie toegang hebben tot de functie zelf of tot alle endpoints van de
-   // module (<module>.*)
+   // module (<module>.*). Een systeem account (lidtype Systeem account) krijgt de rol Iedereen niet: het mag alleen
+   // de endpoints die in ref_permissie voor zijn lidtype staan, zodat een koppeling niet ongemerkt alles krijgt
+   // wat voor de leden open staat (en de data-controles beperken een systeem account niet, zie
+   // heeftOnbeperkteDataToegang)
    heeftToegang(user: Omit<RefLid, 'TEGOED'>, functie: string): void
    {
       this.logger.verbose(`PermissieService.heeftToegang(${safeStringify({NAAM: user.NAAM, functie})})`);
@@ -178,7 +181,8 @@ export class PermissieService extends IHeliosService implements OnApplicationBoo
          return;
 
       const rollen = new Set<number>((user.ROLLEN_ID ?? "").split(",").filter(Boolean).map(Number));
-      rollen.add(Rol.Iedereen);
+      if (!this.isSysteemAccount(user))
+         rollen.add(Rol.Iedereen);
       // TODO : de oude booleans in ref_leden worden uitgefaseerd, dus dit kan later weg
       Object.entries(RolKolom).filter(([, kolom]) => user[kolom]).forEach(([rol]) => rollen.add(Number(rol)));
       if (user.LIDTYPE_ID)
@@ -341,10 +345,18 @@ export class PermissieService extends IHeliosService implements OnApplicationBoo
       return user.ID === currentUser.ID;
    }
 
-   // account voor een koppeling met een ander systeem, zie Rol.SysteemKoppeling
-   isSysteemKoppeling(user: Omit<RefLid, 'TEGOED'>): boolean
+   // Welke endpoints een account mag aanroepen bepaalt heeftToegang() (ref_permissie). De controles op de data
+   // daarbinnen (de heeftDataToegang...() methodes in de controllers en de filters op wat een lid mag zien, bijv.
+   // alleen de eigen transacties of progressie) leggen aan de beheerder en een systeem account geen beperking
+   // op. Een systeem account (lidtype Systeem account, het account van een koppeling zoals helios-sync of Flarm.js)
+   // heeft daardoor geen extra rol (DDWV Beheerder, Instructeur, ...) nodig: het is voldoende dat lidtype Systeem
+   // account in ref_permissie toegang heeft tot de endpoints die de koppeling gebruikt.
+   // De privacy-afscherming (zie LedenController.privacyMask) staat hier los van
+   heeftOnbeperkteDataToegang(user: Omit<RefLid, 'TEGOED'>): boolean
    {
-      return this.heeftRol(user, Rol.SysteemKoppeling);
+      const result = this.isBeheerder(user) || this.isSysteemAccount(user);
+      this.logger.verbose(`PermissieService.heeftOnbeperkteDataToegang(${safeStringify({NAAM: user.NAAM, LIDTYPE_ID: user.LIDTYPE_ID, ROLLEN_ID: user.ROLLEN_ID, result})})`);
+      return result;
    }
 
    // rollen waarmee een account veel kan wijzigen of inzien. Een lokaal account (inlognaam en wachtwoord) met zo'n rol
@@ -357,7 +369,7 @@ export class PermissieService extends IHeliosService implements OnApplicationBoo
    // minimale lengte van een nieuw wachtwoord, afhankelijk van de rollen van het account
    minimaleWachtwoordLengte(user: Omit<RefLid, 'TEGOED'>): number
    {
-      if (this.isSysteemKoppeling(user))
+      if (this.isSysteemAccount(user))
          return WACHTWOORD_LENGTE_SYSTEEM;
       if (this.heeftBeheerRol(user))
          return WACHTWOORD_LENGTE_BEHEER;

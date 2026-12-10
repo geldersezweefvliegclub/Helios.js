@@ -27,20 +27,22 @@
     <p>
         De sheets staan in een JSON bestand, het pad staat in <code>GOOGLE_SHEETS_CONFIG</code>
         (<a href="560-gsheet.html#configuratie">56.5</a>). Het bestand is een lijst met per sheet één object. Het wordt bij
-        het opstarten gelezen en verder niet gecontroleerd: een ontbrekend of verkeerd veld geeft pas een fout bij de
-        verwerking. Na een wijziging moet gsheet2helios opnieuw gestart worden.
+        het opstarten gelezen en per sheet gecontroleerd (<code>leesSheets</code>): een sheet met een ontbrekend of
+        verkeerd veld staat met de reden in de log (niveau <code>error</code>, bijv. <code>sheet 2 (Theorietoets Arcus):
+        competentie moet het ID (getal) van een competentie zijn</code>) en wordt overgeslagen; de andere sheets worden
+        gewoon verwerkt. Na een wijziging moet gsheet2helios opnieuw gestart worden.
     </p>
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Veld</th><th>Betekenis</th></tr></thead>
         <tbody>
         <tr><td><code>naam</code></td><td>Naam van het formulier. Staat in de log, is het onderwerp van de e-mail en komt in de tekst van de e-mail ("het <em>naam</em> formulier", <a href="#email">57.6</a>).</td></tr>
         <tr><td><code>spreadsheetId</code></td><td>Het ID van de spreadsheet: het deel tussen <code>/d/</code> en <code>/edit</code> in de url (<code>https://docs.google.com/spreadsheets/d/&lt;spreadsheetId&gt;/edit</code>).</td></tr>
-        <tr><td><code>tabName</code></td><td>Naam van het tabblad met de antwoorden, bijv. <code>Formulierreacties 1</code> of <code>Form responses 1</code> (afhankelijk van de taal van het account dat het formulier koppelde). Leeg of weggelaten = het eerste tabblad. Een tabblad dat niet bestaat geeft geen fout: de sheet heeft dan "geen data" en er gebeurt niets.</td></tr>
-        <tr><td><code>emailKolom</code></td><td>Kolomletter met het e-mailadres van het lid, bijv. <code>B</code>.</td></tr>
-        <tr><td><code>statusKolom</code></td><td>Kolomletter waarin gsheet2helios de uitkomst schrijft (<a href="#status">57.5</a>), bijv. de eerste lege kolom na de vragen. Deze kolom hoort niet bij het formulier.</td></tr>
-        <tr><td><code>competentie</code></td><td>Het <code>ID</code> van de competentie die gezet wordt (<a href="140-module-competenties.html">hoofdstuk 14</a>; het ID staat in Pegasus bij Competenties). Een getal, zonder aanhalingstekens (<a href="#competentie">57.4</a>).</td></tr>
+        <tr><td><code>tabName</code></td><td>Naam van het tabblad met de antwoorden, bijv. <code>Formulierreacties 1</code> of <code>Form responses 1</code> (afhankelijk van de taal van het account dat het formulier koppelde). Leeg of weggelaten = het eerste tabblad. Bestaat het tabblad niet, dan staat er bij iedere verwerking een waarschuwing in de log met de namen van de tabbladen die er wel zijn, en wordt de sheet overgeslagen.</td></tr>
+        <tr><td><code>emailKolom</code></td><td>Kolomletter met het e-mailadres van het lid, bijv. <code>B</code> (verplicht).</td></tr>
+        <tr><td><code>statusKolom</code></td><td>Kolomletter waarin gsheet2helios de uitkomst schrijft (<a href="#status">57.5</a>), bijv. de eerste lege kolom na de vragen. Deze kolom hoort niet bij het formulier (verplicht).</td></tr>
+        <tr><td><code>competentie</code></td><td>Het <code>ID</code> van de competentie die gezet wordt (<a href="140-module-competenties.html">hoofdstuk 14</a>; het ID staat in Pegasus bij Competenties). Een geheel getal; als tekst met aanhalingstekens (<code>"416"</code>) mag ook, dat wordt bij het inlezen een getal. Iets anders dan een getal is een fout in de sheet (verplicht, <a href="#competentie">57.4</a>).</td></tr>
         <tr><td><code>scoreKolom</code></td><td>Optioneel. Kolomletter met de score, zoals een Google formulier in toetsmodus die schrijft: <code>36 / 40</code>. Zonder dit veld wordt er niet naar een score gekeken.</td></tr>
-        <tr><td><code>minScore</code></td><td>Optioneel, alleen met <code>scoreKolom</code>. Het minimale aantal goede antwoorden (het getal voor de <code>/</code>). Zonder dit veld is iedere score voldoende.</td></tr>
+        <tr><td><code>minScore</code></td><td>Optioneel, alleen met <code>scoreKolom</code> (zonder <code>scoreKolom</code> is het een fout in de sheet). Het minimale aantal goede antwoorden (het getal voor de <code>/</code>). Zonder dit veld wordt de score niet gecontroleerd.</td></tr>
         </tbody>
     </table></div>
     <p>Een voorbeeld met twee sheets, één zonder en één met een toets (de ID's zijn voorbeeldwaarden):</p>
@@ -84,19 +86,24 @@
             <tbody>
             <tr><td>De statuskolom is al gevuld</td><td>(niets, de regel wordt overgeslagen)</td><td>Geen</td><td><a href="#status">57.5</a></td></tr>
             <tr><td>Geen e-mailadres</td><td><code>Geen email</code></td><td>Geen</td><td><a href="#fouten">57.7</a></td></tr>
-            <tr><td>Het e-mailadres heeft niet de vorm <code>naam@domein.nl</code></td><td>(niets)</td><td>Geen</td><td><a href="#fouten">57.7</a></td></tr>
+            <tr><td>Het e-mailadres heeft niet de vorm <code>naam@domein.nl</code></td><td><code>Ongeldig email adres</code></td><td>Geen</td><td><a href="#fouten">57.7</a></td></tr>
             <tr><td>Geen lid met dit e-mailadres</td><td><code>Geen lid gevonden</code></td><td><code>geen-lid.html</code></td><td><a href="#lid">57.3</a></td></tr>
             <tr><td>Meer dan één lid met dit e-mailadres</td><td><code>Teveel leden gevonden &lt;ID's&gt;</code></td><td><code>meerdere-leden.html</code></td><td><a href="#lid">57.3</a></td></tr>
             <tr><td>Het lid heeft de competentie al</td><td><code>Lid heeft al progressie &lt;ID&gt;</code></td><td><code>al-gedaan.html</code></td><td><a href="#competentie">57.4</a></td></tr>
+            <tr><td>Met <code>minScore</code>: de scorecel is leeg</td><td><code>Geen score</code></td><td>Geen</td><td><a href="#competentie">57.4</a></td></tr>
+            <tr><td>Met <code>minScore</code>: de scorecel is geen score (niet <code>36 / 40</code> of <code>36</code>)</td><td><code>Ongeldige score</code></td><td>Geen</td><td><a href="#competentie">57.4</a></td></tr>
             <tr><td>De score is lager dan <code>minScore</code></td><td><code>Score onvoldoende</code></td><td><code>onvoldoende.html</code></td><td><a href="#competentie">57.4</a></td></tr>
             <tr><td>Anders: de competentie wordt gezet</td><td><code>ID=&lt;ID&gt;</code> (het ID van het nieuwe progressie record)</td><td><code>success.html</code></td><td><a href="#competentie">57.4</a></td></tr>
             </tbody>
         </table>
     </div>
     <p>
-        Na iedere regel met een lid-zoekactie (de laatste vijf situaties) wacht gsheet2helios een seconde. De situaties
-        van "geen lid" tot en met "score onvoldoende" komen als fout in de log (niveau <code>error</code>), met de cel en
-        het e-mailadres; een gezette competentie als <code>progressie gezet &lt;email&gt; &lt;ID&gt;</code>.
+        Na iedere regel waarvoor een lid gezocht is (vanaf "geen lid") wacht gsheet2helios een seconde. Een ontbrekend of
+        ongeldig e-mailadres komt als waarschuwing in de log (niveau <code>warn</code>); de situaties van "geen lid" tot en
+        met "score onvoldoende" als fout (niveau <code>error</code>), met de cel en het e-mailadres; een gezette
+        competentie als <code>progressie gezet &lt;email&gt; &lt;ID&gt;</code>. De cel in de log is de echte cel in de
+        sheet (regel 2 is de eerste regel na de kolomkoppen). Gaat er bij een regel iets mis (Helios.js of Google geeft
+        een fout), dan krijgt de regel geen status (<a href="#fouten">57.7</a>).
     </p>
 
     <h2 id="lid">57.3 Een regel aan een lid koppelen</h2>
@@ -105,15 +112,17 @@
         <code>emailKolom</code> wordt vergeleken met het veld <code>EMAIL</code> van ieder lid in de ledenlijst
         (<a href="120-module-leden.html">hoofdstuk 12</a>), zonder verschil tussen hoofdletters en kleine letters. Het moet
         precies hetzelfde adres zijn; het GMail adres van het lid (<code>@gezc.org</code>) of een ander adres telt niet. Naam
-        of lidnummer uit het formulier worden niet gebruikt.
+        of lidnummer uit het formulier worden niet gebruikt. Een lid zonder e-mailadres in Helios wordt nooit gevonden.
     </p>
     <ul>
         <li>De ledenlijst is die van <code>Leden.GetObjects</code>, zoals gsheet2helios hem bewaart
-            (<a href="560-gsheet.html#werking">56.2</a>). Daarin staan alleen de clubleden en DDWV-ers
-            (<a href="560-gsheet.html#helios">56.3</a>); van andere lidtypes wordt niemand gevonden. Een lid dat net zijn
+            (<a href="560-gsheet.html#werking">56.2</a>). Daarin staan alle leden, van ieder lidtype: een
+            systeem account wordt niet beperkt tot de clubleden (<a href="560-gsheet.html#helios">56.3</a>). Een lid dat net zijn
             e-mailadres gewijzigd heeft, wordt gevonden zodra gsheet2helios de gewijzigde lijst heeft opgehaald: bij de
             volgende verwerking, want de hash is dan anders.</li>
-        <li>Precies één lid: dit is de bedoeling, de verwerking gaat verder met de competentie (<a href="#competentie">57.4</a>).</li>
+        <li>Precies één lid: dit is de bedoeling, de verwerking gaat verder met de competentie (<a href="#competentie">57.4</a>).
+            Van het lid worden de <code>GUID</code> (progressie opvragen) en het <code>ID</code> (progressie toevoegen)
+            gebruikt.</li>
         <li>Geen lid of meer dan één lid: de regel krijgt die status en het lid een e-mail; er gebeurt niets in Helios
             (<a href="#fouten">57.7</a>).</li>
     </ul>
@@ -121,17 +130,23 @@
     <h2 id="competentie">57.4 De competentie zetten</h2>
     <ol>
         <li><strong>Heeft het lid de competentie al?</strong> <code>ProgressieService.getLidProgressie</code> haalt de
-            progressie van het lid op (<code>GET Progressie/GetObjects</code>, met <code>LID_ID</code>). Staat daar een
+            progressie van het lid voor deze competentie op (<code>GET Progressie/GetObjects</code> met
+            <code>LID_GUID</code>, de <code>GUID</code> van het lid, en <code>IN</code>, het ID van de competentie;
+            <a href="230-module-progressie.html#tabel">23.1</a>). Staat daar een
             record met <code>COMPETENTIE_ID</code> gelijk aan <code>competentie</code>, dan wordt er niets toegevoegd: de
             regel krijgt <code>Lid heeft al progressie &lt;ID&gt;</code> (het ID van het bestaande record) en het lid de
             mail <code>al-gedaan.html</code>.</li>
-        <li><strong>Is de score voldoende?</strong> Alleen als de sheet een <code>scoreKolom</code> heeft en de scorecel van
-            deze regel gevuld is. De score wordt gesplitst op <code>" / "</code>; het getal ervoor is het aantal goede
-            antwoorden. Is dat lager dan <code>minScore</code>, dan krijgt de regel <code>Score onvoldoende</code> en het
-            lid de mail <code>onvoldoende.html</code>. Een lege scorecel wordt niet gecontroleerd: de competentie wordt dan
-            gewoon gezet.</li>
+        <li><strong>Is de score voldoende?</strong> Alleen als de sheet een <code>scoreKolom</code> en een
+            <code>minScore</code> heeft. De score is <code>36 / 40</code> (of alleen <code>36</code>); het getal voor de
+            <code>/</code> is het aantal goede antwoorden. Is dat lager dan <code>minScore</code>, dan krijgt de regel
+            <code>Score onvoldoende</code> en het lid de mail <code>onvoldoende.html</code> met de score en het aantal
+            vragen. Is de scorecel leeg, dan krijgt de regel <code>Geen score</code>; staat er iets anders dan een score,
+            dan <code>Ongeldige score</code>. In beide gevallen wordt de competentie niet gezet en gaat er geen e-mail
+            uit: zonder score is niet vast te stellen of het lid geslaagd is. Controleer het formulier (bijv. of de
+            scores al vrijgegeven zijn), vul de score in en maak de statuscel leeg.</li>
         <li><strong>Zetten.</strong> <code>ProgressieService.setProgressie</code> voegt een record toe met
-            <code>POST Progressie/SaveObject</code> en alleen <code>LID_ID</code> en <code>COMPETENTIE_ID</code>. Helios.js
+            <code>POST Progressie/SaveObject</code> en in de body alleen <code>LID_ID</code> en <code>COMPETENTIE_ID</code>
+            (de verwijzingen in de data blijven integer). Helios.js
             vult de rest: de instructeur is het account van gsheet2helios (<a href="560-gsheet.html#helios">56.3</a>);
             score, geldig tot en opmerking blijven leeg. Daarna schrijft gsheet2helios <code>ID=&lt;ID&gt;</code> in de
             statuskolom en stuurt het lid de mail <code>success.html</code>. De nieuwe progressie staat direct in de
@@ -140,25 +155,15 @@
     </ol>
     <p>
         Helios.js controleert zelf ook dat een lid per competentie maar één actief record heeft
-        (<code>uniekeProgressie</code>, 409). Een competentie die al gezet is, wordt dus ook niet dubbel gezet als de eerste
-        controle iets mist; de regel krijgt dan wel geen status (<a href="#fouten">57.7</a>).
+        (<code>uniekeProgressie</code>, 409). Krijgt gsheet2helios bij het zetten een 409 (de competentie is intussen
+        gezet, bijv. door een instructeur), dan vraagt het de progressie opnieuw op en krijgt de regel
+        <code>Lid heeft al progressie &lt;ID&gt;</code> en het lid de mail <code>al-gedaan.html</code>.
     </p>
-    <div class="let-op">
-        <strong><code>competentie</code> moet een getal zijn.</strong> gsheet2helios vergelijkt het met
-        <code>COMPETENTIE_ID</code> zonder omzetting (<code>===</code>). Staat er <code>"410"</code> (met aanhalingstekens)
-        in <code>sheets.json</code>, dan wordt een bestaande competentie nooit herkend, en weigert Helios.js het toevoegen
-        (400, <code>COMPETENTIE_ID</code> moet een geheel getal zijn).
-    </div>
-    <div class="let-op">
-        <strong>De progressie opvragen werkt niet met de huidige Helios.js.</strong> gsheet2helios stuurt het lid mee als
-        <code>LID_ID</code>, maar <code>Progressie/GetObjects</code> accepteert van buiten alleen <code>LID_GUID</code>
-        (<a href="230-module-progressie.html#tabel">23.1</a>); een onbekende parameter wordt geweigerd met 400. De progressie
-        is dan onbekend en de verwerking stopt bij de eerste regel waarvoor precies één lid gevonden is (de fout staat in
-        de log als <code>Exception in progressie.service.getLidProgressie</code> en daarna
-        <code>Error during scheduled process</code>). Die regel krijgt geen status en wordt iedere verwerking opnieuw
-        geprobeerd; de sheets daarna komen niet aan de beurt. Tot gsheet2helios de <code>GUID</code> van het lid meestuurt
-        als <code>LID_GUID</code>, zet de koppeling geen competenties.
-    </div>
+    <p>
+        Lukt het opvragen van de progressie of het zetten niet (bijv. 401 omdat <code>Progressie.AddObject</code> niet in de
+        permissietabel staat voor het lidtype Systeem account, <a href="560-gsheet.html#helios">56.3</a>), dan staat de fout in de log en krijgt de regel geen status; de
+        volgende regels en sheets worden gewoon verwerkt (<a href="#fouten">57.7</a>).
+    </p>
 
     <h2 id="status">57.5 Niet twee keer verwerken: de statuskolom</h2>
     <p>
@@ -181,14 +186,15 @@
 
     <h2 id="email">57.6 De e-mail aan het lid</h2>
     <p>
-        Iedere regel die een status krijgt na het zoeken van het lid (de laatste vijf situaties in <a href="#regel">57.2</a>)
+        Iedere regel met de status geen lid, meer dan één lid, al gedaan, score onvoldoende of gezet (<a href="#regel">57.2</a>)
         levert één e-mail op (<code>GoogleService.sendEmail</code>), via de Gmail API
         (<a href="560-gsheet.html#google">56.4</a>):
     </p>
     <ul>
         <li><strong>Aan</strong> het e-mailadres uit de sheet, ook als dat geen lid is;</li>
         <li><strong>van</strong> <code>GOOGLE_ADMIN_EMAIL</code>;</li>
-        <li><strong>onderwerp</strong> de <code>naam</code> van de sheet;</li>
+        <li><strong>onderwerp</strong> de <code>naam</code> van de sheet (met letters als é of ë gecodeerd volgens
+            RFC 2047, zodat ze goed aankomen);</li>
         <li>een HTML bericht uit een template in de map <code>templates</code>.</li>
     </ul>
     <div class="tabel-scroll">
@@ -197,7 +203,7 @@
             <tbody>
             <tr><td><code>success.html</code></td><td>Competentie gezet</td><td>Het formulier is verwerkt, met het referentienummer (<code>{id}</code>, het ID van het progressie record).</td></tr>
             <tr><td><code>al-gedaan.html</code></td><td>Het lid had de competentie al</td><td>Al eerder verwerkt, met het referentienummer van het bestaande record; het formulier is verder niet behandeld.</td></tr>
-            <tr><td><code>onvoldoende.html</code></td><td>Score te laag</td><td>Het aantal goede antwoorden van het aantal vragen, het advies de handboeken te bestuderen en het opnieuw te proberen.</td></tr>
+            <tr><td><code>onvoldoende.html</code></td><td>Score te laag</td><td>Het aantal goede antwoorden (<code>{score}</code>) van het aantal vragen (<code>{max}</code>), het advies de handboeken te bestuderen en het opnieuw te proberen.</td></tr>
             <tr><td><code>geen-lid.html</code></td><td>Geen lid gevonden</td><td>Het e-mailadres is niet bekend; het lid moet het adres in zijn profiel (Mijn GeZC) gebruiken en het formulier opnieuw invullen.</td></tr>
             <tr><td><code>meerdere-leden.html</code></td><td>Meer dan één lid gevonden</td><td>Het e-mailadres komt meerdere keren voor; het lid moet zijn profiel controleren of contact opnemen met de ledenadministratie, en het formulier opnieuw invullen.</td></tr>
             </tbody>
@@ -206,11 +212,10 @@
     <ul>
         <li><strong>Placeholders.</strong> <code>VerwerkService</code> leest het template bij iedere regel en vervangt
             <code>{base64img}</code> door het logo (<code>templates/gezc-logo.png</code>, als <code>data:</code> url in de
-            mail), <code>{naam}</code> door de naam van de sheet en <code>{id}</code> door het ID van het progressie
-            record. Er is geen aanhef met de naam van het lid ("Beste"). De teksten zijn die van de GeZC.</li>
-        <li><strong>Let op bij <code>onvoldoende.html</code>.</strong> Het template gebruikt <code>{score}</code> en
-            <code>{max}</code>, maar de code vervangt <code>{goed}</code>; in de mail staan die twee placeholders dus
-            letterlijk.</li>
+            mail), <code>{naam}</code> door de naam van de sheet, <code>{id}</code> door het ID van het progressie
+            record en (in <code>onvoldoende.html</code>) <code>{score}</code> en <code>{max}</code> door het aantal goede
+            antwoorden en het aantal vragen (<code>?</code> als de score alleen een getal is). Er is geen aanhef met de
+            naam van het lid ("Beste"). De teksten zijn die van de GeZC.</li>
         <li><strong>Aanpassen.</strong> De templates zitten in de image (<code>/usr/src/app/templates</code>). Pas ze aan
             in de repository en bouw een nieuwe image, of koppel een eigen map met een volume op die plek.</li>
         <li><strong>Niet versturen.</strong> Met <code>VERZENDEN_EMAIL=false</code> gaat er geen e-mail uit; de sheet en
@@ -227,19 +232,19 @@
             <tr><td>Geen lid gevonden</td><td>Status <code>Geen lid gevonden</code>, mail <code>geen-lid.html</code>. Niets in Helios.</td><td>Het lid zet het juiste adres in zijn profiel en vult het formulier opnieuw in. Of: verbeter het adres in de sheet (of in Helios) en maak de statuscel leeg.</td></tr>
             <tr><td>Meer dan één lid</td><td>Status <code>Teveel leden gevonden</code> met de lid ID's, mail <code>meerdere-leden.html</code>. Niets in Helios.</td><td>De ledenadministratie maakt de e-mailadressen uniek; daarna de statuscel leegmaken.</td></tr>
             <tr><td>Geen e-mailadres in de regel</td><td>Status <code>Geen email</code>, waarschuwing in de log, geen e-mail.</td><td>Vul het adres in en maak de statuscel leeg.</td></tr>
-            <tr><td>Ongeldig e-mailadres</td><td>Alleen een waarschuwing in de log; geen status en geen e-mail. De regel komt dus iedere verwerking terug, met dezelfde waarschuwing.</td><td>Verbeter het adres in de sheet, of zet zelf iets in de statuscel.</td></tr>
-            <tr><td>Competentie zetten mislukt (bijv. 401 zonder de rol Instructeur, 409 omdat het lid hem al heeft)</td><td>De fout staat in de log; geen status en geen e-mail. De regel wordt iedere verwerking opnieuw geprobeerd.</td><td>Los de oorzaak op (rechten van het account, <a href="560-gsheet.html#helios">56.3</a>); bij 409 de statuscel zelf vullen.</td></tr>
-            <tr><td>Status schrijven mislukt</td><td>De fout staat in de log. Bij een gezette competentie: geen e-mail, en de volgende keer <code>Lid heeft al progressie</code> (<a href="#status">57.5</a>).</td><td>Controleer het recht bewerken van <code>GOOGLE_ADMIN_EMAIL</code> op de sheet.</td></tr>
+            <tr><td>Ongeldig e-mailadres</td><td>Status <code>Ongeldig email adres</code>, waarschuwing in de log, geen e-mail.</td><td>Verbeter het adres in de sheet en maak de statuscel leeg.</td></tr>
+            <tr><td>Lege of ongeldige score (met <code>minScore</code>)</td><td>Status <code>Geen score</code> of <code>Ongeldige score</code>, geen competentie, geen e-mail.</td><td>Vul de score in en maak de statuscel leeg.</td></tr>
+            <tr><td>Progressie opvragen of competentie zetten mislukt (bijv. 401 omdat het endpoint niet in de permissietabel staat)</td><td>De fout staat in de log met de cel; geen status en geen e-mail. De regel wordt iedere verwerking opnieuw geprobeerd; de andere regels en sheets worden gewoon verwerkt.</td><td>Los de oorzaak op (rechten van het account, <a href="560-gsheet.html#helios">56.3</a>).</td></tr>
+            <tr><td>Competentie zetten geeft 409 (het lid heeft hem intussen al)</td><td>Status <code>Lid heeft al progressie &lt;ID&gt;</code>, mail <code>al-gedaan.html</code>.</td><td>Niets.</td></tr>
+            <tr><td>Status schrijven mislukt</td><td>De fout staat in de log; geen e-mail. Bij een gezette competentie de volgende keer <code>Lid heeft al progressie</code> (<a href="#status">57.5</a>), anders wordt de regel opnieuw verwerkt.</td><td>Controleer het recht bewerken van <code>GOOGLE_ADMIN_EMAIL</code> op de sheet.</td></tr>
             <tr><td>E-mail versturen mislukt</td><td>De fout staat in de log; de status is al geschreven, de e-mail wordt niet opnieuw geprobeerd.</td><td>Controleer de Gmail API en de scope <code>gmail.send</code> (<a href="560-gsheet.html#google">56.4</a>).</td></tr>
-            <tr><td>Progressie van het lid niet op te vragen</td><td>De verwerking stopt bij deze regel, ook voor de sheets erna (<a href="#competentie">57.4</a>).</td><td>Zie de log.</td></tr>
-            <tr><td>Een lid in de ledenlijst zonder e-mailadres</td><td>Het vergelijken van de adressen mislukt (<code>EMAIL</code> is leeg); de verwerking stopt bij de eerste regel die een lid zoekt, ook voor de sheets erna.</td><td>Zie de log (<code>Error during scheduled process</code>).</td></tr>
             </tbody>
         </table>
     </div>
     <p>
-        Een fout die de verwerking stopt (de laatste twee regels, en de fouten in
-        <a href="560-gsheet.html#fouten">56.6</a>) laat de regels zonder status staan; ze worden bij de volgende verwerking
-        opnieuw bekeken. De regels die al een status hadden blijven ongemoeid.
+        Een regel zonder status wordt bij de volgende verwerking opnieuw bekeken; de regels die al een status hadden
+        blijven ongemoeid. Een fout bij één regel stopt de andere regels en sheets niet; alleen de fouten in
+        <a href="560-gsheet.html#fouten">56.6</a> (inloggen, geen ledenlijst) slaan een hele verwerking over.
     </p>
 
     <footer>Helios — GeZC</footer>

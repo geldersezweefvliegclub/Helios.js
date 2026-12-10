@@ -180,20 +180,26 @@ export class TypesController extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Types/GetObject
-   private heeftDataToegangGetObject(_currentUser: RefLid): void
+   private heeftDataToegangGetObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Types/GetObjects
-   private heeftDataToegangGetObjects(_currentUser: RefLid): void
+   private heeftDataToegangGetObjects(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Types/AddObject
    private heeftDataToegangAddObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -201,6 +207,8 @@ export class TypesController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Types/UpdateObject
    private heeftDataToegangUpdateObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -208,6 +216,8 @@ export class TypesController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Types/DeleteObject
    private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -215,6 +225,8 @@ export class TypesController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Types/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -222,13 +234,17 @@ export class TypesController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Types/RestoreObject
    private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Types/GetClubVliegtuigenTypes
-   private heeftDataToegangGetClubVliegtuigenTypes(_currentUser: RefLid): void
+   private heeftDataToegangGetClubVliegtuigenTypes(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 }

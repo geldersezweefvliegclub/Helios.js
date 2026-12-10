@@ -169,6 +169,8 @@ export class TracksController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Tracks/GetObject
    private heeftDataToegangGetObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.heeftTracksToegang(currentUser))
          throw new HttpException("Geen leesrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -176,6 +178,8 @@ export class TracksController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Tracks/GetObjects
    private heeftDataToegangGetObjects(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.heeftTracksToegang(currentUser))
          throw new HttpException("Geen leesrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -183,6 +187,8 @@ export class TracksController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Tracks/AddObject
    private heeftDataToegangAddObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.heeftTracksToegang(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
@@ -190,6 +196,8 @@ export class TracksController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Tracks/UpdateObject
    private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder, CIMT of de instructeur die de track ingevoerd heeft
       if (!this.heeftTracksToegang(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -205,6 +213,8 @@ export class TracksController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Tracks/DeleteObject
    private async heeftDataToegangDeleteObject(currentUser: RefLid, id: number): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder, CIMT of de instructeur die de track ingevoerd heeft
       if (!this.heeftTracksToegang(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -220,6 +230,8 @@ export class TracksController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Tracks/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // definitief verwijderen alleen door de beheerder, ook als Tracks.RemoveObject (of Tracks.*) in ref_permissie
       // aan een andere rol gegeven wordt; zelfde regel als RestoreObject
       if (!this.permissieService.isBeheerder(currentUser))
@@ -229,6 +241,8 @@ export class TracksController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Tracks/RestoreObject
    private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }

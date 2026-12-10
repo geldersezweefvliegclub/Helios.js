@@ -364,11 +364,11 @@ export class ProgressieController extends HeliosController
       return kaart;
    }
 
-   // beheerder, instructeur of CIMT hebben data-toegang tot
-   // andermans progressie
+   // beheerder, systeem account (zie PermissieService.heeftOnbeperkteDataToegang), instructeur of CIMT hebben
+   // data-toegang tot andermans progressie
    private isBeheerderInstructeurOfCIMT(currentUser: RefLid): boolean
    {
-      return this.permissieService.isBeheerder(currentUser)
+      return this.permissieService.heeftOnbeperkteDataToegang(currentUser)
          || this.permissieService.isInstructeur(currentUser)
          || this.permissieService.isCIMT(currentUser);
    }
@@ -385,6 +385,8 @@ export class ProgressieController extends HeliosController
    // wordt aangeroepen nadat het record is opgehaald, zodat het niet twee keer uit de database gehaald wordt
    private heeftDataToegangGetObject(currentUser: RefLid, progressie: OperProgressie): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // ophalen mag alleen door het lid zelf, of iemand met data-toegang
       this.controleerLidToegang(currentUser, progressie.LID_ID);
    }
@@ -392,6 +394,8 @@ export class ProgressieController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Progressie/GetObjects
    private heeftDataToegangGetObjects(currentUser: RefLid, lidId?: number): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // zonder LID_ID wordt de eigen progressie opgehaald, een ander lid alleen met data-toegang
       this.controleerLidToegang(currentUser, lidId ?? currentUser.ID);
    }
@@ -399,6 +403,8 @@ export class ProgressieController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Progressie/AddObject
    private heeftDataToegangAddObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // schrijven mag alleen door iemand met data-toegang, zoals instructeur, CIMT of beheerder
       if (!this.isBeheerderInstructeurOfCIMT(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -407,6 +413,8 @@ export class ProgressieController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Progressie/UpdateObject
    private heeftDataToegangUpdateObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // schrijven mag alleen door iemand met data-toegang, zoals instructeur, CIMT of beheerder
       if (!this.isBeheerderInstructeurOfCIMT(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -415,6 +423,8 @@ export class ProgressieController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Progressie/DeleteObject
    private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // schrijven mag alleen door iemand met data-toegang, zoals instructeur, CIMT of beheerder
       if (!this.isBeheerderInstructeurOfCIMT(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -423,6 +433,8 @@ export class ProgressieController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Progressie/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // schrijven mag alleen door iemand met data-toegang, zoals instructeur, CIMT of beheerder
       if (!this.isBeheerderInstructeurOfCIMT(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -431,6 +443,8 @@ export class ProgressieController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Progressie/RestoreObject
    private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // schrijven mag alleen door iemand met data-toegang, zoals instructeur, CIMT of beheerder
       if (!this.isBeheerderInstructeurOfCIMT(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -439,6 +453,8 @@ export class ProgressieController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Progressie/ProgressieKaart
    private heeftDataToegangProgressieKaart(currentUser: RefLid, lidId?: number): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // een ander LID_ID opvragen mag alleen met data-toegang
       this.controleerLidToegang(currentUser, lidId ?? currentUser.ID);
    }
@@ -446,19 +462,25 @@ export class ProgressieController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Progressie/ProgressieBoom
    private heeftDataToegangProgressieBoom(currentUser: RefLid, lidId?: number): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // een ander LID_ID opvragen mag alleen met data-toegang
       this.controleerLidToegang(currentUser, lidId ?? currentUser.ID);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Progressie/HeeftCompetentie
-   private heeftDataToegangHeeftCompetentie(_currentUser: RefLid): void
+   private heeftDataToegangHeeftCompetentie(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Progressie/StartAantekeningen
    private heeftDataToegangStartAantekeningen(currentUser: RefLid, lidId?: number): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // een ander LID_ID opvragen mag alleen met data-toegang
       this.controleerLidToegang(currentUser, lidId ?? currentUser.ID);
    }

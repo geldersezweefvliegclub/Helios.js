@@ -4,6 +4,7 @@ import {LedenController} from './leden.controller';
 import {LedenService} from './leden.service';
 import {maakPermissieService} from '../authorisatie/permissie.service.testhelper';
 import {Rol} from '../../core/enums/Rol';
+import {LidType} from '../../core/enums/LidType';
 import {UpdateRefLidDto} from '../../generated/nestjs-dto/update-refLid.dto';
 import {plainToInstance} from 'class-transformer';
 import {validate} from 'class-validator';
@@ -79,7 +80,7 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
       expect(opgeslagen).not.toHaveProperty('GMAIL_VOORKEUR');
    });
 
-   it('minimale wachtwoordlengte: 5 standaard, 12 met beheerrol, 32 voor een systeem koppeling', async () =>
+   it('minimale wachtwoordlengte: 5 standaard, 12 met beheerrol, 32 voor een systeem account (lidtype)', async () =>
    {
       const wachtwoord = (lengte: number) => 'x'.repeat(lengte);
 
@@ -90,13 +91,18 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
       expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(11)}))).toBe(HttpStatus.BAD_REQUEST);
       expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(12)}))).toBe(200);
 
-      dbLid = maakLid({ROLLEN_ID: `${Rol.SysteemKoppeling}`});
+      dbLid = maakLid({LIDTYPE_ID: LidType.SysteemAccount});
       expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(31)}))).toBe(HttpStatus.BAD_REQUEST);
       expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(32)}))).toBe(200);
 
       // de rol die in dezelfde aanvraag wordt toegekend telt al mee
       dbLid = maakLid();
       expect(await status(update(beheerder, {ROLLEN_ID: `${Rol.CIMT}`, WACHTWOORD: wachtwoord(8)}))).toBe(HttpStatus.BAD_REQUEST);
+
+      // net als het lidtype Systeem account dat in dezelfde aanvraag wordt gezet
+      dbLid = maakLid();
+      expect(await status(update(beheerder, {LIDTYPE_ID: LidType.SysteemAccount, WACHTWOORD: wachtwoord(12)}))).toBe(HttpStatus.BAD_REQUEST);
+      expect(await status(update(beheerder, {LIDTYPE_ID: LidType.SysteemAccount, WACHTWOORD: wachtwoord(32)}))).toBe(200);
    });
 
    it('beheerder DDWV mag LIDNR wijzigen, maar geen GMAIL', async () =>
@@ -139,7 +145,7 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
    });
 });
 
-describe('LedenController privacyMask systeem koppeling', () =>
+describe('LedenController privacyMask systeem account', () =>
 {
    let controller: LedenController;
    const lid = () => maakLid({ID: 20, PRIVACY: true, INLOGNAAM: 'lid20', WACHTWOORD: 'hash',
@@ -152,9 +158,9 @@ describe('LedenController privacyMask systeem koppeling', () =>
       controller = new LedenController({} as unknown as LedenService, service);
    });
 
-   it('systeem koppeling krijgt alle gegevens, behalve wachtwoord en inlognaam', () =>
+   it('systeem account krijgt alle gegevens, behalve wachtwoord en inlognaam', () =>
    {
-      const koppeling = maakLid({ID: 3, LIDTYPE_ID: 613, ROLLEN_ID: `${Rol.SysteemKoppeling}`});
+      const koppeling = maakLid({ID: 3, LIDTYPE_ID: LidType.SysteemAccount});
       const obj = controller.privacyMask(lid(), koppeling);
       expect(obj).toMatchObject({MEDICAL: '2027-05-01', NOODNUMMER: '0612345678', MOBIEL: '0611111111',
          TELEFOON: '0101234567', LIDNR: '20190012', ZUSTERCLUB_ID: 7, STATUSTYPE_ID: 1901, BREVET_NUMMER: 'B1',

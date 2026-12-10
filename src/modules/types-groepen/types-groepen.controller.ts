@@ -157,20 +157,26 @@ export class TypesGroepenController extends HeliosController
    //------------- Specifieke endpoints staan hieronder --------------------//
 
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/GetObject
-   private heeftDataToegangGetObject(_currentUser: RefLid): void
+   private heeftDataToegangGetObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/GetObjects
-   private heeftDataToegangGetObjects(_currentUser: RefLid): void
+   private heeftDataToegangGetObjects(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/AddObject
    private heeftDataToegangAddObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -179,6 +185,8 @@ export class TypesGroepenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/UpdateObject
    private heeftDataToegangUpdateObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -187,6 +195,8 @@ export class TypesGroepenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/DeleteObject
    private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -195,6 +205,8 @@ export class TypesGroepenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder; zelfde rechten als DeleteObject
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -203,6 +215,8 @@ export class TypesGroepenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van TypesGroepen/RestoreObject
    private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder
       if (!this.permissieService.isBeheerder(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);

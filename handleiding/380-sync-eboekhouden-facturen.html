@@ -139,10 +139,12 @@
         </table>
     </div>
     <div class="let-op">
-        Het account van helios-sync (rol Systeem koppeling) heeft in de
+        Het account van helios-sync (lidtype Systeem account) heeft in de
         <a href="060-autorisatie.html#permissies">permissietabel</a> rechten nodig op <code>Facturen.UpdateObject</code> en
-        <code>Transacties.UpdateObject</code>. Zonder die rechten geeft het terugzetten van het factuurnummer een 401.
-        Daarnaast staat <code>Transacties/SaveObject</code> naast beheerder en beheerder DDWV ook een systeem koppeling toe
+        <code>Transacties.UpdateObject</code>; die staan voor het lidtype Systeem account in de permissietabel (migratie
+        <code>20261210120000_systeem_account</code>, <a href="350-sync.html#helios">35.3</a>). Zonder die rechten geeft het
+        terugzetten van het factuurnummer een 401.
+        Daarnaast staat <code>Transacties/SaveObject</code> naast beheerder en beheerder DDWV ook een systeem account toe
         (<a href="260-module-transacties.html#controller">26.3</a>).
     </div>
 

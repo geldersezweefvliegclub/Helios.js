@@ -463,7 +463,7 @@ VALUES
     (2711, 27, NULL, 'STARTTOREN', 'Starttoren', 11, 1, NULL, NULL, 0, NOW(3)),
     (2712, 27, NULL, 'SLEEPVLIEGER', 'Sleepvlieger', 12, 1, NULL, NULL, 0, NOW(3)),
     (2713, 27, NULL, 'GASTENVLIEGER', 'Gastenvlieger', 13, 1, NULL, NULL, 0, NOW(3)),
-    (2714, 27, NULL, NULL, 'Systeem koppeling', 14, 1, NULL, NULL, 0, NOW(3)),
+    (2714, 27, NULL, NULL, 'Systeem koppeling', 14, 1, NULL, NULL, 1, NOW(3)),
     (2750, 27, NULL, NULL, 'Iedereen', 14, 1, NULL, NULL, 0, NOW(3));
 
 -- ---------- competenties ----------

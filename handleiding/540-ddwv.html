@@ -52,8 +52,9 @@
     </p>
     <ol>
         <li><strong>Inloggen</strong> bij Helios.js, of de bestaande sessie hergebruiken (<a href="#helios">54.3</a>).</li>
-        <li><strong>Rooster van morgen</strong> ophalen (<code>Rooster/GetObject</code> met <code>DATUM</code>). Staat
-            <code>DDWV</code> uit, dan stopt de workflow hier: geen wijziging in Helios en geen mail
+        <li><strong>Rooster van morgen</strong> ophalen (<code>Rooster/GetObjects</code> met <code>DATUM</code>; de
+            roosterdag geeft ook de <code>GUID</code> om het rooster later te wijzigen). Staat <code>DDWV</code> uit, dan
+            stopt de workflow hier: geen wijziging in Helios en geen mail
             (<a href="550-ddwv-beslissing.html#geen-ddwv">55.6</a>).</li>
         <li><strong>Aanmeldingen van morgen</strong> op Terlet ophalen (<code>AanwezigLeden/GetObjects</code> met
             <code>BEGIN_DATUM</code> en <code>EIND_DATUM</code> op morgen en <code>VLIEGVELD=901</code>). Het aantal
@@ -62,19 +63,24 @@
             (<a href="550-ddwv-beslissing.html#toetsing">55.1</a>).</li>
         <li><strong>Vastleggen</strong> in Helios: bij annuleren gaat <code>DDWV</code> uit in het rooster (en in de
             daginfo als die er al is); anders wordt de daginfo van morgen aangemaakt of bijgewerkt met de startmethode
-            (<a href="550-ddwv-beslissing.html#uitkomsten">55.2</a>).</li>
+            (<a href="550-ddwv-beslissing.html#uitkomsten">55.2</a>). Het rooster en de daginfo worden aangewezen met hun
+            <code>GUID</code> (<a href="080-opbouw.html#prisma">8.1</a>).</li>
         <li><strong>Mail aan de vliegers</strong>, ieder een eigen mail (<a href="550-ddwv-beslissing.html#vliegers">55.3</a>).</li>
-        <li><strong>Mail aan de crew</strong>, ieder een eigen mail, behalve op een clubdag
+        <li><strong>Mail aan de crew</strong>, één mail per persoon, behalve op een clubdag
             (<a href="550-ddwv-beslissing.html#crew">55.4</a>).</li>
+        <li><strong>Foutmail</strong> aan <code>DDWV_ERROR_EMAIL</code> als er mails niet verstuurd konden worden, met
+            de mislukte ontvangers (<a href="#fouten">54.5</a>).</li>
     </ol>
     <ul>
         <li><strong>Templates.</strong> Zoals bij helios2email (<a href="430-email.html#werking">43.2</a>):
             <code>loadTemplate()</code> leest een HTML bestand uit <code>TEMPLATE_PATH</code> en vervangt
             <code>{base64img}</code> door het GeZC logo (<code>gezc-logo.png</code>); <code>renderTemplate()</code>
-            vervangt de overige <code>{NAAM}</code> placeholders (<a href="550-ddwv-beslissing.html#templates">55.5</a>).</li>
+            vervangt de overige <code>{NAAM}</code> placeholders en escapet daarbij de waarden, zoals de naam
+            (<a href="550-ddwv-beslissing.html#templates">55.5</a>).</li>
         <li><strong>Versturen.</strong> De <code>GoogleService</code> verstuurt via de Gmail API met een Google service
             account met domain-wide delegation (scope <code>gmail.send</code>), namens en vanaf
-            <code>GOOGLE_ADMIN_EMAIL</code>. Iedere ontvanger krijgt een eigen mail; er gaat niets in Cc of Bcc.</li>
+            <code>GOOGLE_ADMIN_EMAIL</code>. Iedere ontvanger krijgt een eigen mail; er gaat niets in Cc of Bcc. Lukt een
+            mail niet, dan gaat de workflow door met de volgende ontvanger.</li>
         <li><strong>Geen geheugen.</strong> helios_ddwv bewaart niets behalve de sessie bij Helios.js. Een gemiste cron
             job (bijv. tijdens een herstart) wordt niet ingehaald; er is geen manier om de workflow met de hand te
             starten, behalve door de cron expressie tijdelijk aan te passen.</li>
@@ -94,36 +100,25 @@ HELIOS_PASSWORD=...</code></pre>
         vernieuwt het het access token met de <code>Refresh</code> cookie (<code>Login/refresh</code>), bij een 401
         vernieuwt het en probeert het verzoek opnieuw, en alleen als vernieuwen niet lukt logt het opnieuw in
         (<a href="330-module-login.html#bijzonderheden">33.6</a>). Omdat de workflow maar één keer per dag draait, houdt
-        dat vernieuwen de sessie de rest van de dag in leven. Het account heeft de rol <strong>Systeem koppeling</strong>
-        (<a href="060-autorisatie.html#rollen">6.3</a>) en via de
-        <a href="060-autorisatie.html#permissies">permissietabel</a> deze endpoints:
+        dat vernieuwen de sessie de rest van de dag in leven. Het account heeft het lidtype <strong>Systeem
+        account</strong> (<a href="060-autorisatie.html#systeemaccount">6.3</a>) en geen extra rol: de controles op de
+        gegevens (<a href="060-autorisatie.html#heeftdatatoegang">6.6</a>) beperken een systeem account niet. Het gebruikt
+        deze endpoints; ze staan in de <a href="060-autorisatie.html#permissies">permissietabel</a> allemaal voor het lidtype Systeem account
+        (een systeem account heeft de rol Iedereen niet) (migratie <code>20261210120000_systeem_account</code>):
     </p>
     <div class="tabel-scroll">
         <table>
-            <thead><tr><th>Endpoint</th><th>Aanroep</th><th>Voor</th></tr></thead>
+            <thead><tr><th>Endpoint</th><th>Waarvoor</th></tr></thead>
             <tbody>
-            <tr><td><code>Rooster.GetObject</code></td><td><code>GET Rooster/GetObject?DATUM=</code></td><td>Is morgen een DDWV dag, is er clubbedrijf, en de drempels <code>MIN_SLEEPSTART</code> en <code>MIN_LIERSTART</code></td></tr>
-            <tr><td><code>Rooster.UpdateObject</code></td><td><code>PUT Rooster/SaveObject</code> met <code>{ID, DDWV: false}</code></td><td>Bij annuleren DDWV uitzetten</td></tr>
-            <tr><td><code>AanwezigLeden.GetObjects</code></td><td><code>GET AanwezigLeden/GetObjects?BEGIN_DATUM=&amp;EIND_DATUM=&amp;VLIEGVELD=901</code></td><td>Het aantal aanmeldingen voor morgen op Terlet, met naam, e-mail en lidtype</td></tr>
-            <tr><td><code>Daginfo.GetObject</code></td><td><code>GET Daginfo/GetObject?DATUM=</code></td><td>Bestaat de daginfo van morgen al</td></tr>
-            <tr><td><code>Daginfo.AddObject</code>, <code>Daginfo.UpdateObject</code></td><td><code>POST</code> / <code>PUT Daginfo/SaveObject</code></td><td>Startmethode, clubbedrijf, vliegveld en DDWV van morgen vastleggen</td></tr>
-            <tr><td><code>Diensten.GetObjects</code></td><td><code>GET Diensten/GetObjects?DATUM=</code></td><td>Wie morgen een dienst heeft</td></tr>
-            <tr><td><code>Leden.GetObject</code></td><td><code>GET Leden/GetObject?ID=</code></td><td>Voornaam en e-mailadres van iedere dienstdoende</td></tr>
+            <tr><td><code>Rooster.GetObjects</code></td><td><code>GET Rooster/GetObjects?DATUM=</code>: is morgen een DDWV dag, is er clubbedrijf, de drempels <code>MIN_SLEEPSTART</code> en <code>MIN_LIERSTART</code>, en de <code>GUID</code> van de roosterdag</td></tr>
+            <tr><td><code>Rooster.UpdateObject</code></td><td><code>PUT Rooster/SaveObject</code> met <code>{GUID, DDWV: false}</code>: bij annuleren DDWV uitzetten</td></tr>
+            <tr><td><code>AanwezigLeden.GetObjects</code></td><td><code>GET AanwezigLeden/GetObjects?BEGIN_DATUM=&amp;EIND_DATUM=&amp;VLIEGVELD=901</code>: het aantal aanmeldingen voor morgen op Terlet, met naam, e-mail en lidtype (<code>LIDTYPE_ID</code>)</td></tr>
+            <tr><td><code>Daginfo.GetObjects</code></td><td><code>GET Daginfo/GetObjects?DATUM=</code>: bestaat de daginfo van morgen al, en zo ja de <code>GUID</code>. Geen daginfo geeft een lege lijst, geen 404.</td></tr>
+            <tr><td><code>Daginfo.AddObject</code>, <code>Daginfo.UpdateObject</code></td><td><code>POST Daginfo/SaveObject</code> met <code>DATUM</code> / <code>PUT Daginfo/SaveObject</code> met <code>GUID</code>: startmethode, clubbedrijf, vliegveld en DDWV van morgen vastleggen</td></tr>
+            <tr><td><code>Diensten.GetObjects</code></td><td><code>GET Diensten/GetObjects?DATUM=</code>: wie morgen een dienst heeft (<code>LID_ID</code>)</td></tr>
+            <tr><td><code>Leden.GetObjects</code></td><td><code>GET Leden/GetObjects</code>: voornaam en e-mailadres van de dienstdoenden, gezocht op <code>LID_ID</code>. <code>Leden/GetObject</code> kent alleen <code>?GUID=</code> en een dienst geeft geen GUID van het lid, daarom de ledenlijst (één aanroep per run). Een systeem account krijgt alle lidtypes, dus ook een dienstdoende die geen clublid is (bijv. SVS sleepvlieger of zusterclub).</td></tr>
             </tbody>
         </table>
-    </div>
-    <div class="let-op">
-        <strong>Let op: ID's en rechten.</strong> helios_ddwv wijst records nog aan met het <code>ID</code> of de
-        <code>DATUM</code>. Sinds Helios.js records aanwijst met de <code>GUID</code>
-        (<a href="080-opbouw.html#prisma">8.1</a>) accepteren <code>Rooster/GetObject</code> en
-        <code>Leden/GetObject</code> alleen nog <code>?GUID=</code>, en <code>PUT Rooster/SaveObject</code> en
-        <code>PUT Daginfo/SaveObject</code> alleen een <code>GUID</code> in de query of de body; zonder GUID antwoorden ze
-        400 (<code>GUID ontbreekt</code>). <code>Daginfo/GetObject?DATUM=</code>, de <code>GetObjects</code> aanroepen
-        en <code>POST Daginfo/SaveObject</code> werken wel. Daarnaast laat <code>heeftDataToegang</code>
-        (<a href="060-autorisatie.html#heeftdatatoegang">6.6</a>) <code>Rooster.UpdateObject</code> alleen toe aan
-        beheerder, beheerder DDWV, roostermaker en CIMT, en <code>Leden.GetObject</code> (van een ander lid) alleen aan
-        beheerder, instructeur, CIMT, beheerder DDWV en roostermaker. De rol Systeem koppeling alleen is daarvoor niet
-        genoeg, ook niet als de permissietabel het endpoint toestaat.
     </div>
 
     <h2 id="configuratie">54.4 Configuratie</h2>
@@ -138,22 +133,21 @@ HELIOS_PASSWORD=...</code></pre>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
             <tbody>
             <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api (verplicht).</td></tr>
-            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met de rol Systeem koppeling (verplicht, <a href="#helios">54.3</a>).</td></tr>
-            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Pad naar de JSON sleutel van het Google service account (verplicht). De sleutel wordt bij het opstarten gelezen; ontbreekt het bestand, dan start helios_ddwv wel, maar mislukt iedere mail met <code>Google credentials not found</code>.</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (verplicht, <a href="#helios">54.3</a>).</td></tr>
+            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Pad naar de JSON sleutel van het Google service account (verplicht). De sleutel wordt bij het opstarten gelezen; ontbreekt het bestand of is het geen geldige sleutel, dan start helios_ddwv niet en staat in de log <code>Google sleutelbestand ... niet gevonden</code> (met de werkmap). Alleen met <code>VERZENDEN_EMAIL=false</code> is dat een waarschuwing.</td></tr>
             <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Account waarnamens het service account mailt; ook de afzender van alle mails (verplicht).</td></tr>
             <tr><td><code>VERZENDEN_EMAIL</code></td><td><code>false</code> = geen mail versturen, alleen loggen wat verstuurd zou worden (ontwikkeling). Geldt ook voor de foutmails. Let op: de beslissing wordt dan wel in Helios vastgelegd.</td></tr>
-            <tr><td><code>TEMPLATE_PATH</code></td><td>Map met de HTML templates en <code>gezc-logo.png</code>. Standaard de huidige map (<code>.</code>); de templates staan in <code>templates</code>, dus zet <code>TEMPLATE_PATH=./templates</code>.</td></tr>
+            <tr><td><code>TEMPLATE_PATH</code></td><td>Map met de HTML templates en <code>gezc-logo.png</code>. Standaard <code>./templates</code>, de map in de repository en in de image (werkmap <code>/usr/src/app</code>); alleen nodig voor eigen templates.</td></tr>
             <tr><td><code>CRON_DDWV_BESLISSING</code></td><td>Tijdstip van de beslissing als cron expressie, standaard <code>0 21 * * *</code> (dagelijks 21:00).</td></tr>
             <tr><td><code>CRON_TIMEZONE</code></td><td>Tijdzone van de cron job, standaard <code>Europe/Amsterdam</code>.</td></tr>
-            <tr><td><code>DDWV_ERROR_EMAIL</code></td><td>Ontvanger van de foutmails over aanroepen van Helios.js (<a href="#fouten">54.5</a>). Zonder waarde geen foutmail.</td></tr>
+            <tr><td><code>DDWV_ERROR_EMAIL</code></td><td>Ontvanger van de foutmails: mislukte aanroepen van Helios.js, mails die niet verstuurd konden worden en een ontbrekend rooster (<a href="#fouten">54.5</a>). Zonder waarde geen foutmail.</td></tr>
             <tr><td><code>LOGGER_LEVEL</code>, <code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logniveau (standaard <code>info</code>) en de Seq server (<a href="040-configuratie.html#logging">4.5</a>).</td></tr>
             <tr><td><code>INSTANCE</code></td><td>Naam van de installatie, bijv. <code>Productie</code>, standaard <code>Local</code>; in de log.</td></tr>
             </tbody>
         </table>
     </div>
     <p>
-        Het Joi schema kent ook <code>DDWV_ALWAYS_TO</code>, <code>DDWV_CREW_ALWAYS_TO</code> en
-        <code>DDWV_CLUB_LIDTYPE_ID</code>, maar de code gebruikt ze niet: een waarde heeft geen effect.
+        <code>DDWV_ALWAYS_TO</code>, <code>DDWV_CREW_ALWAYS_TO</code>, <code>DDWV_CLUB_LIDTYPE_ID</code>,
         <code>helios.account.json</code> en <code>HELIOS_CREDENTIAL_FILE</code> uit oudere versies worden niet meer
         gebruikt.
     </p>
@@ -165,7 +159,7 @@ HELIOS_PASSWORD=...</code></pre>
     </p>
     <pre><code>helios_ddwv:
   image: gezc/helios_ddwv:latest
-  env_file: helios_ddwv.env                 # o.a. TEMPLATE_PATH=./templates
+  env_file: helios_ddwv.env
   volumes:
     - ./google-sa.json:/usr/src/app/google-sa.json:ro   # GOOGLE_CREDENTIALS_PATH=google-sa.json
   networks: [backend, proxy]</code></pre>
@@ -182,13 +176,16 @@ HELIOS_PASSWORD=...</code></pre>
             (netwerkfout), template <code>error-email.html</code>. De workflow stopt dan. Wat al gedaan is blijft staan:
             een beslissing die al in Helios is vastgelegd, of mails die al verstuurd zijn. De workflow wordt niet
             opnieuw geprobeerd; de volgende run is de volgende avond, voor een nieuwe datum.</li>
+        <li>Is er geen rooster voor morgen, dan stopt de workflow met een foutmail <code>helios_ddwv: geen rooster</code>
+            (<a href="550-ddwv-beslissing.html#geen-ddwv">55.6</a>).</li>
         <li>Een 401 die met het refresh token opgelost wordt geeft geen foutmail; een mislukte login wel.</li>
-        <li>Heeft morgen nog geen daginfo, dan antwoordt <code>Daginfo/GetObject</code> met 404. De workflow gaat dan
-            gewoon door en maakt de daginfo aan, maar de <code>APIService</code> heeft de 404 dan al gelogd en gemaild:
-            er komt dus ook een foutmail als er niets mis is.</li>
-        <li>Mislukt het versturen van een mail (Gmail), dan stopt de workflow; de ontvangers die nog volgden krijgen
-            niets. Dit komt alleen in de log, er gaat geen foutmail.</li>
-        <li>Een vlieger of dienstdoende zonder e-mailadres wordt overgeslagen, zonder melding.</li>
+        <li>Heeft morgen nog geen daginfo, dan is dat geen fout: <code>Daginfo/GetObjects?DATUM=</code> geeft een lege
+            lijst en de daginfo wordt aangemaakt, zonder foutmail.</li>
+        <li>Mislukt het versturen van een mail (Gmail), dan wordt dat gelogd en gaat de workflow door met de volgende
+            ontvanger. Aan het eind gaat één foutmail <code>helios_ddwv: e-mail niet verstuurd</code> naar
+            <code>DDWV_ERROR_EMAIL</code> met de mislukte ontvangers en de reden. Een dienstdoende die niet in
+            <code>Leden/GetObjects</code> staat komt ook in die foutmail.</li>
+        <li>Een vlieger of dienstdoende zonder e-mailadres wordt overgeslagen, zonder foutmail.</li>
         <li>De log gaat naar de console en, als <code>LOGGER_SERVER_URL</code> gezet is, naar Seq, met
             <code>Application</code> <code>helios_ddwv</code> en <code>Instance</code> <code>INSTANCE</code>. Per run
             staan in de log de datum, het aantal aanmeldingen met de drempels
@@ -210,7 +207,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>src/google</code></td><td><code>GoogleService</code>: versturen via de Gmail API.</td></tr>
             <tr><td><code>src/common</code></td><td>Hulpfuncties voor HTML (templates, escapen), datums (morgen, <code>zondag 05-04-2026</code>) en de foutmail.</td></tr>
             <tr><td><code>templates</code></td><td>De HTML templates en het logo (<a href="550-ddwv-beslissing.html#templates">55.5</a>).</td></tr>
-            <tr><td><code>test</code></td><td>Test van het inloggen (inloggen, sessie hergebruiken, 401 → vernieuwen → opnieuw, opnieuw inloggen) tegen een nep Helios.js api; <code>npm test</code>.</td></tr>
+            <tr><td><code>test</code></td><td>Tests tegen een nep Helios.js api; <code>npm test</code>. <code>login-sessie.test.ts</code>: inloggen, sessie hergebruiken, 401 → vernieuwen → opnieuw, opnieuw inloggen. <code>workflow.test.ts</code>: de workflow met iedere uitkomst (rooster via <code>GetObjects</code>, <code>GUID</code> bij opslaan, geen foutmail zonder daginfo, selectie op een clubdag, één crew mail per persoon, doorgaan na een mislukte mail, escapen). De nep api weigert, net als Helios.js, onbekende parameters en velden en een <code>ID</code> of <code>DATUM</code> in plaats van de <code>GUID</code>.</td></tr>
             </tbody>
         </table>
     </div>

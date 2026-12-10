@@ -271,8 +271,8 @@ export class AanwezigLedenController  extends HeliosController
    // van de overige (niet-DDWV) leden zien
    private PrivacyMask(currentUser: RefLid, dataset: GetObjectsOperAanwezigLedenResponse[]): GetObjectsOperAanwezigLedenResponse[]
    {
-      // de vliegcurrency (STATUS_BAROMETER) is enkel zichtbaar voor beheerder, instructeur en CIMT
-      if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isInstructeur(currentUser) && !this.permissieService.isCIMT(currentUser))
+      // de vliegcurrency (STATUS_BAROMETER) is enkel zichtbaar voor beheerder, systeem account, instructeur en CIMT
+      if (!this.permissieService.heeftOnbeperkteDataToegang(currentUser) && !this.permissieService.isInstructeur(currentUser) && !this.permissieService.isCIMT(currentUser))
       {
          dataset = dataset.map(aanmelding =>
          {
@@ -300,14 +300,18 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/GetObject
-   private heeftDataToegangGetObject(_currentUser: RefLid): void
+   private heeftDataToegangGetObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/GetObjects
-   private heeftDataToegangGetObjects(_currentUser: RefLid): void
+   private heeftDataToegangGetObjects(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
@@ -315,6 +319,8 @@ export class AanwezigLedenController  extends HeliosController
    // alleen een eigen aanmelding, tenzij volledige toegang op die datum
    private async heeftDataToegangAddObject(currentUser: RefLid, data: CreateOperAanwezigLidDto): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // ontbrekende DATUM / LID_ID wordt verderop in AddObject met een 400 afgevangen
       if (data.LID_ID === undefined || data.DATUM === undefined)
          return;
@@ -326,6 +332,8 @@ export class AanwezigLedenController  extends HeliosController
    // alleen de eigen aanmelding, tenzij volledige toegang op die datum
    private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data: UpdateOperAanwezigLidDto): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       const bestaand = await this.AanwezigLedenService.GetObject(id);
       await this.controleerEigenAanmelding(currentUser, bestaand.LID_ID, bestaand.DATUM);
 
@@ -340,6 +348,8 @@ export class AanwezigLedenController  extends HeliosController
    // alleen de eigen aanmelding, tenzij volledige toegang op die datum
    private async heeftDataToegangDeleteObject(currentUser: RefLid, id: number): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       const bestaand = await this.AanwezigLedenService.GetObject(id);
       await this.controleerEigenAanmelding(currentUser, bestaand.LID_ID, bestaand.DATUM);
    }
@@ -347,6 +357,8 @@ export class AanwezigLedenController  extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // definitief verwijderen alleen door de beheerder, ook als de permissietabel (ref_permissie) RemoveObject
       // aan een andere rol geeft
       if (!this.permissieService.isBeheerder(currentUser))
@@ -354,8 +366,10 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/RestoreObject
-   private heeftDataToegangRestoreObject(_currentUser: RefLid): void
+   private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
@@ -363,6 +377,8 @@ export class AanwezigLedenController  extends HeliosController
    // alleen zichzelf aanmelden, tenzij volledige toegang op die datum
    private async heeftDataToegangAanmelden(currentUser: RefLid, data: AanmeldenRequest): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // ontbrekende LID_ID wordt in de service met een 406 afgevangen
       if (data.LID_ID === undefined || data.LID_ID === null)
          return;
@@ -377,6 +393,8 @@ export class AanwezigLedenController  extends HeliosController
    // alleen zichzelf afmelden, tenzij volledige toegang op die datum
    private async heeftDataToegangAfmelden(currentUser: RefLid, data: AfmeldenRequest): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // ontbrekende LID_ID wordt in de service met een 406 afgevangen
       if (data.LID_ID === undefined || data.LID_ID === null)
          return;
@@ -395,8 +413,10 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van AanwezigLeden/Samenvatting
-   private heeftDataToegangSamenvatting(_currentUser: RefLid): void
+   private heeftDataToegangSamenvatting(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
@@ -410,12 +430,12 @@ export class AanwezigLedenController  extends HeliosController
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
-   // volledige toegang tot de aanmeldingen van een datum: beheerder,
+   // volledige toegang tot de aanmeldingen van een datum: beheerder, systeem account,
    // instructeur of CIMT altijd, starttoren alleen vandaag, beheerder DDWV op DDWV dagen en DDWV crew op DDWV dagen
    // waarop hij/zij zelf dienst heeft
    private async heeftVolleToegangOpDatum(currentUser: RefLid, datum: Date): Promise<boolean>
    {
-      if (this.permissieService.isBeheerder(currentUser)
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser)
          || this.permissieService.isInstructeur(currentUser)
          || this.permissieService.isCIMT(currentUser))
          return true;

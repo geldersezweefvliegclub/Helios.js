@@ -104,7 +104,7 @@
         <tr><td><code>UpdateObject</code></td><td>Een permissie wijzigen (ook gebruikt voor verwijderen en herstellen), met dezelfde controles; daarna opnieuw laden.</td></tr>
         <tr><td><code>RemoveObject</code></td><td>Een als verwijderd gemarkeerde permissie definitief verwijderen en de permissies opnieuw laden.</td></tr>
         <tr><td><code>GetEndpoints</code></td><td>Geeft de bij het opstarten verzamelde lijst met endpoints terug.</td></tr>
-        <tr><td><code>heeftToegang</code></td><td>Controleert of een gebruiker een functie (endpoint) mag gebruiken; anders 401. Uitleg in <a href="060-autorisatie.html#heefttoegang">6.5</a>.</td></tr>
+        <tr><td><code>heeftToegang</code></td><td>Controleert of een gebruiker een functie (endpoint) mag gebruiken; anders 401. De beheerder mag altijd; een systeem account krijgt de impliciete rol Iedereen niet en mag alleen wat voor lidtype Systeem account in ref_permissie staat. Uitleg in <a href="060-autorisatie.html#heefttoegang">6.5</a>.</td></tr>
         <tr><td><code>isBeheerder</code></td><td>Heeft de gebruiker de rol beheerder?</td></tr>
         <tr><td><code>isBeheerderDDWV</code></td><td>Heeft de gebruiker de rol beheerder DDWV?</td></tr>
         <tr><td><code>isInstructeur</code></td><td>Heeft de gebruiker de rol instructeur?</td></tr>
@@ -122,11 +122,11 @@
         <tr><td><code>isLid</code></td><td>Is het lidtype van de gebruiker een clublid (lid, jeugdlid, erelid, donateur, enz.)?</td></tr>
         <tr><td><code>isDDWVer</code></td><td>Is de gebruiker een DDWV-er (lidtype DDWV)?</td></tr>
         <tr><td><code>isClubVlieger</code></td><td>Is de gebruiker een clubvlieger; als <code>isLid</code>, maar telt ook studenten mee.</td></tr>
-        <tr><td><code>isSysteemAccount</code></td><td>Is de gebruiker een systeemaccount (lidtype)?</td></tr>
+        <tr><td><code>isSysteemAccount</code></td><td>Is de gebruiker een systeem account (lidtype Systeem account), het account van een koppeling met een ander systeem?</td></tr>
+        <tr><td><code>heeftOnbeperkteDataToegang</code></td><td>Beheerder of systeem account: de controles op de gegevens (<code>heeftDataToegang</code> en de filters in de controllers) beperken dit account niet. Welke endpoints het mag, blijft <code>heeftToegang</code> bepalen (<a href="060-autorisatie.html#systeemaccount">6.3</a>).</td></tr>
         <tr><td><code>ikBenHetZelf</code></td><td>Is het gevraagde lid de ingelogde gebruiker zelf?</td></tr>
-        <tr><td><code>isSysteemKoppeling</code></td><td>Is het account een koppeling met een ander systeem (rol Systeem koppeling)?</td></tr>
         <tr><td><code>heeftBeheerRol</code></td><td>Heeft het account een rol waarmee het veel kan (beheerder, beheerder DDWV, CIMT, instructeur)? Gebruikt voor strengere wachtwoorden en kortere sessies.</td></tr>
-        <tr><td><code>minimaleWachtwoordLengte</code></td><td>De minimale lengte van een nieuw wachtwoord, afhankelijk van de rollen van het account.</td></tr>
+        <tr><td><code>minimaleWachtwoordLengte</code></td><td>De minimale lengte van een nieuw wachtwoord, afhankelijk van de rollen en het lidtype van het account (32 voor een systeem account).</td></tr>
         <tr><td><code>hasPrivacy</code></td><td>Geldt de privacy-instelling van de gebruiker? Niet voor beheerders, instructeurs, CIMT en starttoren.</td></tr>
         <tr><td><code>heeftRol</code></td><td>privé: staat de rol in de lijst <code>ROLLEN_ID</code> van het lid?</td></tr>
         <tr><td><code>zoekEndpoints</code></td><td>privé: zoekt bij het opstarten alle controller methodes met een route op en maakt daar de lijst met endpoints en wildcards van.</td></tr>

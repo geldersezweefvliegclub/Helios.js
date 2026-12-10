@@ -75,7 +75,7 @@ export class LedenController extends HeliosController
       if (this.permissieService.isDDWVer(currentUser)) {
          queryParams.DDWV_BEPERKING = true;
       }
-      else if (!this.permissieService.isBeheerderDDWV(currentUser) && !this.permissieService.isBeheerder(currentUser) && !this.permissieService.isStarttoren(currentUser)) {
+      else if (!this.permissieService.isBeheerderDDWV(currentUser) && !this.permissieService.heeftOnbeperkteDataToegang(currentUser) && !this.permissieService.isStarttoren(currentUser)) {
          const toegestaneTypes = [
             LidType.Student, LidType.Erelid, LidType.Lid, LidType.Jeugdlid,
             LidType.PrivateOwner, LidType.Veteraan, LidType.Donateur, LidType.DDWV,
@@ -191,7 +191,7 @@ export class LedenController extends HeliosController
       const isCIMT = this.permissieService.isCIMT(currentUser);
       const isStarttoren = this.permissieService.isStarttoren(currentUser);
       const isRooster = this.permissieService.isRooster(currentUser);
-      const isSysteemKoppeling = this.permissieService.isSysteemKoppeling(currentUser);
+      const isSysteemAccount = this.permissieService.isSysteemAccount(currentUser);
 
       this.logger.verbose(`LedenController.privacyMask(${safeStringify({obj, currentUser})})`);
       if (!ikBenHetZelf && !isBeheerder && !isBeheerderDDWV) {
@@ -201,9 +201,9 @@ export class LedenController extends HeliosController
 
       obj.WACHTWOORD = null;
 
-      // de privacy regels gelden niet voor een systeem koppeling (helios-sync, helios2email, ...): die krijgt alle
+      // de privacy regels gelden niet voor een systeem account (helios-sync, helios2email, ...): die krijgt alle
       // gegevens van het lid, behalve wachtwoord en inlognaam
-      if (isSysteemKoppeling) {
+      if (isSysteemAccount) {
          return this.datumVelden(obj);
       }
 
@@ -305,9 +305,9 @@ export class LedenController extends HeliosController
       const jarigen = await this.ledenService.GetVerjaardagen(aantal);
 
       // een gebruiker met PRIVACY aan ziet ook de naam en leeftijd van de jarigen niet,
-      // behalve beheerder, CIMT en instructeur
+      // behalve beheerder, systeem account, CIMT en instructeur
       const privacyMasker = currentUser.PRIVACY === true
-         && !this.permissieService.isBeheerder(currentUser)
+         && !this.permissieService.heeftOnbeperkteDataToegang(currentUser)
          && !this.permissieService.isCIMT(currentUser)
          && !this.permissieService.isInstructeur(currentUser);
 
@@ -392,7 +392,8 @@ export class LedenController extends HeliosController
       ikBenHetZelf: boolean,
       dbLid?: RefLid): Promise<Prisma.RefLidUncheckedCreateInput | Prisma.RefLidUncheckedUpdateInput>
    {
-      const isBeheerder = this.permissieService.isBeheerder(currentUser);
+      // een systeem account mag dezelfde velden zetten als de beheerder, zie PermissieService.heeftOnbeperkteDataToegang
+      const isBeheerder = this.permissieService.heeftOnbeperkteDataToegang(currentUser);
       const isBeheerderDDWV = this.permissieService.isBeheerderDDWV(currentUser);
       const isCIMT = this.permissieService.isCIMT(currentUser);
       const isRooster = this.permissieService.isRooster(currentUser);
@@ -622,7 +623,8 @@ export class LedenController extends HeliosController
    // Rollen die later via types worden toegevoegd (niet in de Rol enum) mogen alleen door een beheerder gewijzigd worden
    private magRolWijzigen(currentUser: RefLid, rol: number): boolean
    {
-      const isBeheerder = this.permissieService.isBeheerder(currentUser);
+      // een systeem account net als de beheerder, zie PermissieService.heeftOnbeperkteDataToegang
+      const isBeheerder = this.permissieService.heeftOnbeperkteDataToegang(currentUser);
       switch (rol)
       {
          case Rol.DDWVCrew:
@@ -643,6 +645,8 @@ export class LedenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Leden/GetObject
    private heeftDataToegangGetObject(currentUser: RefLid, id: number): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // zelf, beheerder, instructeur, CIMT, beheerder DDWV of roostermaker
       if (currentUser.ID !== Number(id)
          && !this.permissieService.isBeheerder(currentUser)
@@ -654,14 +658,18 @@ export class LedenController extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/GetObjects
-   private heeftDataToegangGetObjects(_currentUser: RefLid): void
+   private heeftDataToegangGetObjects(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/AddObject
    private heeftDataToegangAddObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder of de beheerder DDWV, ook als de permissietabel het endpoint aan een andere rol geeft.
       if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -670,6 +678,8 @@ export class LedenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Leden/UpdateObject
    private heeftDataToegangUpdateObject(currentUser: RefLid, id: number): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // zelf, beheerder, beheerder DDWV, CIMT of roostermaker
       if (currentUser.ID !== id
          && !this.permissieService.isBeheerder(currentUser)
@@ -682,6 +692,8 @@ export class LedenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Leden/DeleteObject
    private heeftDataToegangDeleteObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder of de beheerder DDWV, ook als de permissietabel het endpoint aan een andere rol geeft.
       if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -690,6 +702,8 @@ export class LedenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Leden/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // definitief verwijderen alleen door de beheerder, ook als de permissietabel (ref_permissie) RemoveObject
       // aan een andere rol geeft
       if (!this.permissieService.isBeheerder(currentUser))
@@ -699,20 +713,26 @@ export class LedenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Leden/RestoreObject
    private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen de beheerder of de beheerder DDWV, ook als de permissietabel het endpoint aan een andere rol geeft.
       if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/GetVerjaardagen
-   private heeftDataToegangGetVerjaardagen(_currentUser: RefLid): void
+   private heeftDataToegangGetVerjaardagen(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Leden/NieuwLidNummer
    private heeftDataToegangNieuwLidNummer(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // een lidnummer uitgeven hoort bij een lid aanmaken: alleen de beheerder of de beheerder DDWV
       if (!this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
          throw new HttpException("Geen schrijfrechten", HttpStatus.UNAUTHORIZED);
@@ -721,6 +741,8 @@ export class LedenController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Leden/UploadAvatar
    private heeftDataToegangUploadAvatar(currentUser: RefLid, id: number): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // zelf, beheerder of beheerder DDWV
       if (currentUser.ID !== id
          && !this.permissieService.isBeheerder(currentUser)

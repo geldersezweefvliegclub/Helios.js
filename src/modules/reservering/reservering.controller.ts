@@ -93,8 +93,8 @@ export class ReserveringController extends HeliosController
          data.LID_ID = currentUser.ID;
       await this.controleerReserveringsregels(currentUser, parseDateOnly(data.DATUM as Date | string) as Date);
 
-      // IS_GEBOEKT mag alleen door een (DDWV) beheerder gezet worden
-      if (data.IS_GEBOEKT !== undefined && !this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
+      // IS_GEBOEKT mag alleen door een (DDWV) beheerder of systeem account gezet worden
+      if (data.IS_GEBOEKT !== undefined && !this.isBeheer(currentUser))
          throw new HttpException("Geen rechten om IS_GEBOEKT te zetten", HttpStatus.FORBIDDEN);
 
       const insert = await this.normaliserenData(data) as CreateOperReserveringDto;
@@ -122,7 +122,7 @@ export class ReserveringController extends HeliosController
       if ('INGEVOERD_ID' in data)
          throw new HttpException("INGEVOERD_ID kan niet extern gezet worden", HttpStatus.BAD_REQUEST);
 
-      if (data.IS_GEBOEKT !== undefined && !this.permissieService.isBeheerder(currentUser) && !this.permissieService.isBeheerderDDWV(currentUser))
+      if (data.IS_GEBOEKT !== undefined && !this.isBeheer(currentUser))
          throw new HttpException("Geen rechten om IS_GEBOEKT te zetten", HttpStatus.FORBIDDEN);
 
       const update = await this.normaliserenData(data) as UpdateOperReserveringDto;
@@ -213,6 +213,8 @@ export class ReserveringController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Reservering/GetObject
    private heeftDataToegangGetObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen clubvliegers, starttoren of beheerder mogen reserveringen zien
       if (!this.permissieService.isClubVlieger(currentUser)
          && !this.permissieService.isStarttoren(currentUser)
@@ -225,6 +227,8 @@ export class ReserveringController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Reservering/GetObjects
    private heeftDataToegangGetObjects(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // alleen clubvliegers, starttoren of beheerder mogen reserveringen zien
       if (!this.permissieService.isClubVlieger(currentUser)
          && !this.permissieService.isStarttoren(currentUser)
@@ -237,6 +241,8 @@ export class ReserveringController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Reservering/AddObject
    private heeftDataToegangAddObject(currentUser: RefLid, data: CreateOperReserveringDto): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // een lid reserveert alleen voor zichzelf, een (DDWV) beheerder voor iedereen (zie magReserveren() in Pegasus)
       if (this.isBeheer(currentUser))
          return;
@@ -248,6 +254,8 @@ export class ReserveringController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Reservering/UpdateObject
    private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data: UpdateOperReserveringDto): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // een lid past alleen de eigen reservering aan en kan die niet op naam van een ander zetten, een (DDWV) beheerder
       // alles - net als bij DeleteObject
       if (this.isBeheer(currentUser))
@@ -261,6 +269,8 @@ export class ReserveringController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Reservering/DeleteObject
    private async heeftDataToegangDeleteObject(currentUser: RefLid, id: number): Promise<void>
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // verwijderen mag door de vlieger zelf, of door (DDWV) beheerder
       if (this.permissieService.isBeheerder(currentUser) || this.permissieService.isBeheerderDDWV(currentUser))
          return;
@@ -273,6 +283,8 @@ export class ReserveringController extends HeliosController
    // controleer of de gebruiker toegang heeft tot de data van Reservering/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // definitief verwijderen alleen door de beheerder, ook als de permissietabel (ref_permissie) RemoveObject
       // aan een andere rol geeft
       if (!this.permissieService.isBeheerder(currentUser))
@@ -280,21 +292,26 @@ export class ReserveringController extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Reservering/RestoreObject
-   private heeftDataToegangRestoreObject(_currentUser: RefLid): void
+   private heeftDataToegangRestoreObject(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Reservering/MagNogReserveren
-   private heeftDataToegangMagNogReserveren(_currentUser: RefLid): void
+   private heeftDataToegangMagNogReserveren(currentUser: RefLid): void
    {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
-   // beheerder en beheerder DDWV zijn uitgezonderd van de reserveringsregels (zie magReserveren() in Pegasus)
+   // beheerder, systeem account (zie PermissieService.heeftOnbeperkteDataToegang) en beheerder DDWV zijn
+   // uitgezonderd van de reserveringsregels (zie magReserveren() in Pegasus)
    private isBeheer(currentUser: RefLid): boolean
    {
-      return this.permissieService.isBeheerder(currentUser) || this.permissieService.isBeheerderDDWV(currentUser);
+      return this.permissieService.heeftOnbeperkteDataToegang(currentUser) || this.permissieService.isBeheerderDDWV(currentUser);
    }
 
    // reserveringsregels voor een lid, gelijk aan magReserveren() in reservering-page.component.ts van Pegasus:

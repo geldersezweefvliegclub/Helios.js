@@ -199,8 +199,10 @@
             <code>Refresh</code>. Het antwoord van Login/Login en Login/refresh bevat alleen het access token
             (<code>Authentication</code>).</li>
         <li><strong>Koppelingen blijven ingelogd.</strong> De starttoren en de koppelingen (helios-sync, helios2chat,
-            helios2email, Flarm.js) hebben geen Google account; ze loggen lokaal in en blijven op dezelfde manier
-            ingelogd:
+            helios2email, Flarm.js, helios_ddwv, gsheet2helios) hebben geen Google account; ze loggen lokaal in en blijven
+            op dezelfde manier ingelogd. Een koppeling heeft het lidtype Systeem account en geen extra rol
+            (<a href="060-autorisatie.html#systeemaccount">6.3</a>), dus geen beheerrol: het refresh token is 30 dagen
+            geldig, het wachtwoord moet minimaal 32 tekens zijn:
             <ol>
                 <li>Eén keer inloggen met inlognaam en wachtwoord (<code>GET Login/Login</code>, Basic authentication).
                     Een koppeling bewaart de <code>Refresh</code> cookie uit het antwoord zelf, zoals een browser dat doet.</li>

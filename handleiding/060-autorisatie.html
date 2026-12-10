@@ -80,7 +80,7 @@
             <tbody>
             <tr><td>Standaard</td><td>5</td><td>30 dagen</td></tr>
             <tr><td>Lokaal account met beheerrol</td><td>12</td><td>1 dag</td></tr>
-            <tr><td>Rol Systeem koppeling</td><td>32</td><td>30 dagen</td></tr>
+            <tr><td>Lidtype Systeem account (koppeling)</td><td>32</td><td>30 dagen</td></tr>
             </tbody>
         </table>
     </div>
@@ -89,10 +89,11 @@
     <p>Wat iemand mag, hangt af van zijn <strong>rollen</strong>. Voor de controle (6.5) heeft een gebruiker:</p>
     <ul>
         <li>de rollen uit <code>ROLLEN_ID</code> (komma gescheiden ID's van types uit groep 27 <em>Rollen</em>), zoals
-            Beheerder (2700), CIMT (2701), Instructeur (2702), Rooster (2710), Systeem koppeling (2714);</li>
-        <li>zijn <strong>lidtype</strong> (types uit groep 6 <em>Lidmaatschap</em>, bijv. Lid 602, DDWV vlieger 625):
-            een recht kan ook aan een lidtype gegeven worden;</li>
-        <li>altijd de rol <strong>Iedereen</strong> (2750): wat Iedereen mag, mag iedere ingelogde gebruiker.</li>
+            Beheerder (2700), CIMT (2701), Instructeur (2702), Rooster (2710);</li>
+        <li>zijn <strong>lidtype</strong> (types uit groep 6 <em>Lidmaatschap</em>, bijv. Lid 602, DDWV vlieger 625,
+            Systeem account 613): een recht kan ook aan een lidtype gegeven worden;</li>
+        <li>de rol <strong>Iedereen</strong> (2750): wat Iedereen mag, mag iedere ingelogde gebruiker, behalve een
+            systeem account (zie hieronder).</li>
     </ul>
     <div class="let-op">
         <strong>Overgangssituatie:</strong> de rollen stonden vroeger als losse ja/nee velden in <code>ref_leden</code>
@@ -104,6 +105,49 @@
         De <strong>beheerder</strong> heeft altijd toegang tot iedere functie. Wie welke rol mag toekennen, staat in
         <code>magRolWijzigen()</code> in <code>leden.controller.ts</code>: de beheerder alles, CIMT de rol Instructeur,
         Rooster de rollen voor de diensten (lierist, startleider, ...), Beheerder DDWV de rol DDWV-Crew.
+    </p>
+
+    <h3 id="systeemaccount">Systeem account</h3>
+    <p>
+        Een koppeling met een ander systeem (helios-sync, helios2email, helios2chat, Flarm.js, helios_ddwv,
+        gsheet2helios) gebruikt een lokaal account met het lidtype <strong>Systeem account</strong> (613,
+        <code>PermissieService.isSysteemAccount()</code>). Voor zo'n account geldt:
+    </p>
+    <ul>
+        <li><strong>Welke functies</strong> het mag gebruiken, bepaalt alleen de permissietabel (6.4, 6.5), en dan alleen
+            de regels voor lidtype 613: een systeem account heeft de rol <strong>Iedereen niet</strong>. Wat voor alle
+            leden openstaat, mag een koppeling dus pas als het ook voor lidtype 613 in de tabel staat. Zonder regel
+            krijgt een systeem account een 401.</li>
+        <li><strong>De controles op de gegevens</strong> (<code>heeftDataToegang</code>, 6.6) en de filters op wat een lid
+            mag zien (alleen eigen transacties, progressie van een ander lid, de lidtypes in de ledenlijst, ...)
+            beperken een systeem account niet, net als de beheerder
+            (<code>PermissieService.heeftOnbeperkteDataToegang()</code>).</li>
+        <li>Een systeem account heeft daarom <strong>geen extra rol</strong> nodig (zoals DDWV Beheerder of Instructeur).
+            Het heeft ook geen beheerrol, dus het refresh token blijft 30 dagen geldig; wel geldt een wachtwoord van
+            minimaal 32 tekens.</li>
+        <li>Afscherming van velden (6.7): een systeem account krijgt alle gegevens van een lid, behalve wachtwoord en
+            inlognaam.</li>
+    </ul>
+    <p>Welke functies iedere koppeling gebruikt, staat bij de koppeling in de paragraaf "Toegang tot Helios.js":</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Koppeling</th><th>Endpoints</th></tr></thead>
+            <tbody>
+            <tr><td>helios-sync</td><td><a href="350-sync.html#helios">35.3</a></td></tr>
+            <tr><td>helios2chat</td><td><a href="400-chat.html#helios">40.3</a></td></tr>
+            <tr><td>helios2email</td><td><a href="430-email.html#helios">43.3</a></td></tr>
+            <tr><td>Flarm.js</td><td><a href="500-flarm.html#helios">50.3</a></td></tr>
+            <tr><td>helios_ddwv</td><td><a href="540-ddwv.html#helios">54.3</a></td></tr>
+            <tr><td>gsheet2helios</td><td><a href="560-gsheet.html#helios">56.3</a></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Al deze functies staan voor lidtype 613 in de permissietabel (migratie
+        <code>20261210120000_systeem_account</code>), en verder niets: de regels voor 613 die geen koppeling gebruikt
+        (zoals <code>Diensten.AddObject</code>) zijn in die migratie als verwijderd gemarkeerd. Krijgt een koppeling een
+        nieuwe functie, dan moet die er voor lidtype 613 bij. De Login endpoints doen geen <code>heeftToegang</code> en
+        hebben geen regel nodig.
     </p>
 
     <h2 id="permissies">6.4 De permissietabel (ref_permissie)</h2>
@@ -127,7 +171,7 @@
             onbekend endpoint of een rol die geen rol of lidtype is, wordt geweigerd (400).</li>
         <li>Beheren gaat in Pegasus onder <strong>Beheer &rarr; Toegangsrechten</strong> (alleen de beheerder): per rol
             aanvinken welke functies, of per module "alle functies". Wat Iedereen mag, staat bij iedere rol aangevinkt
-            en grijs.</li>
+            en grijs, behalve bij het lidtype Systeem account: dat heeft de rol Iedereen niet.</li>
         <li>Helios.js houdt de rechten in het geheugen en laadt ze na iedere wijziging opnieuw: een wijziging werkt
             direct, zonder herstart.</li>
         <li>Een rol + endpoint kan maar één keer voorkomen, ook als het eerdere record verwijderd is. Opnieuw toekennen
@@ -149,8 +193,9 @@ async UpdateObject(@CurrentUser() currentUser: RefLid, @Query('ID') id: number, 
 }</code></pre>
     <p><code>PermissieService.heeftToegang(gebruiker, functie)</code> doet:</p>
     <ol class="stappen">
-        <li>Is de gebruiker beheerder? Dan mag het altijd.</li>
-        <li>Verzamel de rollen van de gebruiker: <code>ROLLEN_ID</code>, de oude rol velden, zijn lidtype en Iedereen.</li>
+        <li>Is de gebruiker beheerder? Dan mag het altijd. (Een systeem account niet: dat volgt de permissietabel.)</li>
+        <li>Verzamel de rollen van de gebruiker: <code>ROLLEN_ID</code>, de oude rol velden, zijn lidtype en Iedereen
+            (Iedereen niet voor een systeem account).</li>
         <li>Zoek in de permissies de rollen bij <code>functie</code> (bijv. <code>Vliegtuigen.UpdateObject</code>) en
             bij de module (<code>Vliegtuigen.*</code>).</li>
         <li>Heeft de gebruiker een van die rollen, dan mag het. Anders: <strong>401 "Geen toegang tot Vliegtuigen.UpdateObject"</strong>.</li>
@@ -166,11 +211,15 @@ async UpdateObject(@CurrentUser() currentUser: RefLid, @Query('ID') id: number, 
         Sommige regels hangen af van de gegevens: van <em>welk</em> record het gaat, of wat erin staat. Die staan niet in
         de permissietabel, maar in de code. Iedere controller methode heeft daarvoor een eigen private methode
         <code>heeftDataToegang&lt;Endpoint&gt;()</code>, die direct na <code>heeftToegang</code> wordt aangeroepen en bij
-        geen toegang een <strong>401</strong> geeft.
+        geen toegang een <strong>401</strong> geeft. Iedere <code>heeftDataToegang</code> methode begint met een
+        uitzondering voor de beheerder en een systeem account (zie <a href="#systeemaccount">Systeem account</a>): die
+        worden door de gegevens niet beperkt.
     </p>
     <pre><code>// een clubkist mag alleen door de beheerder of een technicus aangepast worden
 private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data: UpdateRefVliegtuigDto): Promise&lt;void&gt;
 {
+   if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))   // beheerder of systeem account
+      return;
    if (this.permissieService.isBeheerder(currentUser) || this.permissieService.isTechnicus(currentUser))
       return;
 
@@ -208,7 +257,7 @@ private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data
             en inlognaam door beheerder en beheerder DDWV; GMail en de meeste rollen alleen door de beheerder.</li>
         <li><strong>Zien</strong> — een lid kan zijn gegevens afschermen (<code>PRIVACY</code>). <code>privacyMask()</code>
             vervangt dan adres, telefoon, geboortedatum, foto e.d. Beheerders, instructeurs, CIMT en de starttoren zien
-            altijd alles. Medical en noodnummer zijn altijd afgeschermd voor andere leden. Voor een systeem koppeling
+            altijd alles. Medical en noodnummer zijn altijd afgeschermd voor andere leden. Voor een systeem account
             (helios-sync, helios2email, ...) gelden deze regels niet: die krijgt alle gegevens van een lid, behalve
             wachtwoord en inlognaam.</li>
         <li><strong>Altijd door de server gezet</strong> — velden zoals <code>ID</code>, <code>GUID</code>,

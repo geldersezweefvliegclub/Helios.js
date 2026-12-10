@@ -102,13 +102,17 @@ HELIOS_PASSWORD=...</code></pre>
         token voor de volgende aanroepen. Daarna blijft het ingelogd zoals de starttoren: iedere 10 minuten vernieuwt het
         het access token met de <code>Refresh</code> cookie (<code>Login/refresh</code>), bij een 401 vernieuwt het en
         probeert het verzoek opnieuw, en alleen als vernieuwen niet lukt logt het opnieuw in
-        (<a href="330-module-login.html#bijzonderheden">33.6</a>). Het account heeft de rol <strong>Systeem koppeling</strong>
-        (<a href="060-autorisatie.html#rollen">6.3</a>) en via de
-        <a href="060-autorisatie.html#permissies">permissietabel</a> deze endpoints:
+        (<a href="330-module-login.html#bijzonderheden">33.6</a>). Het account heeft
+        het lidtype <strong>Systeem account</strong>
+        (<a href="060-autorisatie.html#systeemaccount">6.3</a>) en geen extra rol: de controles op de gegevens beperken een
+        systeem account niet. Het gebruikt deze endpoints; ze staan in de
+        <a href="060-autorisatie.html#permissies">permissietabel</a> allemaal voor het lidtype Systeem account
+        (een systeem account heeft de rol Iedereen niet)
+        (migratie <code>20261210120000_systeem_account</code>):
     </p>
     <div class="tabel-scroll">
         <table>
-            <thead><tr><th>Endpoint</th><th>Voor</th></tr></thead>
+            <thead><tr><th>Endpoint</th><th>Waarvoor</th></tr></thead>
             <tbody>
             <tr><td><code>Startlijst.GetObjects</code>, <code>Startlijst.GetObject</code></td><td>De starts van vandaag; de actuele stand van een start voordat die gewijzigd wordt</td></tr>
             <tr><td><code>Startlijst.UpdateObject</code></td><td>Starttijd, landingstijd, sleepvliegtuig, sleephoogte en opmerking (52)</td></tr>
@@ -138,7 +142,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>VLIEGVELD_HOOGTE</code></td><td>Veldhoogte in meters. Flarm geeft de hoogte boven zeeniveau; Flarm.js rekent met de hoogte boven het veld.</td></tr>
             <tr><td><code>VLIEGVELD_GEOJSON</code></td><td>Pad naar het GeoJSON bestand met een polygoon per baan (<a href="510-flarm-vluchtstatus.html#geofence">51.6</a>). Zonder waarde geldt iedere positie als binnen het vliegveld.</td></tr>
             <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api.</td></tr>
-            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met de rol Systeem koppeling.</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account.</td></tr>
             <tr><td><code>MQTT_BROKER_URL</code></td><td>Url van de MQTT broker, bijv. <code>mqtt://mosquitto:1883</code>. Leeg = MQTT uit: de starts worden dan alleen iedere 5 minuten opgehaald, en er is geen heartbeat.</td></tr>
             <tr><td><code>MQTT_TOPIC</code></td><td>Topic met de wijzigingen van Helios.js, standaard <code>gezc/helios</code>.</td></tr>
             <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inloggen bij de broker.</td></tr>

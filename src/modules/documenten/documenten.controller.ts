@@ -185,32 +185,44 @@ export class DocumentenController extends HeliosController
    //------------- Specifieke endpoints staan hieronder --------------------//
 
    // controleer of de gebruiker toegang heeft tot de data van Documenten/GetObject
-   private heeftDataToegangGetObject(_currentUser: RefLid): void {
+   private heeftDataToegangGetObject(currentUser: RefLid): void {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Documenten/GetObjects
-   private heeftDataToegangGetObjects(_currentUser: RefLid): void {
+   private heeftDataToegangGetObjects(currentUser: RefLid): void {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Documenten/AddObject
-   private heeftDataToegangAddObject(_currentUser: RefLid): void {
+   private heeftDataToegangAddObject(currentUser: RefLid): void {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Documenten/UpdateObject
-   private heeftDataToegangUpdateObject(_currentUser: RefLid): void {
+   private heeftDataToegangUpdateObject(currentUser: RefLid): void {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Documenten/DeleteObject
-   private heeftDataToegangDeleteObject(_currentUser: RefLid): void {
+   private heeftDataToegangDeleteObject(currentUser: RefLid): void {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Documenten/RemoveObject
    private heeftDataToegangRemoveObject(currentUser: RefLid): void {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // definitief verwijderen alleen door de beheerder, ook als de permissietabel (ref_permissie) RemoveObject
       // aan een andere rol geeft
       if (!this.permissieService.isBeheerder(currentUser))
@@ -218,7 +230,9 @@ export class DocumentenController extends HeliosController
    }
 
    // controleer of de gebruiker toegang heeft tot de data van Documenten/RestoreObject
-   private heeftDataToegangRestoreObject(_currentUser: RefLid): void {
+   private heeftDataToegangRestoreObject(currentUser: RefLid): void {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
       // throw new HttpException("Geen toegang", HttpStatus.UNAUTHORIZED);
    }
 }
