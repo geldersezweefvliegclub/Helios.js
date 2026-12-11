@@ -94,7 +94,7 @@
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
-        <tr><td><code>onApplicationBootstrap</code></td><td>Ruimt bij het opstarten direct op, tenzij de scheduler uit staat of <code>AUDIT_RUN_ON_STARTUP=false</code>.</td></tr>
+        <tr><td><code>onApplicationBootstrap</code></td><td>Ruimt ook op bij het opstarten, na 15 seconden zodat de MQTT verbinding er eerst is, tenzij de scheduler uit staat of <code>AUDIT_RUN_ON_STARTUP=false</code>.</td></tr>
         <tr><td><code>handleCron</code></td><td>Wordt volgens de cron expressie aangeroepen en start het opruimen als de scheduler aan staat.</td></tr>
         <tr><td><code>Uitvoeren</code></td><td>Voert het opruimen uit en logt een fout in plaats van de applicatie te laten vallen.</td></tr>
         <tr><td><code>VerwijderAudit</code></td><td>Zoekt alle audit records van vóór de bewaargrens (ook gemarkeerd als verwijderd) en verwijdert ze per dag, met een korte pauze tussen de dagen om de database te ontzien. Wat mislukt, komt de volgende keer weer aan bod.</td></tr>

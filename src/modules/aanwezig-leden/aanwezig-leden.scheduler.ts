@@ -9,6 +9,7 @@ import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
 import {addDagen, lokaleDatum} from "../../core/helpers/TimeDate";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {TIMEZONE} from "../../config/timezone";
+import {SCHEDULER_OPSTART_VERTRAGING_MS} from "../../config/scheduler";
 
 // Alle environment variabelen zijn optioneel, zonder waarde gelden de defaults hieronder
 const CRON = process.env.AANWEZIG_LEDEN_CRON || '30 4 * * *';           // iedere dag om 04:30
@@ -35,13 +36,14 @@ export class AanwezigLedenScheduler implements OnApplicationBootstrap
       this.logger.log(`AanwezigLedenScheduler: actief=${this.isActief()}, cron='${CRON}', tijdzone=${TIMEZONE}, maanden bewaren=${this.maandenBewaren()}`);
    }
 
-   // standaard ook direct bij opstarten uitvoeren, AANWEZIG_LEDEN_RUN_ON_STARTUP=false schakelt dit uit
+   // standaard ook bij opstarten uitvoeren, AANWEZIG_LEDEN_RUN_ON_STARTUP=false schakelt dit uit. Er wordt eerst
+   // SCHEDULER_OPSTART_VERTRAGING_MS gewacht, zodat de applicatie verbinding met MQTT heeft
    onApplicationBootstrap(): void
    {
       if (this.isActief() && (process.env.AANWEZIG_LEDEN_RUN_ON_STARTUP ?? 'true').toLowerCase() !== 'false')
       {
-         this.logger.log('AanwezigLedenScheduler: aanwezige leden opruimen bij opstarten');
-         void this.Uitvoeren();
+         this.logger.log(`AanwezigLedenScheduler: aanwezige leden opruimen bij opstarten over ${SCHEDULER_OPSTART_VERTRAGING_MS / 1000} seconden`);
+         void wacht(SCHEDULER_OPSTART_VERTRAGING_MS).then(() => this.Uitvoeren());
       }
    }
 

@@ -143,7 +143,8 @@
     <p>
         Iedere taak heeft dezelfde instellingen, met de naam van de taak ervoor: <code>&lt;TAAK&gt;_SCHEDULER</code>
         (<code>false</code> = uit), <code>&lt;TAAK&gt;_CRON</code> (wanneer, als cron expressie) en
-        <code>&lt;TAAK&gt;_RUN_ON_STARTUP</code> (<code>false</code> = niet direct bij het starten uitvoeren). In de
+        <code>&lt;TAAK&gt;_RUN_ON_STARTUP</code> (<code>false</code> = niet bij het starten uitvoeren). Bij het starten wachten alle taken eerst 15 seconden, zodat Helios.js
+        eerst verbinding met MQTT heeft. In de
         ontwikkelomgeving kun je de taken uitzetten om de logging rustig te houden.
     </p>
     <div class="tabel-scroll">

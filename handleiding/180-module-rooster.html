@@ -111,7 +111,7 @@
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
-        <tr><td><code>onApplicationBootstrap</code></td><td>Voert de taak ook uit bij het opstarten, na een korte wachttijd zodat de diensten scheduler eerst oude diensten opruimt.</td></tr>
+        <tr><td><code>onApplicationBootstrap</code></td><td>Voert de taak ook uit bij het opstarten, na 15 seconden zodat de MQTT verbinding er eerst is. Verwijzen er nog diensten naar een oude roosterdag, dan probeert de taak het verwijderen later opnieuw.</td></tr>
         <tr><td><code>handleCron</code></td><td>Start de taak op het tijdstip van de cron expressie.</td></tr>
         <tr><td><code>Uitvoeren</code></td><td>Bepaalt het lid voor de audit, maakt eerst ontbrekende dagen aan en verwijdert daarna oude dagen; logt fouten.</td></tr>
         <tr><td><code>VerwijderRooster</code></td><td>Verwijdert oude roosterdagen definitief. Verwijzen er nog diensten naar een dag, dan wacht hij en probeert het een beperkt aantal keer opnieuw.</td></tr>

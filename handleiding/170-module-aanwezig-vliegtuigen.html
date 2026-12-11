@@ -115,7 +115,7 @@
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
-        <tr><td><code>onApplicationBootstrap</code></td><td>Voert het opruimen direct uit bij het opstarten, tenzij uitgeschakeld.</td></tr>
+        <tr><td><code>onApplicationBootstrap</code></td><td>Voert het opruimen ook uit bij het opstarten, na 15 seconden zodat de MQTT verbinding er eerst is, tenzij uitgeschakeld.</td></tr>
         <tr><td><code>handleCron</code></td><td>Start het opruimen op het tijdstip van de cron expressie.</td></tr>
         <tr><td><code>Uitvoeren</code></td><td>Bepaalt het lid voor de audit en roept het opruimen aan; vangt fouten af en logt ze.</td></tr>
         <tr><td><code>VerwijderAanwezigVliegtuigen</code></td><td>Haalt alle oude aanmeldingen in één keer op en verwijdert ze definitief, per dag met een pauze ertussen.</td></tr>

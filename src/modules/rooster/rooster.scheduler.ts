@@ -10,11 +10,11 @@ import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
 import {addDagen, lokaleDatum} from "../../core/helpers/TimeDate";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {TIMEZONE} from "../../config/timezone";
+import {SCHEDULER_OPSTART_VERTRAGING_MS} from "../../config/scheduler";
 
 // Alle environment variabelen zijn optioneel, zonder waarde gelden de defaults hieronder
 const CRON = process.env.ROOSTER_CRON || '0 5 * * *';                         // iedere dag om 05:00
 const WACHTTIJD_MS = 1000;                                                    // pauze tussen het aanmaken/verwijderen van twee dagen, tegen overbelasting van de database
-const OPSTART_VERTRAGING_MS = 30000;                                          // wachttijd bij opstarten, zodat de DienstenScheduler eerst de oude diensten verwijdert
 const HERSTART_VERTRAGING_MS = 30000;                                         // wachttijd voor een herstart als het verwijderen wordt tegengehouden door nog bestaande diensten
 const MAX_HERSTARTS = 5;                                                      // maximaal aantal herstarts van VerwijderRooster per run
 const OUDSTE_DATUM = '1970-01-01';                                            // begin van de zoekperiode voor het verwijderen van oude roosterdagen
@@ -45,13 +45,14 @@ export class RoosterScheduler implements OnApplicationBootstrap
    }
 
    // standaard ook bij opstarten uitvoeren, ROOSTER_RUN_ON_STARTUP=false schakelt dit uit. Er wordt eerst
-   // OPSTART_VERTRAGING_MS gewacht, zodat de DienstenScheduler voorloopt met het verwijderen van de oude diensten
+   // SCHEDULER_OPSTART_VERTRAGING_MS gewacht, zodat de applicatie verbinding met MQTT heeft. Verwijzen er nog diensten
+   // naar een oude roosterdag (de DienstenScheduler is nog bezig), dan herstart VerwijderRooster na HERSTART_VERTRAGING_MS
    onApplicationBootstrap(): void
    {
       if (this.isActief() && (process.env.ROOSTER_RUN_ON_STARTUP ?? 'true').toLowerCase() !== 'false')
       {
-         this.logger.log(`RoosterScheduler: rooster bijwerken bij opstarten over ${OPSTART_VERTRAGING_MS / 1000} seconden`);
-         void wacht(OPSTART_VERTRAGING_MS).then(() => this.Uitvoeren());
+         this.logger.log(`RoosterScheduler: rooster bijwerken bij opstarten over ${SCHEDULER_OPSTART_VERTRAGING_MS / 1000} seconden`);
+         void wacht(SCHEDULER_OPSTART_VERTRAGING_MS).then(() => this.Uitvoeren());
       }
    }
 
