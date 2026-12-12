@@ -137,8 +137,83 @@ services:
   # helios-sync:
   #   image: gezc/helios_sync:latest
   #   networks: [backend, proxy]
+  # ---------- helios2email: e-mail en sms bij wijzigingen en op vaste tijden (hoofdstuk 43-49) ----------
   # helios2email:
   #   image: gezc/helios2email:latest
+  #   container_name: helios2email
+  #   restart: unless-stopped
+  #   depends_on:
+  #     helios:
+  #       condition: service_started
+  #   environment:
+  #     # MQTT sectie: wijzigingen uit Helios.js ontvangen (welkomstmail) en heartbeat
+  #     MQTT_BROKER_URL: "mqtt://mosquitto:1883"
+  #     MQTT_TOPIC: "gezc/helios"
+  #     MQTT_USERNAME: "${MQTT_USERNAME}"
+  #     MQTT_PASSWORD: "${MQTT_PASSWORD}"
+  #
+  #     # Helios sectie: API van Helios.js
+  #     HELIOS_URL: "http://helios:3000/"
+  #     HELIOS_USERNAME: "${HELIOS_USERNAME_HELIOS2EMAIL}"
+  #     HELIOS_PASSWORD: "${HELIOS_PASSWORD_HELIOS2EMAIL}"
+  #
+  #     # Google sectie: service account met domain-wide delegation voor de Gmail API
+  #     GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"     # downloaden via https://console.cloud.google.com/iam-admin/serviceaccounts
+  #     GOOGLE_ADMIN_EMAIL: "${EMAIL_STARTADMIN}"           # afzender van de e-mails
+  #
+  #     # instellingen voor SMS (MessageBird)
+  #     MESSAGEBIRD_API_KEY: "${MESSAGEBIRD_API_KEY}"
+  #     MESSAGEBIRD_ORIGINATOR: "GeZC"
+  #     VERZENDEN_SMS: "true"                 # false: alleen loggen wat er verstuurd zou worden
+  #
+  #     # Cron sectie: pas cron alleen aan als er een goede reden is, anders wordt de default in de code gebruikt
+  #     #CRON_TIMEZONE: "Europe/Amsterdam"
+  #     #CRON_DAGINFO: "30 22 * * *"
+  #     #CRON_HERINNERING_DAGINFO: "30 19 * * *"
+  #     #CRON_LOGBOEK: "0 22 * * *"
+  #     #CRON_VLUCHT_GEEN_MEDICAL: "5 22 * * *"
+  #     #CRON_MEDICAL_VERLOPEN: "0 3 1 * *"
+  #     #CRON_VLUCHT_BEVOEGHEID: "10 21 * * *"
+  #     #CRON_ROLLEND: "0 23 * * *"
+  #     #CRON_VLIEGEND: "5 23 * * *"
+  #     #CRON_VEILIGHEIDSMANAGER: "10 23 * * *"
+  #     #CRON_SVS: "15 23 * * *"
+  #     #CRON_PENNINGMEESTER: "30 23 * * *"
+  #     #CRON_DDWV: "55 21 * * *"
+  #     #CRON_FACTUREN: "55 23 * * *"
+  #     #CRON_HERINNERING_DIENSTEN: "0 19 * * *"
+  #     #CRON_HERINNERING_DIENSTEN_SMS: "0 20 * * *"
+  #     #CRON_DTO_VLUCHTEN: "30 5 1 4-10 *"
+  #     #CRON_DBO_MAANDOVERZICHT: "50 3 1 4-11 *"
+  #
+  #     # E-mail sectie: ontvangers per bericht
+  #     TEMPLATE_PATH: "./templates"
+  #     #DAGINFO_ALWAYS_TO: ""                # extra ontvangers dagrapport, gescheiden door komma's
+  #     ICT_EMAIL: "${EMAIL_ICT}"             # foutmeldingen
+  #     #CIMT_EMAIL: "email adres CI-MT"
+  #     #PENNINGMEESTER_EMAIL: "email adres penningmeester"
+  #     #STARTADMIN_EMAIL: "email adres startadmin"
+  #     #ROLLEND_EMAIL: "email adres commissaris rijdend materieel"
+  #     #VLIEGEND_EMAIL: "email adres commissaris vliegend materieel"
+  #     #VEILIGHEID_EMAIL: "email adres veiligheidsmanager"
+  #     #SVS_EMAIL: "email adres svs"
+  #     #DDWV_EMAIL: "email adres ddwv"
+  #     #BESTUUR_EMAIL: "email adres bestuur"
+  #     #DTO_EMAIL: "email adres DTO"
+  #     #DBO_MAANDOVERZICHT_EMAIL: "email adres DBO maandoverzicht"
+  #     #LEDEN_EMAIL: "email adres ledenadministratie"
+  #     VERZENDEN_EMAIL: "true"               # false: alleen loggen wat er verstuurd zou worden
+  #
+  #     # Logging sectie
+  #     LOGGER_SERVER_URL: "http://seq:5341"
+  #     LOGGER_LEVEL: "info"
+  #
+  #     # applicatie sectie
+  #     INSTANCE: "productie"                 # iedere installatie een eigen INSTANCE (heartbeat)
+  #     NODE_ENV: "production"
+  #     TZ: "Europe/Amsterdam"                # pas TZ alleen aan als er een goede reden is
+  #   volumes:
+  #     - ./helios2email/google-sa.json:/data/google-sa.json:ro
   #   networks: [backend, proxy]
   # flarm:
   #   image: gezc/flarm.js:latest
@@ -176,3 +251,11 @@ networks:
 # MARIADB_PASSWORD=<lang willekeurig wachtwoord>
 # MARIADB_ROOT_PASSWORD=<ander lang willekeurig wachtwoord>
 # SEQ_ADMIN_PASSWORD=<wachtwoord voor de beheerder van Seq>
+# met helios2email (zie hierboven) ook:
+# MQTT_USERNAME=<gebruiker van de MQTT broker>
+# MQTT_PASSWORD=<wachtwoord van de MQTT broker>
+# HELIOS_USERNAME_HELIOS2EMAIL=<account van helios2email in Helios.js>
+# HELIOS_PASSWORD_HELIOS2EMAIL=<wachtwoord van dat account>
+# MESSAGEBIRD_API_KEY=<API key van MessageBird>
+# EMAIL_STARTADMIN=<afzender van de e-mails>
+# EMAIL_ICT=<ontvanger van de foutmeldingen>
