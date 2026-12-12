@@ -26,6 +26,9 @@
 
 [Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
 
+De handleiding (werking, instellingen en beheer van Helios) staat in de map `handleiding/` en online op
+https://geldersezweefvliegclub.github.io/Helios.js/ (gepubliceerd door `.github/workflows/handleiding.yml`).
+
 ## Project opzetten
 
 ```bash

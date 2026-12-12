@@ -225,6 +225,20 @@
         met een volume gekoppeld (2.4).
     </p>
 
+    <h3>De handleiding op GitHub Pages</h3>
+    <p>
+        Deze handleiding staat online op <a href="https://geldersezweefvliegclub.github.io/Helios.js/">https://geldersezweefvliegclub.github.io/Helios.js/</a>. De workflow
+        <code>.github/workflows/handleiding.yml</code> publiceert de map <code>handleiding/</code> bij iedere push naar
+        <code>main</code> die de handleiding wijzigt; met <em>Run workflow</em> kan het ook met de hand. De workflow
+        controleert eerst of de zoekindex bij is: draai na een wijziging <code>npm run handleiding:zoekindex</code>,
+        anders mislukt de publicatie. De repository is publiek, dus de handleiding ook: zet er geen wachtwoorden of
+        andere geheimen in.
+    </p>
+    <p>
+        Eenmalig instellen: in GitHub <em>Settings &rarr; Pages &rarr; Build and deployment &rarr; Source</em> op
+        <em>GitHub Actions</em> zetten.
+    </p>
+
     <h3>Hoe mag GitHub op Docker Hub publiceren?</h3>
     <p>
         Om te publiceren moet GitHub inloggen bij Docker Hub. Daarvoor staan twee <strong>repository secrets</strong>

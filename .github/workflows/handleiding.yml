@@ -1,0 +1,58 @@
+# Publiceert de handleiding (map handleiding/) op GitHub Pages, bij iedere push naar main die de handleiding wijzigt.
+# Eenmalig instellen in GitHub: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+name: Handleiding
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'handleiding/**'
+      - '.github/workflows/handleiding.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# niet twee publicaties tegelijk; een lopende publicatie wordt afgemaakt
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publiceren:
+    name: Publiceren op GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      # de zoekindex moet bij de pagina's horen (npm run handleiding:zoekindex na een wijziging), anders vindt het
+      # zoekveld oude tekst
+      - name: Controleer de zoekindex
+        run: |
+          node handleiding/maak-zoekindex.cjs
+          git diff --exit-code handleiding/zoekindex.js || (echo "::error::zoekindex.js is niet bij: draai npm run handleiding:zoekindex" && exit 1)
+
+      # alleen wat de browser nodig heeft, niet het script dat de zoekindex maakt
+      - name: Site samenstellen
+        run: |
+          mkdir _site
+          cp -r handleiding/. _site/
+          rm _site/maak-zoekindex.cjs
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
