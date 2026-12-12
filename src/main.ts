@@ -18,6 +18,7 @@ import {HeliosPrismaClientKnownRequestError} from "./core/helpers/HeliosPrismaCl
 import {HeliosPrismaClientDefaultError} from "./core/helpers/HeliosPrismaClientDefaultError";
 import {HeliosPrismaClientValidationError} from "./core/helpers/HeliosPrismaClientValidationError";
 import {maakLogFilter} from "./core/helpers/LogHelper";
+import {maakAccessLog} from "./core/helpers/AccessLog";
 
 // Lokale tijd van de dag met milliseconden, geen datum - bijv. "14:23:05.123".
 const localTimeWithMs = (): string => {
@@ -181,6 +182,14 @@ async function bootstrap()
    if (trustProxy !== undefined) {
       app.set('trust proxy', trustProxy);
       logger.log(`trust proxy = ${trustProxy}`);
+   }
+
+   // Access log van alle HTTP requests in het combined formaat, als ACCESS_LOG_DIR gezet is (zie AccessLog.ts).
+   // Als eerste middleware, zodat ieder request gelogd wordt, ook als het verderop wordt afgewezen
+   const accessLog = maakAccessLog();
+   if (accessLog) {
+      app.use(accessLog);
+      logger.log(`access log in ${process.env.ACCESS_LOG_DIR}`);
    }
 
    app.use('/Documenten/SaveObject', json({limit: '120mb'}));

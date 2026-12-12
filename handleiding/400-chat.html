@@ -107,6 +107,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>VERZENDEN_EMAIL</code></td><td><code>false</code> = geen mails versturen, alleen loggen (ontwikkeling).</td></tr>
             <tr><td><code>CRON_TIMEZONE</code></td><td>Tijdzone van de cron jobs (de heartbeat), standaard <code>Europe/Amsterdam</code>.</td></tr>
             <tr><td><code>LOGGER_LEVEL</code>, <code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logniveau en de Seq server (<a href="040-configuratie.html#logging">4.5</a>).</td></tr>
+            <tr><td><code>ACCESS_LOG_DIR</code>, <code>ACCESS_LOG_DAGEN_BEWAREN</code>, <code>TRUST_PROXY</code></td><td>Access log van alle HTTP requests per dag, standaard 31 dagen bewaard; <code>TRUST_PROXY</code> achter Nginx Proxy Manager (<a href="040-configuratie.html#accesslog">4.6</a>).</td></tr>
             <tr><td><code>INSTANCE</code></td><td>Naam van de installatie, bijv. <code>Productie</code>; in de log en de heartbeat. Geef iedere installatie een eigen naam.</td></tr>
             </tbody>
         </table>

@@ -42,6 +42,7 @@
     "js-crc": "^0.3.1",
     "js-yaml": "^4.1.0",
     "luxon": "^3.7.2",
+    "morgan": "^1.12.1",
     "mqtt": "^5.16.0",
     "nest-winston": "^2.0.0",
     "otplib": "^12.0.1",
@@ -51,6 +52,7 @@
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
     "reflect-metadata": "^0.2.2",
+    "rotating-file-stream": "^4.0.0",
     "rxjs": "^7.8.2",
     "sunrise-sunset-js": "^2.2.1"
   },
@@ -62,6 +64,7 @@
     "@types/cookie-parser": "^1.4.9",
     "@types/express": "^5.0.3",
     "@types/jest": "^30.0.0",
+    "@types/morgan": "^1.9.10",
     "@types/node": "^24.3.1",
     "@types/passport-google-oauth20": "^2.0.16",
     "@types/passport-jwt": "^4.0.1",

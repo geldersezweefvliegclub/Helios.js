@@ -118,6 +118,7 @@
             <tr><td><code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logging ook naar Seq sturen, zie 4.5. Leeg = alleen de console.</td></tr>
             <tr><td><code>INSTANCE</code></td><td>Naam van deze installatie, bij ieder logbericht meegestuurd (standaard <code>Local</code>). Ook deel van de naam in de heartbeat (<code>Helios API/&lt;INSTANCE&gt;</code>, zie <a href="070-audit-mqtt.html#heartbeat">7.6</a>).</td></tr>
             <tr><td><code>LOGGER_FILE_DIR</code>, <code>LOGGER_FILE_LEVEL</code></td><td>Logging ook naar een bestand in deze (bestaande) map, met een eigen niveau.</td></tr>
+            <tr><td><code>ACCESS_LOG_DIR</code>, <code>ACCESS_LOG_DAGEN_BEWAREN</code></td><td>Access log van alle HTTP requests in deze map, standaard 31 dagen bewaard, zie <a href="#accesslog">4.6</a>. Leeg = geen access log.</td></tr>
             <tr><td><code>IGNORE_LOGGING</code></td><td>Functies die niet gelogd worden, bijv. <code>*.GetObjects</code>. Geldt alleen voor debug en verbose.</td></tr>
             <tr><td><code>LOGGING_SQL</code></td><td><code>true</code> = alle database opdrachten loggen.</td></tr>
             <tr><td><code>LOGGING_EXCLUDE_AUDIT</code></td><td>Onderdelen waarvan de wijzigingen niet in de audit komen, bijv. <code>Aanwezig*</code>.</td></tr>
@@ -299,6 +300,35 @@ MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
         <li><code>IGNORE_LOGGING</code> sluit functies uit die veel berichten geven, bijv. <code>*.GetObjects</code>.</li>
         <li><code>LOGGING_SQL=true</code> logt ook alle database opdrachten.</li>
     </ul>
+
+    <h2 id="accesslog">4.6 Access log</h2>
+    <p>
+        Naast de logging hierboven schrijven de applicaties met een webserver een <strong>access log</strong>: één regel
+        per HTTP request. Die gaat niet naar Seq of de console, alleen naar een bestand. Het formaat is het standaard
+        <em>combined</em> formaat van Apache en nginx, zodat standaard tools het gebruik kunnen analyseren, bijvoorbeeld
+        <a href="https://goaccess.io/">GoAccess</a> (<code>goaccess access-*.log --log-format=COMBINED</code>) of AWStats.
+    </p>
+    <pre><code>203.0.113.7 - - [12/Dec/2026:13:43:52 +0000] "GET /Leden/GetObjects?HASH=abc HTTP/1.1" 304 - "https://mijn.gezc.org/" "Mozilla/5.0 ..."</code></pre>
+    <p>
+        Iedere dag komt er een nieuw bestand. Bestanden ouder dan <code>ACCESS_LOG_DAGEN_BEWAREN</code> dagen (standaard
+        31, een maand) worden automatisch verwijderd. De tijd in de regels is UTC (<code>+0000</code>), zoals gebruikelijk.
+        Koppel de map aan een volume, anders verdwijnen de bestanden met de container.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Applicatie</th><th>Aanzetten</th><th>Bestanden</th></tr></thead>
+            <tbody>
+            <tr><td>Helios.js, Flarm.js, helios2chat</td><td><code>ACCESS_LOG_DIR</code> = de map (leeg = geen access log)</td><td><code>access.log</code> van vandaag; om middernacht hernoemd naar <code>access-JJJJ-MM-DD.log</code></td></tr>
+            <tr><td>Pegasus (nginx)</td><td>Altijd aan, in <code>/var/log/nginx/access</code> in de container</td><td><code>access-JJJJ-MM-DD.log</code>, per dag; opruimen iedere nacht om 03:00</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Achter Nginx Proxy Manager moet het adres van de client uit <code>X-Forwarded-For</code> komen, anders staat in
+        iedere regel het adres van de proxy. Zet daarvoor <code>TRUST_PROXY</code> (Helios.js, Flarm.js, helios2chat,
+        zie 4.2). Pegasus neemt het adres over als het request uit een privé netwerk komt (de docker netwerken).
+        Nginx Proxy Manager houdt zelf ook een access log bij, in een eigen formaat.
+    </p>
 
     <footer>Helios — GeZC</footer>
 </main>

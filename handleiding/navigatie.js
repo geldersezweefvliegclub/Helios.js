@@ -47,6 +47,7 @@ const HOOFDSTUKKEN = [
             {id: 'pegasus', titel: 'Pegasus'},
             {id: 'voorbeelden', titel: 'Voorbeelden'},
             {id: 'logging', titel: 'Logging'},
+            {id: 'accesslog', titel: 'Access log'},
         ],
     },
     {

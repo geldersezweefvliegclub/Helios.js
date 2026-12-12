@@ -80,8 +80,10 @@ services:
       TRUST_PROXY: "1"                        # alleen bereikbaar via Nginx Proxy Manager
       DOC_DIR: /data/documenten
       AVATAR_DIR: /data/avatars
+      ACCESS_LOG_DIR: /logs/access            # access log per dag, 31 dagen bewaard (handleiding 4.6)
     volumes:
       - helios_data:/data                     # geuploade documenten en avatars
+      - ./access-logs/helios:/logs/access
     networks:
       - backend
       - proxy
@@ -94,6 +96,7 @@ services:
     restart: unless-stopped
     volumes:
       - ./pegasus.config.json:/usr/share/nginx/html/assets/pegasus.config.json:ro
+      - ./access-logs/pegasus:/var/log/nginx/access   # access log per dag, 31 dagen bewaard (handleiding 4.6)
     networks:
       - proxy
 
@@ -141,6 +144,7 @@ services:
   #   image: gezc/flarm.js:latest
   #   volumes:
   #     - ./EHTL.geojson:/app/EHTL.geojson:ro   # baanpolygonen, VLIEGVELD_GEOJSON=./EHTL.geojson
+  #     - ./access-logs/flarm:/logs/access      # ACCESS_LOG_DIR=/logs/access, TRUST_PROXY=1 (handleiding 4.6)
   #   networks: [backend, proxy]
   # helios_ddwv:
   #   image: gezc/helios_ddwv:latest

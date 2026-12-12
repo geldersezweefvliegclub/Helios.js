@@ -95,6 +95,9 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL}
       NODE_ENV: production
+      ACCESS_LOG_DIR: /logs/access            # access log per dag, 31 dagen bewaard
+    volumes:
+      - ./access-logs:/logs/access
     ports:
       - "3000:3000"
 
