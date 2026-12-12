@@ -1,13 +1,12 @@
 import {
    Body,
-   Controller, Get, Header, HttpCode, Post, Req,
+   Controller, Get, Header, HttpCode, Post,
    HttpException,
    HttpStatus,
    Logger,
    Query, UseGuards, UseInterceptors
 } from '@nestjs/common';
 import {NoFilesInterceptor} from "@nestjs/platform-express";
-import {Request} from "express";
 import {Prisma, RefLid} from '@prisma/client';
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
 import {
@@ -23,6 +22,7 @@ import {UpdateRefLidDto} from "../../generated/nestjs-dto/update-refLid.dto";
 import {GetObjectsRefLedenResponse} from "./GetObjectsRefLedenResponse";
 import {ApiBasicAuth, ApiConsumes, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
 import {CurrentUser} from "../login/current-user.decorator";
+import {avatarBestandsnaam, avatarUrl, BaseUrl} from "../../core/helpers/AvatarUrl";
 import {PermissieService} from "../authorisatie/permissie.service";
 import {AuthGuard} from "@nestjs/passport";
 import {VerjaardagenResponse} from "./VerjaardagenResponse";
@@ -51,6 +51,7 @@ export class LedenController extends HeliosController
    @HeliosGetObject(RefLidDto)
    async GetObject(
       @CurrentUser() currentUser: RefLid,
+      @BaseUrl() basis: string,
       @Query('GUID') guid: string): Promise<RefLidDto>
    {
       this.logger.verbose(`LedenController.GetObject(${safeStringify({currentUser, guid})})`);
@@ -58,12 +59,13 @@ export class LedenController extends HeliosController
       const id = await this.ledenService.Guid2Id(guid);
       this.heeftDataToegangGetObject(currentUser, id);
       const obj =  await this.ledenService.GetObject(id);
-      return this.privacyMask(obj, currentUser);
+      return this.naarClient(obj, currentUser, basis);
    }
 
    @HeliosGetObjects(GetObjectsRefLedenResponse)
    async GetObjects(
       @CurrentUser() currentUser: RefLid,
+      @BaseUrl() basis: string,
       @Query() queryParams: GetObjectsRefLedenRequest): Promise<IHeliosGetObjectsResponse<GetObjectsRefLedenResponse>>
    {
       this.logger.verbose(`LedenController.GetObjects(${safeStringify({currentUser, queryParams})})`);
@@ -89,7 +91,7 @@ export class LedenController extends HeliosController
       const objs = await this.ledenService.GetObjects (queryParams);
 
       // verwijder de privacygevoelige data uit de response, ook extra velden
-      objs.dataset = objs.dataset.map(obj => this.privacyMask(obj, currentUser) as GetObjectsRefLedenResponse);
+      objs.dataset = objs.dataset.map(obj => this.naarClient(obj, currentUser, basis) as GetObjectsRefLedenResponse);
       return objs;
    }
 
@@ -97,6 +99,7 @@ export class LedenController extends HeliosController
    // NAAM (of ACHTERNAAM) en LIDTYPE_ID zijn verplicht (BAD_REQUEST), LIDNR/INLOGNAAM/GMAIL moeten uniek zijn (CONFLICT)
    async AddObject(
       @CurrentUser() currentUser: RefLid,
+      @BaseUrl() basis: string,
       @Body() data: CreateRefLidDto): Promise<RefLidDto>
    {
       this.logger.verbose(`LedenController.AddObject(${safeStringify({currentUser, data})})`);
@@ -109,15 +112,16 @@ export class LedenController extends HeliosController
       if (!data.LIDTYPE_ID)
          throw new HttpException(`Lidtype is verplicht`, HttpStatus.BAD_REQUEST);
 
-      const insert = await this.normaliserenData(data, true, currentUser, true) as Prisma.RefLidUncheckedCreateInput;
+      const insert = await this.normaliserenData(data, true, currentUser, true, basis) as Prisma.RefLidUncheckedCreateInput;
       const obj = await this.ledenService.AddObject(insert, currentUser.ID);
-      return this.privacyMask(obj, currentUser);
+      return this.naarClient(obj, currentUser, basis);
    }
 
    @HeliosUpdateObject(UpdateRefLidDto, RefLidDto)
    // LIDNR/INLOGNAAM/GMAIL moeten uniek zijn (CONFLICT) - staat al generiek in HeliosUpdateObject
    async UpdateObject(
       @CurrentUser() currentUser: RefLid,
+      @BaseUrl() basis: string,
       @Query('GUID') guid: string, @Body() data: UpdateRefLidDto): Promise<RefLid>
    {
       this.logger.verbose(`LedenController.UpdateObject(${safeStringify({currentUser, guid, data})})`);
@@ -128,9 +132,9 @@ export class LedenController extends HeliosController
 
       const ikBenHetZelf = currentUser.ID === id;
       const dbLid = await this.ledenService.GetObject(id).catch(() => undefined);
-      const update = await this.normaliserenData(data, false, currentUser, ikBenHetZelf, dbLid) as Prisma.RefLidUncheckedUpdateInput;
+      const update = await this.normaliserenData(data, false, currentUser, ikBenHetZelf, basis, dbLid) as Prisma.RefLidUncheckedUpdateInput;
       const obj = await this.ledenService.UpdateObject(id, update, currentUser.ID);
-      return this.privacyMask(obj, currentUser);
+      return this.naarClient(obj, currentUser, basis);
    }
 
    @HeliosDeleteObject()
@@ -265,6 +269,14 @@ export class LedenController extends HeliosController
    }
 
    // GEBOORTE_DATUM en MEDICAL zijn datums zonder tijdscomponent, geef enkel de datum (yyyy-MM-dd) terug
+   // het lid zoals de client het krijgt: privacyMask() en AVATAR als URL voor het adres van dit request
+   private naarClient<T extends Omit<RefLid, 'TEGOED'>>(obj: T, currentUser: RefLid, basis: string): T
+   {
+      const result = this.privacyMask(obj, currentUser);
+      result.AVATAR = avatarUrl(result.AVATAR, basis) ?? null;
+      return result;
+   }
+
    private datumVelden<T extends Omit<RefLid, 'TEGOED'>>(obj: T): T
    {
       obj.GEBOORTE_DATUM = toDateOnly(obj.GEBOORTE_DATUM) as unknown as Date;
@@ -361,7 +373,7 @@ export class LedenController extends HeliosController
    @ApiResponse({status: HttpStatus.OK, description: 'Avatar geupload, geeft de URL terug.', type: String})
    async UploadAvatar(
       @CurrentUser() currentUser: RefLid,
-      @Req() request: Request,
+      @BaseUrl() basis: string,
       @Body() data: UploadAvatarRequest): Promise<string>
    {
       this.logger.verbose(`LedenController.UploadAvatar(${safeStringify({currentUser, id: data?.ID})})`);
@@ -370,12 +382,11 @@ export class LedenController extends HeliosController
       bodyHeeftData(data);
       this.heeftDataToegangUploadAvatar(currentUser, data.ID);
 
-      const baseUrl = `${request.protocol}://${request.get('host')}`;
-      const avatarUrl = await this.ledenService.UploadAvatar(data.ID, data.FILE, baseUrl, currentUser.ID);
+      const bestandsnaam = await this.ledenService.UploadAvatar(data.ID, data.FILE, currentUser.ID);
 
       // als JSON string teruggeven: een kale string stuurt Nest als text/html,
       // waarop response.json() in Pegasus faalt
-      return JSON.stringify(avatarUrl);
+      return JSON.stringify(avatarUrl(bestandsnaam, basis));
    }
 
    // gedeelde verwerking van AddObject en UpdateObject.
@@ -390,6 +401,7 @@ export class LedenController extends HeliosController
       naamAltijdOpbouwen: boolean,
       currentUser: RefLid,
       ikBenHetZelf: boolean,
+      basis: string,
       dbLid?: RefLid): Promise<Prisma.RefLidUncheckedCreateInput | Prisma.RefLidUncheckedUpdateInput>
    {
       // een systeem account mag dezelfde velden zetten als de beheerder, zie PermissieService.heeftOnbeperkteDataToegang
@@ -456,6 +468,9 @@ export class LedenController extends HeliosController
          zet('STARTVERBOD');
          zet('OPGEZEGD');
          zet('AVATAR');
+         // de URL die GetObject(s) gaf weer terug naar de bestandsnaam, zie avatarBestandsnaam()
+         if (Object.prototype.hasOwnProperty.call(result, 'AVATAR'))
+            result.AVATAR = avatarBestandsnaam(result.AVATAR as string | null, basis);
       }
 
       // rollen (ROLLEN_ID) en de bijbehorende booleans, zie RollenBooleanEnCSV(). Of de rollen bestaan wordt bij het

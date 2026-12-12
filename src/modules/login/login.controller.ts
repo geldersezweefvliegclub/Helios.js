@@ -2,6 +2,7 @@ import {Controller, Get, HttpCode, HttpStatus, Logger, Post, Req, Res, UseGuards
 import {LoginService} from "./login.service";
 import {LocalAuthGuard} from "./guards/local-auth.guard";
 import {CurrentUser} from "./current-user.decorator";
+import {avatarUrl, BaseUrl} from "../../core/helpers/AvatarUrl";
 import {RefLid} from "@prisma/client";
 import {ApiBasicAuth, ApiBody, ApiExcludeEndpoint, ApiOkResponse, ApiProperty, ApiResponse, ApiTags} from "@nestjs/swagger";
 import {JwtRefreshAuthGuard} from "./guards/jwt-refresh-auth.guard";
@@ -134,10 +135,13 @@ export class LoginController
    @Get("GetUserInfo")
    @UseGuards(JwtAuthGuard)
    @ApiOkResponse({type: UserInfo, description: "Gegevens en rollen van het ingelogde lid"})
-   async getUserInfo(@CurrentUser() currentUser: RefLid): Promise<UserInfo>
+   async getUserInfo(@CurrentUser() currentUser: RefLid, @BaseUrl() basis: string): Promise<UserInfo>
    {
       this.logger.verbose(`LoginController.getUserInfo(${safeStringify({currentUser})})`);
-      return await this.loginService.GetUserInfo(currentUser);
+      const result = await this.loginService.GetUserInfo(currentUser);
+      // AVATAR als URL voor het adres van dit request, zie AvatarUrl.ts
+      result.LidData = {...result.LidData, AVATAR: avatarUrl(result.LidData.AVATAR, basis) ?? null};
+      return result;
    }
 
    // De response body blijft gelijk (helios-sync, Flarm.js e.d. gebruiken het access token), de browser krijgt

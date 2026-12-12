@@ -328,11 +328,12 @@ export class LedenService extends IHeliosService
       return result;
    }
 
-   // slaat een geuploade avatar-afbeelding op en zet AVATAR op het lid.
+   // slaat een geuploade avatar-afbeelding op en zet AVATAR op het lid. AVATAR krijgt alleen de bestandsnaam, de URL
+   // maakt de controller uit het adres van het request (zie AvatarUrl.ts). Geeft de bestandsnaam terug.
    // Deze aparte, gevalideerde upload-flow is de bedoelde manier voor een gewoon lid
    // om zijn eigen AVATAR te zetten (dat veld staat in normaliserenData() achter "enkel beheerder", zie
    // LedenController) - de bestandsvalidatie hier is zelf de waarborg, niet een rolcontrole op het veld
-   async UploadAvatar(id: number, file: string, baseUrl: string, actorId: number): Promise<string>
+   async UploadAvatar(id: number, file: string, actorId: number): Promise<string>
    {
       this.logger.verbose(`LedenService.UploadAvatar(${safeStringify({id})})`);
       const lid = await this.GetObject(id);
@@ -342,7 +343,9 @@ export class LedenService extends IHeliosService
          throw new HttpException(`Onjuiste bestandsextensie`, HttpStatus.UNPROCESSABLE_ENTITY);
 
       const afbeelding = Buffer.from(file.slice(gevonden.prefix.length), 'base64');
-      const bestandsnaam = `${lid.INLOGNAAM ?? ''}-${this.tijdstempelYmdHis(new Date())}${gevonden.extensie}`;
+      // GUID van het lid + tijdstempel: de GUID is er altijd, de inlognaam niet (niet verplicht bij inloggen met Google).
+      // Eerder geuploade avatars (met de inlognaam in de naam) houden hun bestand en URL
+      const bestandsnaam = `${lid.GUID}-${this.tijdstempelYmdHis(new Date())}${gevonden.extensie}`;
 
       const avatarDir = this.configService.get<string>('app_settings.AvatarDir') ?? '/var/www/html/avatars';
       try
@@ -357,11 +360,10 @@ export class LedenService extends IHeliosService
          throw new HttpException(`Avatar kon niet opgeslagen worden, controleer AVATAR_DIR (${avatarDir})`, HttpStatus.INTERNAL_SERVER_ERROR);
       }
 
-      const avatarUrl = `${baseUrl}/avatars/${bestandsnaam}`;
-      await this.UpdateObject(id, {AVATAR: avatarUrl}, actorId);
+      await this.UpdateObject(id, {AVATAR: bestandsnaam}, actorId);
 
-      this.logger.verbose(`LedenService.UploadAvatar() => ${safeStringify(avatarUrl)}`);
-      return avatarUrl;
+      this.logger.verbose(`LedenService.UploadAvatar() => ${safeStringify(bestandsnaam)}`);
+      return bestandsnaam;
    }
 
    // bepaalt het lid waarmee de cronjobs (bv. RoosterScheduler, DienstenScheduler) hun wijzigingen vastleggen in de

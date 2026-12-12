@@ -176,10 +176,10 @@ describe('systeem account zonder extra rol: data-controles laten door', () =>
       };
       const controller = new LedenController(ledenService as unknown as LedenService, service);
 
-      await controller.GetObjects(koppeling, new GetObjectsRefLedenRequest());
+      await controller.GetObjects(koppeling, 'https://api.example', new GetObjectsRefLedenRequest());
       expect(params?.TYPES).toBeUndefined();
 
-      await controller.GetObjects(gewoonLid, new GetObjectsRefLedenRequest());
+      await controller.GetObjects(gewoonLid, 'https://api.example', new GetObjectsRefLedenRequest());
       expect(params?.TYPES).not.toContain(LidType.SysteemAccount);
       expect(params?.TYPES).toContain(LidType.Lid);
    });

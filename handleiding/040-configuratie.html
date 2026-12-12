@@ -66,11 +66,20 @@
             <thead><tr><th>Instelling</th><th>Betekenis</th><th>Ontwikkeling</th><th>Productie</th></tr></thead>
             <tbody>
             <tr><td><code>PEGASUS_URL</code></td><td>Adres van Pegasus. Alleen dit adres mag Helios.js vanuit de browser gebruiken (CORS), en hier komt de gebruiker terug na inloggen met Google.</td><td><code>http://localhost:4200</code> (standaard)</td><td><code>https://&lt;pegasus domein&gt;</code></td></tr>
-            <tr><td><code>TRUST_PROXY</code></td><td>Helios.js draait achter Nginx Proxy Manager. Nodig om het IP adres van de gebruiker te kennen (blokkade na mislukte inlogpogingen).</td><td>leeg</td><td><code>1</code></td></tr>
+            <tr><td><code>TRUST_PROXY</code></td><td>Helios.js draait achter Nginx Proxy Manager. Nodig om het IP adres van de gebruiker te kennen (blokkade na mislukte inlogpogingen) en het adres waarop Helios.js bereikbaar is (de URL van een avatar, zie hieronder).</td><td>leeg</td><td><code>1</code></td></tr>
             <tr><td><code>COOKIE_SAMESITE</code></td><td>Instelling van de cookie waarmee de browser ingelogd blijft. <code>none</code> alleen als Pegasus en Helios.js op verschillende domeinen staan.</td><td>leeg (<code>lax</code>)</td><td>leeg, of <code>none</code></td></tr>
             </tbody>
         </table>
     </div>
+    <p>
+        De URL van een avatar maakt Helios.js uit het adres waarop het aangeroepen wordt (zie
+        <a href="120-module-leden.html">hoofdstuk 12</a>). Achter een vertrouwde proxy (<code>TRUST_PROXY</code>) gebruikt
+        het daarvoor <code>X-Forwarded-Proto</code>, <code>X-Forwarded-Host</code> en <code>X-Forwarded-Prefix</code>.
+        Staat Helios.js in een submap, bijvoorbeeld <code>https://mijn.gezc.org/helios/</code>, dan moet de proxy de
+        submap meesturen. In Nginx Proxy Manager, bij de custom location <code>/helios/</code> (tandwiel, Advanced):
+    </p>
+    <pre><code>proxy_set_header X-Forwarded-Prefix /helios;</code></pre>
+    <p>Zonder die regel ontbreekt <code>/helios</code> in de URL van de avatar en laadt de foto niet.</p>
 
     <h3>Inloggen met Google</h3>
     <p>Is <code>GOOGLE_CLIENT_ID</code> gezet, dan zijn de andere drie verplicht.</p>

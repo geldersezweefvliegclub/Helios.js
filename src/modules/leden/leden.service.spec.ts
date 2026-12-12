@@ -83,3 +83,41 @@ describe('LedenService controle ROLLEN_ID', () =>
       expect(await status(service.UpdateObject(10, {LIDNR: '202601'}, 1))).toBe(200);
    });
 });
+
+describe('LedenService.UploadAvatar', () =>
+{
+   const GUID = '0193a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b';
+   // lid zonder inlognaam: logt in met Google
+   const dbLid = {ID: 10, GUID, NAAM: 'Lid', INLOGNAAM: null} as RefLid;
+   let avatarDir: string;
+   let service: LedenService;
+
+   beforeAll(async () =>
+   {
+      const fs = await import('fs/promises');
+      const os = await import('os');
+      const path = await import('path');
+      avatarDir = await fs.mkdtemp(path.join(os.tmpdir(), 'avatars-'));
+      const dbService = {refLid: {findUnique: jest.fn(async () => dbLid)}};
+      service = new LedenService(
+         dbService as unknown as DbService,
+         {emit: jest.fn()} as unknown as EventEmitter2,
+         {} as ProgressieService,
+         {get: () => avatarDir} as unknown as ConfigService,
+         (await maakPermissieService()).service,
+         {} as TypesService);
+      jest.spyOn(service, 'UpdateObject').mockResolvedValue(dbLid);
+   });
+
+   afterAll(async () => (await import('fs/promises')).rm(avatarDir, {recursive: true, force: true}));
+
+   it('slaat alleen de bestandsnaam op: GUID van het lid met tijdstempel, ook zonder inlognaam', async () =>
+   {
+      const bestandsnaam = await service.UploadAvatar(10, 'data:image/png;base64,iVBORw0KGgo=', 1);
+
+      expect(bestandsnaam).toMatch(new RegExp(`^${GUID}-\\d{14}\\.png$`));
+      const fs = await import('fs/promises');
+      expect(await fs.readdir(avatarDir)).toEqual([bestandsnaam]);
+      expect(service.UpdateObject).toHaveBeenCalledWith(10, {AVATAR: bestandsnaam}, 1);
+   });
+});

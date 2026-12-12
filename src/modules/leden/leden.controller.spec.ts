@@ -30,8 +30,9 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
 
    const beheerder = maakLid({ID: 1, BEHEERDER: true, ROLLEN_ID: `${Rol.Beheerder}`});
    const rooster = maakLid({ID: 2, ROLLEN_ID: `${Rol.Rooster}`});
+   const BASIS = 'https://api.example/helios';
    const update = (currentUser: RefLid, data: Partial<UpdateRefLidDto>) =>
-      controller.UpdateObject(currentUser, dbLid.GUID, {...data} as UpdateRefLidDto);
+      controller.UpdateObject(currentUser, BASIS, dbLid.GUID, {...data} as UpdateRefLidDto);
    const status = async (actie: Promise<unknown>) => actie.then(() => 200, (e: HttpException) => e.getStatus());
 
    beforeEach(async () =>
@@ -103,6 +104,17 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
       dbLid = maakLid();
       expect(await status(update(beheerder, {LIDTYPE_ID: LidType.SysteemAccount, WACHTWOORD: wachtwoord(12)}))).toBe(HttpStatus.BAD_REQUEST);
       expect(await status(update(beheerder, {LIDTYPE_ID: LidType.SysteemAccount, WACHTWOORD: wachtwoord(32)}))).toBe(200);
+   });
+
+   it('AVATAR: de URL uit GetObject wordt weer de bestandsnaam, het antwoord geeft de URL', async () =>
+   {
+      const obj = await update(beheerder, {AVATAR: `${BASIS}/avatars/abc-20261212151230.png`});
+      expect(opgeslagen.AVATAR).toBe('abc-20261212151230.png');
+      expect(obj.AVATAR).toBe(`${BASIS}/avatars/abc-20261212151230.png`);
+
+      // een externe of oude URL blijft zoals hij is
+      await update(beheerder, {AVATAR: 'https://oud.gezc.org/avatars/piet-2020.jpg'});
+      expect(opgeslagen.AVATAR).toBe('https://oud.gezc.org/avatars/piet-2020.jpg');
    });
 
    it('beheerder DDWV mag LIDNR wijzigen, maar geen GMAIL', async () =>

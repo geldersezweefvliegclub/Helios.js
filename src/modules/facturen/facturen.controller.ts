@@ -10,6 +10,7 @@ import {
 } from "../../core/controllers/helios/helios.controller";
 import {FactuurResponse} from "./FactuurResponse";
 import {CurrentUser} from "../login/current-user.decorator";
+import {avatarUrl, BaseUrl} from "../../core/helpers/AvatarUrl";
 import {Prisma, RefLid} from "@prisma/client";
 import {GetObjectsOperFacturenResponse} from "./GetObjectsOperFacturenResponse";
 import {GetObjectsOperFacturenRequest} from "./GetObjectsOperFacturenRequest";
@@ -167,12 +168,16 @@ export class FacturenController  extends HeliosController
    })
    async NogTeFactureren(
       @CurrentUser() currentUser: RefLid,
+      @BaseUrl() basis: string,
       @Query() queryParams: NogTeFacturerenRequest): Promise<IHeliosGetObjectsResponse<NogTeFacturerenResponse>>
    {
       this.logger.verbose(`FacturenController.NogTeFactureren(${safeStringify({currentUser, queryParams})})`);
       this.permissieService.heeftToegang(currentUser, 'Facturen.NogTeFactureren');
       this.heeftDataToegangNogTeFactureren(currentUser);
-      return await this.FacturenService.NogTeFactureren(queryParams.JAAR, queryParams.HASH);
+      const result = await this.FacturenService.NogTeFactureren(queryParams.JAAR, queryParams.HASH);
+      // AVATAR als URL voor het adres van dit request, zie AvatarUrl.ts
+      result.dataset = result.dataset.map(lid => ({...lid, AVATAR: avatarUrl(lid.AVATAR, basis) ?? null}));
+      return result;
    }
 
    @Post('AanmakenFacturen')
