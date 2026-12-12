@@ -220,6 +220,8 @@
             tabbladen) elkaar niet uitloggen.</li>
         <li>De blokkade na te veel mislukte pogingen (5 binnen 15 minuten) wordt in het geheugen bijgehouden, per
             instantie, en verdwijnt bij een herstart.</li>
+        <li>Een geweigerde poging (<code>429</code>) wordt als warning gelogd, met het IP adres van de client erbij. Achter
+            Nginx Proxy Manager is dat alleen het echte adres als <code>TRUST_PROXY</code> gezet is.</li>
     </ul>
 
     <footer>Helios — GeZC</footer>

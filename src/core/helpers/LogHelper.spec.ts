@@ -1,4 +1,34 @@
-import {maakLogFilter, maakNaamFilter} from './LogHelper';
+import {ArgumentsHost, Logger} from '@nestjs/common';
+import {logFailedRequest, maakLogFilter, maakNaamFilter} from './LogHelper';
+
+describe('logFailedRequest', () =>
+{
+   const host = {switchToHttp: () => ({getRequest: () => ({method: 'GET', originalUrl: '/Leden/GetObjects', ip: '203.0.113.7'})})} as unknown as ArgumentsHost;
+   const maakLogger = () => ({warn: jest.fn(), verbose: jest.fn()}) as unknown as Logger & {warn: jest.Mock, verbose: jest.Mock};
+
+   it('logt 304 (data ongewijzigd) niet als warning, maar als verbose', () =>
+   {
+      const logger = maakLogger();
+      logFailedRequest(logger, host, 304, 'Data is ongewijzigd');
+      expect(logger.warn).not.toHaveBeenCalled();
+      expect(logger.verbose).toHaveBeenCalledWith('GET /Leden/GetObjects => 304 Data is ongewijzigd');
+   });
+
+   it('logt bij 429 ook het IP adres', () =>
+   {
+      const logger = maakLogger();
+      logFailedRequest(logger, host, 429, 'Te veel mislukte inlogpogingen');
+      expect(logger.warn).toHaveBeenCalledWith('GET /Leden/GetObjects => 429 Te veel mislukte inlogpogingen (IP 203.0.113.7)');
+   });
+
+   it('logt een fout (4xx/5xx) als warning', () =>
+   {
+      const logger = maakLogger();
+      logFailedRequest(logger, host, 401, 'Geen toegang');
+      expect(logger.warn).toHaveBeenCalledWith('GET /Leden/GetObjects => 401 Geen toegang');
+      expect(logger.verbose).not.toHaveBeenCalled();
+   });
+});
 
 describe('maakLogFilter (IGNORE_LOGGING)', () =>
 {

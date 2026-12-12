@@ -1,4 +1,4 @@
-import {ArgumentsHost, Logger} from "@nestjs/common";
+import {ArgumentsHost, HttpStatus, Logger} from "@nestjs/common";
 import {Request} from "express";
 
 // Keys die nooit naar de logs geschreven mogen worden (plaintext/gehashte wachtwoorden, tokens).
@@ -10,9 +10,18 @@ export function safeStringify(value: unknown): string {
 }
 
 // Gedeeld door elke exception filter: logt een warning wanneer een API request niet succesvol afgehandeld kon worden.
+// Een status onder de 400 is geen fout (bijv. 304 als de data ongewijzigd is), die wordt alleen als verbose gelogd.
+// Bij 429 (te veel mislukte inlogpogingen) komt ook het IP adres in de log, om te zien waar de pogingen vandaan komen.
+// Achter een reverse proxy is dat alleen het echte adres van de client als TRUST_PROXY gezet is.
 export function logFailedRequest(logger: Logger, host: ArgumentsHost, status: number, message: string): void {
     const request = host.switchToHttp().getRequest<Request>();
-    logger.warn(`${request.method} ${request.originalUrl} => ${status} ${message}`);
+    const ip = status === HttpStatus.TOO_MANY_REQUESTS ? ` (IP ${request.ip})` : '';
+    const bericht = `${request.method} ${request.originalUrl} => ${status} ${message}${ip}`;
+
+    if (status < 400)
+        logger.verbose(bericht);
+    else
+        logger.warn(bericht);
 }
 
 // Maakt een filter voor IGNORE_LOGGING: een komma gescheiden lijst van "Class.method" of "Class" entries.

@@ -394,7 +394,8 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         <li><strong>Antwoord van GetObjects</strong> — altijd <code>{ totaal, hash, dataset }</code>. De
             <code>hash</code> is een controlegetal van de gegevens: stuurt Pegasus de hash van de vorige keer mee
             (<code>HASH=</code>) en is er niets veranderd, dan antwoordt Helios.js met <strong>304</strong> en gebruikt
-            Pegasus wat het al had.</li>
+            Pegasus wat het al had. Een 304 is geen fout: hij wordt alleen op niveau <code>verbose</code> gelogd, niet
+            als warning.</li>
     </ul>
     <pre><code>async GetObjects(params: GetObjectsRefVliegtuigenRequest)
 {
