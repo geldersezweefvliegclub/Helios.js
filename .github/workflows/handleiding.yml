@@ -1,5 +1,6 @@
 # Publiceert de handleiding (map handleiding/) op GitHub Pages, bij iedere push naar main die de handleiding wijzigt.
 # Eenmalig instellen in GitHub: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# Opnieuw publiceren zonder wijziging: Actions → Handleiding → Run workflow (of Re-run jobs bij een mislukte run).
 name: Handleiding
 
 on:
