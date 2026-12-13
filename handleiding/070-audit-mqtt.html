@@ -251,7 +251,8 @@ client.on('message', (topic, bericht) =&gt; {
         Een heartbeat gaat alleen weg als de applicatie opgestart is en er een MQTT verbinding is. De verbinding wordt
         bij het opstarten gemaakt; valt hij weg, dan probeert de MQTT client het iedere 5 seconden opnieuw
         (<code>reconnectPeriod</code> in <code>MqttService</code>). Zonder broker-URL staat MQTT uit en is er geen
-        heartbeat; de applicatie zet dan een waarschuwing in de log.
+        heartbeat; de applicatie zet dan een waarschuwing in de log. Het heartbeat bericht wordt op dezelfde momenten
+        wel gemaakt, voor <code>GET /Health</code> (zie <a href="#health">7.8</a>).
     </p>
 
     <h3>Bewaard op de broker (retained) en de Last Will</h3>
@@ -412,6 +413,42 @@ docker exec -it helios-mqtt mosquitto_pub -t 'gezc/heartbeat/test/Local' -m '{"N
         </tbody>
     </table></div>
     <p>200 fouten in de log, 3 heartbeats op de bus.</p>
+
+    <h2 id="health">7.8 Health endpoint</h2>
+    <p>
+        Iedere applicatie heeft een <code>GET /Health</code>, zonder inloggen, voor de Docker healthcheck of een andere
+        monitor. Het antwoord is het laatst gemaakte heartbeat bericht (<code>HeartbeatService.health()</code>), zodat
+        de healthcheck en de heartbeat altijd hetzelfde zeggen: HTTP 200 als <code>STATUS_GOED</code> waar is, anders 503.
+        Een healthcheck hoeft dus alleen naar de HTTP status te kijken. Voor de eerste heartbeat (opstarten) en na
+        <code>Applicatie gestopt</code> is het antwoord 503.
+    </p>
+    <pre><code>GET /Health  =&gt;  200
+{"NAAM":"Helios API/Productie","STATUS_GOED":true,"TIJD":"2026-12-13T21:13:00.000Z",
+ "DETAILS":{"UPTIME":12.5,"VERSIE":"1.0.0","LAATSTE_FOUT_TIJD":null,"LAATSTE_FOUT":null}}</code></pre>
+    <p>
+        Het bericht wordt gemaakt op dezelfde momenten als de heartbeat (7.6), ook als er geen MQTT verbinding is; dan
+        wordt het alleen niet verstuurd. Een fout maakt <code>/Health</code> dus 503 vanaf de fout heartbeat (een seconde
+        na de fout) tot de volgende minuut heartbeat. Zonder MQTT verbinding telt <code>/Health</code> de fouten sinds het
+        vorige gemaakte bericht; de eerste heartbeat die na een storing weer verstuurd wordt, telt zoals altijd alle
+        fouten sinds de vorige verstuurde heartbeat, en <code>/Health</code> geeft dan weer precies die heartbeat.
+    </p>
+    <div class="tabel-scroll"><table class="functies drie">
+        <thead><tr><th>Applicatie</th><th>Waar</th><th>Poort</th></tr></thead>
+        <tbody>
+        <tr><td>Helios.js, Flarm.js, helios2chat</td><td><code>HealthController</code> in <code>src/mqtt/health.controller.ts</code>, in de eigen HTTP server.</td><td>Die van de applicatie (3000; helios2chat <code>PORT</code>, standaard 3001).</td></tr>
+        <tr><td>helios-sync, helios2email, helios_ddwv, gsheet2helios</td><td>Achtergrondprocessen zonder HTTP server: <code>HealthServer</code> (<code>health.server.ts</code>), een kleine HTTP listener die alleen <code>GET /Health</code> beantwoordt (andere verzoeken: 404).</td><td><code>HEALTH_PORT</code>, standaard 3000; <code>0</code> zet hem uit.</td></tr>
+        <tr><td>Pegasus</td><td>nginx (<code>nginx/conf.d/default.conf</code>): een vast antwoord <code>{"NAAM":"Pegasus","STATUS_GOED":true}</code> zolang nginx draait. Pegasus is een statische app en heeft geen heartbeat.</td><td>80</td></tr>
+        </tbody>
+    </table></div>
+    <p>
+        Het pad is niet hoofdlettergevoelig (<code>/health</code> werkt ook). De Docker images hebben een
+        <code>HEALTHCHECK</code> op <code>/Health</code> (iedere 30 seconden, 3 keer mislukt = <em>unhealthy</em>). Een
+        enkele fout maakt de container daardoor niet <em>unhealthy</em>: de 503 duurt hooguit een minuut. Overschrijft een
+        docker compose de healthcheck, laat die dan ook <code>/Health</code> aanroepen en alleen 200 goed rekenen:
+    </p>
+    <pre><code>healthcheck:
+  test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/Health', r =&gt; process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () =&gt; process.exit(1))"]
+  interval: 30s</code></pre>
 
     <footer>Helios — GeZC</footer>
 </main>

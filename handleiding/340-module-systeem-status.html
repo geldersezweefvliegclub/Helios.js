@@ -17,7 +17,7 @@
     <h1>34. Systeemstatus</h1>
     <p>
         De module <code>systeem-status</code> laat zien of de applicaties van Helios goed werken. Iedere applicatie
-        (Helios.js zelf, helios-sync, helios2chat, helios2email, Flarm.js) verstuurt regelmatig een
+        (Helios.js zelf, helios-sync, helios2chat, helios2email, Flarm.js, helios_ddwv, gsheet2helios) verstuurt regelmatig een
         <em>heartbeat</em> op MQTT, topic <code>gezc/heartbeat/&lt;applicatie&gt;/&lt;INSTANCE&gt;</code>. De module luistert naar die topics en onthoudt per
         applicatie de laatste heartbeat. Er zijn drie endpoints:
     </p>

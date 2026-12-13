@@ -128,6 +128,9 @@ HELIOS_PASSWORD=...</code></pre>
             opstarten, iedere minuut en direct na een fout (<a href="070-audit-mqtt.html#heartbeat">7.6</a>). In Pegasus
             is de status te zien bij Systeemstatus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>). Een
             verbroken MQTT verbinding wordt iedere 5 seconden opnieuw opgezet.</li>
+        <li><code>GET /Health</code> (zonder inloggen, poort <code>PORT</code>, standaard 3001) geeft het laatste heartbeat bericht: 200 als
+            <code>STATUS_GOED</code>, anders 503, ook zonder MQTT. De Docker image gebruikt het als healthcheck
+            (<a href="070-audit-mqtt.html#health">7.8</a>).</li>
         <li>De log gaat naar de console en, als <code>LOGGER_SERVER_URL</code> gezet is, naar Seq.</li>
     </ul>
 
@@ -136,7 +139,7 @@ HELIOS_PASSWORD=...</code></pre>
         <table>
             <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>
             <tbody>
-            <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (verbinding, abonnement, berichten omzetten naar events), de events en types, de heartbeat.</td></tr>
+            <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (verbinding, abonnement, berichten omzetten naar events), de events en types, de heartbeat en <code>HealthController</code> (<code>GET /Health</code>).</td></tr>
             <tr><td><code>src/helios</code></td><td>De REST API van Helios.js: <code>ApiService</code> en <code>LoginService</code>.</td></tr>
             <tr><td><code>src/google</code></td><td><code>GoogleService</code>: berichten plaatsen als Chat app, de app aan een space toevoegen, mail via Gmail. <code>chat-tekst.ts</code> voor de regelafbreking.</td></tr>
             <tr><td><code>src/mqtt2chat</code></td><td>De workers per tabel (<code>JournaalWorker</code>) en <code>ChatKoppelingService</code> (<code>chat-koppelingen.json</code>).</td></tr>

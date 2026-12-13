@@ -132,4 +132,73 @@ describe('HeartbeatService', () =>
       expect(verstuurd[2].STATUS_GOED).toBe(true);
       expect(verstuurd[2].DETAILS.LAATSTE_FOUT).toBe('fout');
    });
+   it('health: voor de eerste heartbeat is de status niet goed', () =>
+   {
+      expect(service.health().STATUS_GOED).toBe(false);
+   });
+
+   it('health: geeft het laatst verstuurde heartbeat bericht', () =>
+   {
+      service.onApplicationBootstrap();
+      expect(service.health()).toBe(verstuurd[0]);
+
+      jest.advanceTimersByTime(20000);
+      service.minuutHeartbeat();
+      expect(service.health()).toBe(verstuurd[1]);
+   });
+
+   it('health: een fout maakt de status niet goed tot de volgende heartbeat', () =>
+   {
+      service.onApplicationBootstrap();
+      service.registreerFout('[DbService] database niet bereikbaar', new Date());
+      jest.advanceTimersByTime(1000);                       // fout heartbeat na de buffer
+      expect(service.health().STATUS_GOED).toBe(false);
+      expect(service.health().DETAILS.LAATSTE_FOUT).toBe('[DbService] database niet bereikbaar');
+
+      jest.advanceTimersByTime(20000);
+      service.minuutHeartbeat();
+      expect(service.health().STATUS_GOED).toBe(true);
+      expect(service.health().DETAILS.LAATSTE_FOUT).toBe('[DbService] database niet bereikbaar');
+   });
+
+   it('health: zonder MQTT verbinding wordt het bericht gemaakt maar niet verstuurd', () =>
+   {
+      verbonden = false;
+      service.onApplicationBootstrap();
+      expect(verstuurd).toHaveLength(0);
+      expect(service.health().STATUS_GOED).toBe(true);
+
+      service.registreerFout('[MqttService] broker niet bereikbaar', new Date());
+      jest.advanceTimersByTime(1000);
+      expect(service.health().STATUS_GOED).toBe(false);
+
+      jest.advanceTimersByTime(20000);
+      service.minuutHeartbeat();
+      expect(service.health().STATUS_GOED).toBe(true);     // geen nieuwe fout sinds het vorige bericht
+      expect(verstuurd).toHaveLength(0);
+   });
+
+   it('health: de eerste verstuurde heartbeat na een storing telt de fouten zonder verbinding wel mee', () =>
+   {
+      verbonden = false;
+      service.onApplicationBootstrap();
+      service.registreerFout('[MqttService] broker niet bereikbaar', new Date());
+      jest.advanceTimersByTime(21000);
+      service.minuutHeartbeat();
+      expect(service.health().STATUS_GOED).toBe(true);
+
+      verbonden = true;
+      service.onVerbonden();
+      expect(verstuurd[0].STATUS_GOED).toBe(false);
+      expect(service.health()).toBe(verstuurd[0]);
+   });
+
+   it('health: na het afsluiten "Applicatie gestopt", ook zonder verbinding', async () =>
+   {
+      verbonden = false;
+      service.onApplicationBootstrap();
+      await service.beforeApplicationShutdown();
+      expect(service.health().STATUS_GOED).toBe(false);
+      expect(service.health().DETAILS.LAATSTE_FOUT).toBe('Applicatie gestopt');
+   });
 });

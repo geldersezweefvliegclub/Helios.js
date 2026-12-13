@@ -89,8 +89,9 @@
             zijn, staat niet in gsheet2helios maar in de sheet zelf, in de statuskolom
             (<a href="570-gsheet-sheets.html#status">57.5</a>). Een herstart of een gemiste cron job is daarom geen
             probleem: de volgende verwerking pakt de regels op die nog geen status hebben.</li>
-        <li><strong>Geen MQTT.</strong> gsheet2helios abonneert niet op de wijzigingen van Helios.js
-            (<a href="070-audit-mqtt.html#mqtt">7.3</a>) en verstuurt geen heartbeat; alles gaat via de cron job.</li>
+        <li><strong>MQTT alleen voor de heartbeat.</strong> gsheet2helios abonneert niet op de wijzigingen van Helios.js
+            (<a href="070-audit-mqtt.html#mqtt">7.3</a>); alles gaat via de cron job. Met <code>MQTT_BROKER_URL</code>
+            verstuurt het wel een heartbeat (<a href="070-audit-mqtt.html#heartbeat">7.6</a>).</li>
     </ul>
 
     <h2 id="helios">56.3 Toegang tot Helios.js</h2>
@@ -197,7 +198,10 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>CRON_TRIGGER</code></td><td>Wanneer de sheets verwerkt worden, als cron expressie. Standaard <code>*/15 6-23 * 1-10 *</code> (<a href="#werking">56.2</a>), ook in <code>.env.example</code>. Bij het opstarten staat de gebruikte expressie in de log.</td></tr>
             <tr><td><code>CRON_TIMEZONE</code></td><td>Tijdzone van de cron job, standaard <code>Europe/Amsterdam</code>.</td></tr>
             <tr><td><code>LOGGER_LEVEL</code>, <code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logniveau (standaard <code>info</code>) en de Seq server (<a href="040-configuratie.html#logging">4.5</a>).</td></tr>
-            <tr><td><code>INSTANCE</code>, <code>NODE_ENV</code></td><td>Naam van de installatie en de omgeving, in iedere logregel (standaard <code>Local</code>).</td></tr>
+            <tr><td><code>INSTANCE</code>, <code>NODE_ENV</code></td><td>Naam van de installatie en de omgeving, in iedere logregel en de heartbeat (standaard <code>Local</code>).</td></tr>
+            <tr><td><code>MQTT_BROKER_URL</code></td><td>Url van de MQTT broker, bijv. <code>mqtt://mosquitto:1883</code>, alleen voor de heartbeat. Weglaten of leeg = MQTT uit, geen heartbeat.</td></tr>
+            <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inlog bij de broker, leeg = anoniem.</td></tr>
+            <tr><td><code>HEALTH_PORT</code></td><td>Poort van <code>GET /Health</code> (<a href="070-audit-mqtt.html#health">7.8</a>), standaard <code>3000</code>; <code>0</code> zet het health endpoint uit (de Docker healthcheck faalt dan).</td></tr>
             </tbody>
         </table>
     </div>
@@ -244,9 +248,16 @@ HELIOS_PASSWORD=...</code></pre>
             de regel krijgt geen status en wordt bij de volgende verwerking opnieuw geprobeerd. De volgende regels en
             sheets worden gewoon verwerkt. Een mislukte e-mail wordt alleen gelogd. Zie
             <a href="570-gsheet-sheets.html#fouten">57.7</a>.</li>
-        <li>Er gaat geen foutmail naar ICT en er is <strong>geen heartbeat</strong>: gsheet2helios staat niet bij
-            Systeemstatus in Pegasus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>). Of de koppeling werkt is
-            te zien aan de statuskolom van de sheets en in de log.</li>
+        <li>Er gaat geen foutmail naar ICT. Of de koppeling werkt is te zien aan de statuskolom van de sheets, in de log
+            en aan de heartbeat:</li>
+        <li>gsheet2helios verstuurt een heartbeat op <code>gezc/heartbeat/gsheet2helios/&lt;INSTANCE&gt;</code>, direct na het opstarten,
+            iedere minuut en direct na een fout (<a href="070-audit-mqtt.html#heartbeat">7.6</a>). In Pegasus is de status
+            te zien bij Systeemstatus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>). Zonder
+            <code>MQTT_BROKER_URL</code> is er geen heartbeat. MQTT wordt alleen voor de heartbeat gebruikt: gsheet2helios abonneert
+            niet op berichten van Helios.js.</li>
+        <li><code>GET /Health</code> op <code>HEALTH_PORT</code> (standaard 3000) geeft het laatste heartbeat bericht:
+            200 als <code>STATUS_GOED</code>, anders 503, ook zonder MQTT. De Docker image gebruikt het als healthcheck
+            (<a href="070-audit-mqtt.html#health">7.8</a>).</li>
         <li>De log gaat naar de console en, als <code>LOGGER_SERVER_URL</code> gezet is, naar Seq. Iedere gezette
             competentie staat in de log (<code>progressie gezet &lt;email&gt; &lt;ID&gt;</code>), net als iedere regel die
             niet verwerkt kon worden (niveau <code>error</code> of <code>warn</code>).</li>
@@ -257,9 +268,10 @@ HELIOS_PASSWORD=...</code></pre>
         <table>
             <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>
             <tbody>
-            <tr><td><code>src/main.ts</code>, <code>src/env.ts</code>, <code>src/app.module.ts</code></td><td>Start als NestJS application context (geen webserver), met Winston als logger; <code>.env</code> inlezen vóór de rest; configuratie (Joi schema) en de cron module.</td></tr>
+            <tr><td><code>src/main.ts</code>, <code>src/env.ts</code>, <code>src/app.module.ts</code></td><td>Start als NestJS application context (geen webserver; alleen <code>HealthServer</code> voor <code>GET /Health</code>), met Winston als logger; <code>.env</code> inlezen vóór de rest; configuratie (Joi schema) en de cron module.</td></tr>
             <tr><td><code>src/verwerk</code></td><td><code>VerwerkScheduler</code>: leest <code>sheets.json</code> en start de verwerking met <code>@Cron</code>. <code>VerwerkService.sheet2Vinkje</code>: de verwerking van één sheet, regel voor regel (<a href="570-gsheet-sheets.html#regel">57.2</a>). <code>dto/verwerk.dto.ts</code>: de velden van een sheet en de controle van <code>sheets.json</code> (<code>leesSheets</code>).</td></tr>
             <tr><td><code>src/google</code></td><td><code>GoogleService</code>: tabbladen en cellen lezen, cellen schrijven (Sheets API) en e-mail versturen (Gmail API).</td></tr>
+            <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (alleen de verbinding, voor de heartbeat), de heartbeat en <code>HealthServer</code> (<code>GET /Health</code>).</td></tr>
             <tr><td><code>src/helios/services</code></td><td>De REST API van Helios.js: <code>APIService</code> (verzoeken, token vernieuwen bij 401), <code>LoginService</code> (inloggen, iedere 10 minuten vernieuwen), <code>LedenService</code> (ledenlijst met hash, in het geheugen) en <code>ProgressieService</code> (progressie lezen en toevoegen).</td></tr>
             <tr><td><code>templates</code></td><td>De HTML templates van de e-mails en het logo (<code>gezc-logo.png</code>).</td></tr>
             <tr><td><code>test</code></td><td><code>helios-login.test.ts</code>: het ingelogd blijven tegen een nep Helios.js api. <code>verwerk.test.ts</code>: de verwerking van een sheet tegen een nep Helios.js api (die onbekende parameters en velden weigert zoals Helios.js) en een nep Google (<code>npm test</code>).</td></tr>

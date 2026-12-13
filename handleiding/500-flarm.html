@@ -174,6 +174,9 @@ HELIOS_PASSWORD=...</code></pre>
         <li>Flarm.js verstuurt een heartbeat op <code>gezc/heartbeat/Flarm API/&lt;INSTANCE&gt;</code>, iedere minuut en
             direct na een fout (<a href="070-audit-mqtt.html#heartbeat">7.6</a>). In Pegasus is de status te zien bij
             Systeemstatus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>).</li>
+        <li><code>GET /Health</code> (zonder inloggen, poort 3000) geeft het laatste heartbeat bericht: 200 als
+            <code>STATUS_GOED</code>, anders 503, ook zonder MQTT. De Docker image gebruikt het als healthcheck
+            (<a href="070-audit-mqtt.html#health">7.8</a>).</li>
         <li>De log gaat naar de console en, als <code>LOGGER_SERVER_URL</code> gezet is, naar Seq. Iedere start, landing,
             gedetecteerde startmethode en sleephoogte staat in de log (<code>------- STARTING</code>,
             <code>------- LANDING</code>, <code>StartMethode</code>, <code>------- SLEEPHOOGTE</code>), zodat achteraf
@@ -195,7 +198,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>src/flarm-ogn</code></td><td><code>FlarmOgnService</code>: verbinding met de APRS server, parsen (<code>AprsMessage</code>), filteren en het Kalman filter (<code>KalmanFilter3D</code>); de simulator en de opname van ruwe berichten (<code>ogn-recorder.ts</code>).</td></tr>
             <tr><td><code>src/processing</code></td><td><code>ProcessingService</code> (<code>processing.ts</code>): de vluchtstatus, landing zonder signaal, startmethode, sleepvliegtuig zoeken en aanmelden. De opname van verwerkte berichten (<code>parsed-logger.ts</code>).</td></tr>
             <tr><td><code>src/helios</code></td><td><code>HeliosInboundWorker</code> (gegevens uit Helios in het geheugen, de polygoon), <code>HeliosOutboundWorker</code> (wijzigingen naar Helios) en in <code>apiservice</code> een service per endpoint.</td></tr>
-            <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (wijzigingen van Helios.js) en de heartbeat.</td></tr>
+            <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (wijzigingen van Helios.js), de heartbeat en <code>HealthController</code> (<code>GET /Health</code>).</td></tr>
             <tr><td><code>src/pegasus</code></td><td><code>PegasusService</code> (welke updates gaan naar Pegasus) en de websocket (<code>websocket.gateway.ts</code>).</td></tr>
             <tr><td><code>src/shared</code></td><td>De namen van de events en de <code>GliderStatus</code>.</td></tr>
             <tr><td><code>src/common</code></td><td>Configuratie (<code>configuration.ts</code>) en hulpfuncties.</td></tr>

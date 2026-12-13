@@ -83,6 +83,7 @@ const HOOFDSTUKKEN = [
             {id: 'module', titel: 'De MqttModule'},
             {id: 'heartbeat', titel: 'Heartbeat'},
             {id: 'stortvloed', titel: 'Geen stortvloed aan heartbeats'},
+            {id: 'health', titel: 'Health endpoint'},
         ],
     },
     {

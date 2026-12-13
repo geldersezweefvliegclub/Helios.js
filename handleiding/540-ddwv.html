@@ -142,7 +142,10 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>CRON_TIMEZONE</code></td><td>Tijdzone van de cron job, standaard <code>Europe/Amsterdam</code>.</td></tr>
             <tr><td><code>DDWV_ERROR_EMAIL</code></td><td>Ontvanger van de foutmails: mislukte aanroepen van Helios.js, mails die niet verstuurd konden worden en een ontbrekend rooster (<a href="#fouten">54.5</a>). Zonder waarde geen foutmail.</td></tr>
             <tr><td><code>LOGGER_LEVEL</code>, <code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logniveau (standaard <code>info</code>) en de Seq server (<a href="040-configuratie.html#logging">4.5</a>).</td></tr>
-            <tr><td><code>INSTANCE</code></td><td>Naam van de installatie, bijv. <code>Productie</code>, standaard <code>Local</code>; in de log.</td></tr>
+            <tr><td><code>INSTANCE</code></td><td>Naam van de installatie, bijv. <code>Productie</code>, standaard <code>Local</code>; in de log en de heartbeat.</td></tr>
+            <tr><td><code>MQTT_BROKER_URL</code></td><td>Url van de MQTT broker, bijv. <code>mqtt://mosquitto:1883</code>, alleen voor de heartbeat. Weglaten of leeg = MQTT uit, geen heartbeat.</td></tr>
+            <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inlog bij de broker, leeg = anoniem.</td></tr>
+            <tr><td><code>HEALTH_PORT</code></td><td>Poort van <code>GET /Health</code> (<a href="070-audit-mqtt.html#health">7.8</a>), standaard <code>3000</code>; <code>0</code> zet het health endpoint uit (de Docker healthcheck faalt dan).</td></tr>
             </tbody>
         </table>
     </div>
@@ -191,9 +194,15 @@ HELIOS_PASSWORD=...</code></pre>
             staan in de log de datum, het aantal aanmeldingen met de drempels
             (<code>Aantal aanmeldingen voor ...</code>), de uitkomst (<code>Uitkomst voor ...: LIEREN</code>) en iedere
             verstuurde mail (<code>Vlieger mail verstuurd naar ...</code>, <code>Crew mail verstuurd naar ...</code>).</li>
-        <li>helios_ddwv heeft geen MQTT verbinding en verstuurt geen heartbeat; het staat dus niet bij Systeemstatus
-            (<a href="340-module-systeem-status.html">hoofdstuk 34</a>). Of de beslissing genomen is, is te zien in de
-            log en in het rooster en de daginfo van morgen.</li>
+        <li>helios_ddwv verstuurt een heartbeat op <code>gezc/heartbeat/helios_ddwv/&lt;INSTANCE&gt;</code>, direct na het opstarten,
+            iedere minuut en direct na een fout (<a href="070-audit-mqtt.html#heartbeat">7.6</a>). In Pegasus is de status
+            te zien bij Systeemstatus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>). Zonder
+            <code>MQTT_BROKER_URL</code> is er geen heartbeat. MQTT wordt alleen voor de heartbeat gebruikt: helios_ddwv abonneert
+            niet op berichten van Helios.js.</li>
+        <li><code>GET /Health</code> op <code>HEALTH_PORT</code> (standaard 3000) geeft het laatste heartbeat bericht:
+            200 als <code>STATUS_GOED</code>, anders 503, ook zonder MQTT. De Docker image gebruikt het als healthcheck
+            (<a href="070-audit-mqtt.html#health">7.8</a>).</li>
+        <li>Of de beslissing genomen is, is te zien in de log en in het rooster en de daginfo van morgen.</li>
     </ul>
 
     <h2 id="code">54.6 Opbouw van de code</h2>
@@ -205,6 +214,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>src/helios/services</code></td><td>De REST API van Helios.js: <code>APIService</code> (aanroepen, sessie herstellen, foutmail), <code>LoginService</code> (inloggen en iedere 10 minuten vernieuwen) en een service per module: <code>RoosterService</code>, <code>AanwezigLedenService</code>, <code>DaginfoService</code>, <code>DienstenService</code>, <code>LedenService</code>.</td></tr>
             <tr><td><code>src/helios/helios.types.ts</code></td><td>De ID's van de lidtypes en de diensttypes.</td></tr>
             <tr><td><code>src/google</code></td><td><code>GoogleService</code>: versturen via de Gmail API.</td></tr>
+            <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (alleen de verbinding, voor de heartbeat), de heartbeat en <code>HealthServer</code> (<code>GET /Health</code>).</td></tr>
             <tr><td><code>src/common</code></td><td>Hulpfuncties voor HTML (templates, escapen), datums (morgen, <code>zondag 05-04-2026</code>) en de foutmail.</td></tr>
             <tr><td><code>templates</code></td><td>De HTML templates en het logo (<a href="550-ddwv-beslissing.html#templates">55.5</a>).</td></tr>
             <tr><td><code>test</code></td><td>Tests tegen een nep Helios.js api; <code>npm test</code>. <code>login-sessie.test.ts</code>: inloggen, sessie hergebruiken, 401 → vernieuwen → opnieuw, opnieuw inloggen. <code>workflow.test.ts</code>: de workflow met iedere uitkomst (rooster via <code>GetObjects</code>, <code>GUID</code> bij opslaan, geen foutmail zonder daginfo, selectie op een clubdag, één crew mail per persoon, doorgaan na een mislukte mail, escapen). De nep api weigert, net als Helios.js, onbekende parameters en velden en een <code>ID</code> of <code>DATUM</code> in plaats van de <code>GUID</code>.</td></tr>
