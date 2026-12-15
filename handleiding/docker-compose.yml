@@ -159,7 +159,8 @@ services:
   #
   #     # Google sectie: service account met domain-wide delegation voor de Gmail API
   #     GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"     # downloaden via https://console.cloud.google.com/iam-admin/serviceaccounts
-  #     GOOGLE_ADMIN_EMAIL: "${EMAIL_STARTADMIN}"           # afzender van de e-mails
+  #     GOOGLE_ADMIN_EMAIL: "${EMAIL_STARTADMIN}"           # afzender van de e-mails, scopes gmail.send en gmail.readonly
+  #     #GOOGLE_DOMAIN: "gezc.org"                          # domein van het GMAIL adres van een lid
   #
   #     # instellingen voor SMS (MessageBird)
   #     MESSAGEBIRD_API_KEY: "${MESSAGEBIRD_API_KEY}"
@@ -185,6 +186,7 @@ services:
   #     #CRON_HERINNERING_DIENSTEN_SMS: "0 20 * * *"
   #     #CRON_DTO_VLUCHTEN: "30 5 1 4-10 *"
   #     #CRON_DBO_MAANDOVERZICHT: "50 3 1 4-11 *"
+  #     #CRON_AFLEVERING: "*/10 * * * *"     # controle op niet afgeleverde mail (bounces)
   #
   #     # E-mail sectie: ontvangers per bericht
   #     TEMPLATE_PATH: "./templates"

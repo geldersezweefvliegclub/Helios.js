@@ -67,10 +67,20 @@
             vervangt de overige <code>{NAAM}</code> placeholders. Tekst uit Helios wordt altijd ge-escaped
             (<code>escapeHtml</code>, <code>nl2br</code>).</li>
         <li><strong>Versturen.</strong> De <code>GoogleService</code> verstuurt via de Gmail API met een Google service
-            account met domain-wide delegation (scope <code>gmail.send</code>), namens <code>GOOGLE_ADMIN_EMAIL</code>. Een
+            account met domain-wide delegation (scopes <code>gmail.send</code> en <code>gmail.readonly</code>), namens <code>GOOGLE_ADMIN_EMAIL</code>. Een
             paar berichten gebruiken een ander afzenderadres (bijv. <code>cimt@</code>, <code>ddwv@</code>); dat adres
             moet in Gmail als "verzenden als" adres van <code>GOOGLE_ADMIN_EMAIL</code> ingesteld zijn. Berichten aan
             meerdere leden gaan in <code>Bcc</code> of als losse mail per lid, zodat leden elkaars adres niet zien.</li>
+        <li><strong>E-mailadres van een lid.</strong> Een lid heeft twee adressen: <code>EMAIL</code> en <code>GMAIL</code>
+            (de gebruikersnaam van het Google Workspace account, aangevuld met <code>@</code><code>GOOGLE_DOMAIN</code>).
+            Met <code>GMAIL_VOORKEUR</code> kiest het lid waar de mail naartoe gaat (<code>lid-email.ts</code>). Is het
+            voorkeursadres leeg of ongeldig, dan gaat de mail naar het andere adres. Weigert Gmail het adres bij het
+            versturen, of komt er later een bounce (niet afgeleverd), dan wordt de mail opnieuw verstuurd naar het andere
+            adres. De <code>AfleveringService</code> zoekt daarvoor iedere 10 minuten (<code>CRON_AFLEVERING</code>) in de
+            mailbox van <code>GOOGLE_ADMIN_EMAIL</code> naar bounces van mailer-daemon, voor de mails van de laatste 3
+            dagen; die worden in het geheugen bijgehouden, na een herstart dus niet meer. Hiervoor heeft het service account
+            ook de scope <code>gmail.readonly</code> nodig; zonder die scope wordt de controle met een waarschuwing
+            uitgeschakeld. Een ongeldig adres, een geweigerd adres en een niet afgeleverde mail komen als waarschuwing in de log.</li>
         <li><strong>SMS.</strong> De <code>MessageBirdService</code> verstuurt SMS berichten via de REST API van MessageBird
             (<a href="470-email-diensten.html#sms">47.2</a>).</li>
         <li><strong>MQTT.</strong> helios2email abonneert alleen op <code>gezc/helios</code>
@@ -140,6 +150,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (verplicht).</td></tr>
             <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>JSON sleutel van het Google service account (verplicht).</td></tr>
             <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Account waarnamens het service account mailt; de standaard afzender (verplicht).</td></tr>
+            <tr><td><code>GOOGLE_DOMAIN</code></td><td>Domein van het <code>GMAIL</code> adres van een lid, standaard <code>gezc.org</code>.</td></tr>
             <tr><td><code>TEMPLATE_PATH</code></td><td>Map met de HTML templates en het logo, standaard <code>./templates</code>.</td></tr>
             <tr><td><code>VERZENDEN_EMAIL</code>, <code>VERZENDEN_SMS</code></td><td><code>false</code> = niets versturen, alleen loggen wat verstuurd zou worden (ontwikkeling).</td></tr>
             <tr><td><code>MESSAGEBIRD_API_KEY</code>, <code>MESSAGEBIRD_ORIGINATOR</code></td><td>SMS via MessageBird: API key en afzendernaam (standaard <code>GeZC</code>).</td></tr>
@@ -177,6 +188,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>CRON_FACTUREN</code></td><td><code>55 23 * * *</code></td><td>Facturen</td></tr>
             <tr><td><code>CRON_DTO_VLUCHTEN</code></td><td><code>30 5 1 4-10 *</code></td><td>DTO vluchten overzicht</td></tr>
             <tr><td><code>CRON_DBO_MAANDOVERZICHT</code></td><td><code>50 3 1 4-11 *</code></td><td>DBO maandoverzicht</td></tr>
+            <tr><td><code>CRON_AFLEVERING</code></td><td><code>*/10 * * * *</code></td><td>Controle op niet afgeleverde mail, opnieuw versturen naar het andere adres van het lid</td></tr>
             </tbody>
         </table>
     </div>
@@ -189,7 +201,7 @@ HELIOS_PASSWORD=...</code></pre>
     <ul>
         <li>Mislukt een aanroep van Helios.js, dan logt de <code>APIService</code> de fout en stuurt een foutmail naar
             <code>ICT_EMAIL</code>. De workflow stopt dan; de berichten die al verstuurd zijn blijven verstuurd.</li>
-        <li>Heeft een lid dat een persoonlijke mail moet krijgen geen e-mailadres, dan krijgt ICT (soms met CIMT in kopie)
+        <li>Heeft een lid dat een persoonlijke mail moet krijgen geen (geldig) e-mailadres, dan krijgt ICT (soms met CIMT in kopie)
             een mail met het verzoek dat aan te vullen. De andere leden krijgen hun mail gewoon.</li>
         <li>Een mislukte SMS wordt gelogd; de volgende SMS wordt wel verstuurd.</li>
         <li>helios2email verstuurt een heartbeat op <code>gezc/heartbeat/helios2email/&lt;INSTANCE&gt;</code>, iedere minuut
