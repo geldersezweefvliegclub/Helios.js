@@ -28,6 +28,7 @@ interface HeliosConfig {
         DOMAIN: string | undefined,        // Google Workspace domein, gelijk aan GOOGLE_DOMAIN van helios-sync
     },
     PEGASUS_URL: string,               // url van Pegasus: CORS origin en redirect na inloggen met Google
+    EXTRA_ORIGINS: string[],           // extra origins voor CORS en als terug-adres na inloggen met Google (bijv. GeZC Wrapped)
     COOKIE_SAMESITE: 'lax' | 'strict' | 'none',   // SameSite van de Refresh cookie, 'none' als Pegasus en api op een ander domein staan
     TRUST_PROXY: number | string | undefined,     // Express 'trust proxy': aantal proxies of hun adressen, leeg = geen proxy
 }
@@ -61,6 +62,7 @@ export default (): HeliosConfig => {
             DOMAIN: tekst(env.GOOGLE_DOMAIN),
         },
         PEGASUS_URL: tekst(env.PEGASUS_URL) ?? 'http://localhost:4200',
+        EXTRA_ORIGINS: alsLijst(env.EXTRA_ORIGINS),
         COOKIE_SAMESITE: alsSameSite(env.COOKIE_SAMESITE),
         TRUST_PROXY: alsTrustProxy(env.TRUST_PROXY),
     };

@@ -10,6 +10,7 @@ import {HeartbeatTransport} from './mqtt/heartbeat.transport';
 import {APPLICATIE} from './mqtt/heartbeat.bericht';
 import * as fs from 'fs';
 import * as cookieParser from 'cookie-parser';
+import {toegestaneOrigins} from './modules/login/login-terug';
 import {json, NextFunction, Request, Response, urlencoded} from 'express';
 import {NestExpressApplication} from '@nestjs/platform-express';
 import {BadRequestExceptionFilter, HeliosHttpExceptionFilter} from "./core/helpers/HeliosHttpExceptionFilter";
@@ -197,7 +198,10 @@ async function bootstrap()
    app.use(urlencoded({extended: true}));
     app.enableCors({
         credentials: true,
-        origin: app.get(ConfigService).getOrThrow<string>('PEGASUS_URL').replace(/\/+$/, ''),
+        // Pegasus en de applicaties uit EXTRA_ORIGINS (bijv. GeZC Wrapped), zie login-terug.ts
+        origin: toegestaneOrigins(
+           app.get(ConfigService).getOrThrow<string>('PEGASUS_URL'),
+           app.get(ConfigService).get<string[]>('EXTRA_ORIGINS') ?? []),
         // zonder deze regel kan de browser (Pegasus) de foutmelding in de X-Error-Message header niet lezen
         exposedHeaders: ['X-Error-Message']
     });

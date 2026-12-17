@@ -4,7 +4,7 @@ import {LocalAuthGuard} from "./guards/local-auth.guard";
 import {CurrentUser} from "./current-user.decorator";
 import {avatarUrl, BaseUrl} from "../../core/helpers/AvatarUrl";
 import {RefLid} from "@prisma/client";
-import {ApiBasicAuth, ApiBody, ApiExcludeEndpoint, ApiOkResponse, ApiProperty, ApiResponse, ApiTags} from "@nestjs/swagger";
+import {ApiBasicAuth, ApiBody, ApiExcludeEndpoint, ApiOkResponse, ApiProperty, ApiQuery, ApiResponse, ApiTags} from "@nestjs/swagger";
 import {JwtRefreshAuthGuard} from "./guards/jwt-refresh-auth.guard";
 import {LoginMethoden, LoginTokenResponse, UserInfo} from "./loginDTO";
 import {JwtAuthGuard} from "./guards/jwt-auth.guard";
@@ -15,6 +15,7 @@ import {REFRESH_COOKIE} from "./strategies/jwt-refresh.strategy";
 import {ConfigService} from "@nestjs/config";
 import {LoginMethode} from "./token-payload.interface";
 import {CookieOptions, Request, Response} from "express";
+import {controleerTerug, TERUG_COOKIE, terugMetFout} from "./login-terug";
 
 export class LoginDTO {
    @ApiProperty({
@@ -80,6 +81,7 @@ export class LoginController
 
    // Start inloggen met Google: GoogleAuthGuard stuurt de browser door naar Google
    @Get('Google')
+   @ApiQuery({name: 'terug', required: false, description: 'Waar de browser na het inloggen naartoe gaat (pad of url op PEGASUS_URL of EXTRA_ORIGINS). Standaard PEGASUS_URL/login/callback.'})
    @UseGuards(GoogleAuthGuard)
    google(): void
    {
@@ -91,19 +93,26 @@ export class LoginController
    @Get('Google/callback')
    @ApiExcludeEndpoint()
    @UseGuards(GoogleAuthGuard)
-   async googleCallback(@CurrentUser() currentUser: RefLid | {googleFout: string}, @Res() res: Response): Promise<void>
+   async googleCallback(@CurrentUser() currentUser: RefLid | {googleFout: string}, @Req() req: Request, @Res() res: Response): Promise<void>
    {
       const pegasus = this.configService.getOrThrow<string>('PEGASUS_URL').replace(/\/+$/, '');
 
+      // terug-adres van een andere applicatie (Login/Google?terug=...), opnieuw gecontroleerd, zie login-terug.ts
+      const terug = controleerTerug(req.cookies?.[TERUG_COOKIE], pegasus, this.configService.get<string[]>('EXTRA_ORIGINS') ?? []);
+      if (req.cookies?.[TERUG_COOKIE] !== undefined)
+         res.clearCookie(TERUG_COOKIE, {path: '/'});
+
       if ('googleFout' in currentUser) {
          this.logger.warn(`LoginController.googleCallback() => ${currentUser.googleFout}`);
-         res.redirect(`${pegasus}/login?fout=${encodeURIComponent(currentUser.googleFout)}`);
+         res.redirect(terug
+            ? terugMetFout(terug, currentUser.googleFout)
+            : `${pegasus}/login?fout=${encodeURIComponent(currentUser.googleFout)}`);
          return;
       }
 
-      this.logger.verbose(`LoginController.googleCallback(${safeStringify({currentUser})})`);
+      this.logger.verbose(`LoginController.googleCallback(${safeStringify({currentUser, terug})})`);
       await this.loginEnZetCookie(currentUser, 'google', res);
-      res.redirect(`${pegasus}/login/callback`);
+      res.redirect(terug ?? `${pegasus}/login/callback`);
    }
 
    // Nieuw access token op basis van de Refresh cookie. Het refresh token wordt meteen vervangen (sliding expiry).
