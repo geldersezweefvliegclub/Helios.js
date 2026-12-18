@@ -81,7 +81,7 @@ export class LoginController
 
    // Start inloggen met Google: GoogleAuthGuard stuurt de browser door naar Google
    @Get('Google')
-   @ApiQuery({name: 'terug', required: false, description: 'Waar de browser na het inloggen naartoe gaat (pad of url op PEGASUS_URL of EXTRA_ORIGINS). Standaard PEGASUS_URL/login/callback.'})
+   @ApiQuery({name: 'callback_url', required: false, description: 'Waar de browser na het inloggen naartoe gaat (pad of url op PEGASUS_URL of EXTRA_ORIGINS). Standaard PEGASUS_URL/login/callback.'})
    @UseGuards(GoogleAuthGuard)
    google(): void
    {
@@ -97,7 +97,7 @@ export class LoginController
    {
       const pegasus = this.configService.getOrThrow<string>('PEGASUS_URL').replace(/\/+$/, '');
 
-      // terug-adres van een andere applicatie (Login/Google?terug=...), opnieuw gecontroleerd, zie login-terug.ts
+      // terug-adres van een andere applicatie (Login/Google?callback_url=...), opnieuw gecontroleerd, zie login-terug.ts
       const terug = controleerTerug(req.cookies?.[TERUG_COOKIE], pegasus, this.configService.get<string[]>('EXTRA_ORIGINS') ?? []);
       if (req.cookies?.[TERUG_COOKIE] !== undefined)
          res.clearCookie(TERUG_COOKIE, {path: '/'});

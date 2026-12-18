@@ -1,5 +1,5 @@
 // Waar de browser na inloggen met Google naartoe gaat. Standaard is dat Pegasus (PEGASUS_URL/login/callback), maar een
-// andere applicatie (bijv. GeZC Wrapped) kan via Login/Google?terug=<url> aangeven waar het lid terug moet komen.
+// andere applicatie (bijv. GeZC Wrapped) kan via Login/Google?callback_url=<url> aangeven waar het lid terug moet komen.
 // Alleen adressen op de origin van PEGASUS_URL of in EXTRA_ORIGINS zijn toegestaan, anders zou Helios.js een
 // open redirect zijn waarmee een aanvaller een lid na het inloggen naar een eigen site kan sturen.
 // Dezelfde lijst bepaalt welke origins Helios.js via CORS (met cookies) mogen aanroepen, zie main.ts.

@@ -25,7 +25,7 @@ export class GoogleAuthGuard extends AuthGuard('google') {
   }
 
   private onthoudTerug(req: Request, res: Response): void {
-    const terug = controleerTerug(req.query?.terug,
+    const terug = controleerTerug(req.query?.callback_url,
        this.configService.getOrThrow<string>('PEGASUS_URL'),
        this.configService.get<string[]>('EXTRA_ORIGINS') ?? []);
 
