@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>25. Journaal</h1>
+    <h1>9.17 Journaal</h1>
     <p>
         Het journaal is het meldingenlogboek van de technische dienst. Leden melden hier defecten, klachten en
         observaties aan een vliegtuig of aan rollend materieel (lier, auto's, enz.). Een technicus pakt de melding op,
@@ -22,7 +22,7 @@
         wordt de module gebruikt door het journaal-scherm, de journaal-editor en de journaal-popup.
     </p>
 
-    <h2 id="tabel">25.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.17.1 Tabel en DTO's</h2>
     <p>
         Het Prisma model <code>OperJournaal</code> staat in <code>prisma/schema/OperJournaal.prisma</code> en is
         gekoppeld aan de tabel <code>oper_journaal</code> (<code>@@map</code>). Een melding verwijst naar een vliegtuig
@@ -41,7 +41,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">25.2 Swagger</h2>
+    <h2 id="swagger">9.17.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Journaal</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -52,7 +52,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">25.3 Controller</h2>
+    <h2 id="controller">9.17.3 Controller</h2>
     <p>
         <code>src/modules/journaal/journaal.controller.ts</code> bevat alleen de standaard endpoints
         (<a href="080-opbouw.html#controller">8.4</a>). Iedere endpoint roept eerst
@@ -81,7 +81,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">25.4 Service</h2>
+    <h2 id="service">9.17.4 Service</h2>
     <p>
         <code>src/modules/journaal/journaal.service.ts</code> werkt alleen met de tabel <code>oper_journaal</code>
         (zie <a href="080-opbouw.html#service">8.5</a>). Wijzigingen worden als event verstuurd voor audit en MQTT
@@ -99,9 +99,9 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">25.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.17.5 Bijzonderheden</h2>
     <ul>
-        <li>Iedere nieuwe, aangepaste of verwijderde melding verschijnt via helios2chat in Google Chat, zie <a href="410-chat-journaal.html">hoofdstuk 41</a>.</li>
+        <li>Iedere nieuwe, aangepaste of verwijderde melding verschijnt via helios2chat in Google Chat, zie <a href="410-chat-journaal.html">paragraaf 10.2.7</a>.</li>
         <li><code>STATUS_ID</code> is bij het aanmaken niet verplicht; de standaardwaarde is "Gemeld".</li>
         <li>Wie een melding mag wijzigen, verwijderen of herstellen staat in de <a href="060-autorisatie.html#permissies">permissietabel</a>: <code>UpdateObject</code> CIMT, instructeur en technicus; <code>DeleteObject</code> alleen de technicus (niet CIMT of instructeur); <code>RestoreObject</code> niemand. De beheerder mag altijd. Een melding toevoegen en lezen mag ieder lid.</li>
     </ul>

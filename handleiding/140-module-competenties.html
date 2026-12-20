@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>14. Competenties</h1>
+    <h1>9.6 Competenties</h1>
     <p>
         De module Competenties beheert de opleidingsonderdelen uit de syllabus: wat een vlieger moet kunnen. Iedere
         competentie hoort bij een leerfase (een type uit de groep Opleidingsblok, bijv. EVO of VVO) en kan een
@@ -27,7 +27,7 @@
         <code>CompetentiesService</code>.
     </p>
 
-    <h2 id="tabel">14.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.6.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>ref_competenties</code>, Prisma model <code>RefCompetentie</code> in
         <code>prisma/schema/RefCompetentie.prisma</code>. Belangrijke velden: <code>LEERFASE_ID</code> (type),
@@ -48,7 +48,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">14.2 Swagger</h2>
+    <h2 id="swagger">9.6.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Competenties</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -59,7 +59,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">14.3 Controller</h2>
+    <h2 id="controller">9.6.3 Controller</h2>
     <p>
         <code>src/modules/competenties/competenties.controller.ts</code>, route <code>/Competenties</code>. Over
         <code>heeftToegang</code> en <code>heeftDataToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a>
@@ -88,7 +88,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">14.4 Service</h2>
+    <h2 id="service">9.6.4 Service</h2>
     <p>
         <code>src/modules/competenties/competenties.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. De
         service wordt geëxporteerd. Wijzigingen worden als event verstuurd voor audit en MQTT
@@ -106,7 +106,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">14.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.6.5 Bijzonderheden</h2>
     <ul>
         <li><code>CompetentiesBoom</code> haalt de opleidingsblokken op via <code>TypesService</code> en maakt per blok
             een kunstmatige wortel (<code>ID = -1</code>) waar alle competenties zonder ouder onder komen te hangen.

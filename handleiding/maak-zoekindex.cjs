@@ -31,7 +31,7 @@ function tekst(html) {
 function hoofdstukken() {
     const bron = fs.readFileSync(path.join(MAP, 'navigatie.js'), 'utf8');
     const definitie = bron.slice(0, bron.indexOf('(function ()'));
-    return new Function(`${definitie}; return HOOFDSTUKKEN;`)();
+    return new Function(`${definitie}; return HOOFDSTUKKEN.map(h => ({...h, kop: kopTekst(h)}));`)();
 }
 
 // per pagina: de inleiding (tekst voor de eerste <h2>) en iedere paragraaf (<h2 id> tot de volgende <h2>)
@@ -45,7 +45,7 @@ function paragrafen(h) {
         if (!kop) {
             const inleiding = tekst(deel.replace(/<h1[\s\S]*?<\/h1>/i, ''));
             if (inleiding) {
-                resultaat.push({p: h.pagina, a: '', t: `${h.nr}. ${h.titel}`, x: inleiding});
+                resultaat.push({p: h.pagina, a: '', t: h.kop, x: inleiding});
             }
             continue;
         }

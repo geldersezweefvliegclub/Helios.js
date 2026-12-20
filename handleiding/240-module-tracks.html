@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>24. Tracks</h1>
+    <h1>9.16 Tracks</h1>
     <p>
         De module <code>tracks</code> bewaart de aantekeningen die instructeurs over een lid maken, eventueel gekoppeld
         aan een start uit de startlijst. Alleen beheerder, instructeur en CIMT kunnen tracks lezen en schrijven. De
@@ -22,7 +22,7 @@
         tracks, de track editor, het vliegerlogboek en het dashboard.
     </p>
 
-    <h2 id="tabel">24.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.16.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>oper_tracks</code> (<code>@@map("oper_tracks")</code>), Prisma model <code>OperTrack</code> in
         <code>prisma/schema/OperTrack.prisma</code>. <code>LID_ID</code> en <code>INSTRUCTEUR_ID</code> verwijzen naar
@@ -40,7 +40,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">24.2 Swagger</h2>
+    <h2 id="swagger">9.16.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Tracks</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -51,7 +51,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">24.3 Controller</h2>
+    <h2 id="controller">9.16.3 Controller</h2>
     <p>
         <code>src/modules/tracks/tracks.controller.ts</code>, route <code>/Tracks</code>. Over
         <code>heeftToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a>, over
@@ -80,7 +80,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">24.4 Service</h2>
+    <h2 id="service">9.16.4 Service</h2>
     <p><code>src/modules/tracks/tracks.service.ts</code>, zie ook <a href="080-opbouw.html#service">8.5</a>.</p>
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>

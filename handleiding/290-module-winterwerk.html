@@ -14,14 +14,14 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>29. Winterwerk</h1>
+    <h1>9.21 Winterwerk</h1>
     <p>
         De module Winterwerk legt vast wanneer leden aan het winterwerk hebben gewerkt: datum, begin- en eindtijd en
         eventuele opmerkingen. De gegevens staan in de tabel <code>oper_winterwerk</code>. Pegasus heeft (nog) geen
         scherm dat deze endpoints gebruikt.
     </p>
 
-    <h2 id="tabel">29.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.21.1 Tabel en DTO's</h2>
     <p>
         Het Prisma model <code>OperWinterwerk</code> staat in <code>prisma/schema/OperWinterwerk.prisma</code> en is
         gekoppeld aan de tabel <code>oper_winterwerk</code> (<code>@@map</code>). Een record verwijst naar het lid dat
@@ -38,7 +38,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">29.2 Swagger</h2>
+    <h2 id="swagger">9.21.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Winterwerk</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -49,7 +49,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">29.3 Controller</h2>
+    <h2 id="controller">9.21.3 Controller</h2>
     <p>
         <code>src/modules/winterwerk/winterwerk.controller.ts</code> bevat alleen de standaard endpoints
         (<a href="080-opbouw.html#controller">8.4</a>). Iedere endpoint roept
@@ -79,7 +79,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">29.4 Service</h2>
+    <h2 id="service">9.21.4 Service</h2>
     <p>
         <code>src/modules/winterwerk/winterwerk.service.ts</code> werkt alleen met de tabel <code>oper_winterwerk</code>
         (zie <a href="080-opbouw.html#service">8.5</a>). Wijzigingen worden als event verstuurd voor audit en MQTT
@@ -97,7 +97,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">29.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.21.5 Bijzonderheden</h2>
     <ul>
         <li>Het winterwerk loopt over de jaarwisseling heen. Zonder datum geeft GetObjects alleen het huidige kalenderjaar
             (zie <a href="080-opbouw.html#getobjects">8.9</a>); geef voor een heel seizoen <code>BEGIN_DATUM</code> en

@@ -14,21 +14,21 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>39. Flarm-code vliegtuigen</h1>
+    <h1>10.1.10 Flarm-code vliegtuigen</h1>
     <p>
         helios-sync haalt iedere nacht de Flarm-codes van vliegtuigen op uit de Open Glider Network database (Glidernet)
-        en zet ze in Helios. Met de Flarm-code herkent Flarm.js een vliegtuig in de ontvangen Flarm-signalen. De code staat
-        in <code>src/glidernet/glidernet.worker.ts</code>. Zie <a href="350-sync.html">hoofdstuk 35</a> voor de algemene werking.
+        en zet ze in Helios. Met de Flarm-code herkent flarm.js een vliegtuig in de ontvangen Flarm-signalen. De code staat
+        in <code>src/glidernet/glidernet.worker.ts</code>. Zie <a href="350-sync.html">paragraaf 10.1</a> voor de algemene werking.
     </p>
 
-    <h2 id="wat">39.1 Wat wordt gesynchroniseerd</h2>
+    <h2 id="wat">10.1.10.1 Wat wordt gesynchroniseerd</h2>
     <p>
-        <code>FLARMCODE</code> van ieder vliegtuig in <code>ref_vliegtuigen</code> (<a href="130-module-vliegtuigen.html">hoofdstuk 13</a>),
+        <code>FLARMCODE</code> van ieder vliegtuig in <code>ref_vliegtuigen</code> (<a href="130-module-vliegtuigen.html">paragraaf 9.5</a>),
         op basis van de <code>REGISTRATIE</code>. Heeft een registratie meerdere Flarm apparaten in Glidernet, dan worden
         de codes met komma's gescheiden opgeslagen (bijv. <code>DD1234,3E5678</code>).
     </p>
 
-    <h2 id="werking">39.2 Hoe het werkt</h2>
+    <h2 id="werking">10.1.10.2 Hoe het werkt</h2>
     <p>Iedere nacht om 04:30 (<code>CRON_GLIDERNET_BULKSYNC</code>):</p>
     <ol>
         <li>De hele Glidernet database wordt gedownload van <code>http://ddb.glidernet.org/download/</code> (CSV, met
@@ -39,7 +39,7 @@
     </ol>
     <p>Er is geen MQTT: een nieuw vliegtuig in Helios krijgt zijn Flarm-code de eerstvolgende nacht.</p>
 
-    <h2 id="configuratie">39.3 Configuratie en rechten</h2>
+    <h2 id="configuratie">10.1.10.3 Configuratie en rechten</h2>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
@@ -53,7 +53,7 @@
         op <code>Vliegtuigen.GetObjects</code> en <code>Vliegtuigen.UpdateObject</code>.
     </p>
 
-    <h2 id="bijzonderheden">39.4 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">10.1.10.4 Bijzonderheden</h2>
     <ul>
         <li>De registratie moet precies gelijk zijn aan die in Glidernet (bijv. <code>PH-1234</code>).</li>
         <li>Staat een registratie niet (meer) in Glidernet, dan blijft de Flarm-code in Helios ongewijzigd; hij wordt nooit leeggemaakt.</li>

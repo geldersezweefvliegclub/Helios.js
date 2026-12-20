@@ -14,79 +14,93 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>54. helios_ddwv</h1>
+    <h1>10.5 helios_ddwv</h1>
     <p>
         helios_ddwv is een losse applicatie (NestJS, zonder REST API) die iedere avond beslist of de DDWV dag van morgen
         doorgaat, en zo ja met welk bedrijf: samen met het clubbedrijf, een lierbedrijf of een sleepbedrijf. De
         beslissing wordt in Helios vastgelegd (rooster en daginfo), en de vliegers die zich aangemeld hebben en de
-        dienstdoenden krijgen een mail. Tot december 2026 heette de applicatie <code>DDWV_beslissing</code> (image
+        dienstdoenden krijgen een mail. Na de vliegdag boekt helios_ddwv de kosten als transacties, mailt ieder lid zijn
+        kosten en biedt een pagina waarop het lid bezwaar maakt. Tot december 2026 heette de applicatie <code>DDWV_beslissing</code> (image
         <code>ddwv_beslissing</code>). De broncode staat in de repository
-        <a href="https://github.com/geldersezweefvliegclub/helios_ddwv">helios_ddwv</a>. Dit hoofdstuk beschrijft de
-        werking in het algemeen; <a href="550-ddwv-beslissing.html">hoofdstuk 55</a> beschrijft hoe de beslissing tot
-        stand komt en welke mails er uitgaan.
+        <a href="https://github.com/geldersezweefvliegclub/helios_ddwv">helios_ddwv</a>. Deze paragraaf beschrijft de
+        werking in het algemeen; <a href="550-ddwv-beslissing.html">paragraaf 10.5.7</a> beschrijft hoe de beslissing tot
+        stand komt en welke mails er uitgaan, <a href="560-ddwv-transacties.html">paragraaf 10.5.8</a> de transacties en het
+        bezwaar.
     </p>
 
-    <h2 id="wat">54.1 Wat doet helios_ddwv</h2>
-    <p>helios_ddwv heeft één taak, die één keer per dag draait (instelbaar met <code>CRON_DDWV_BESLISSING</code>, <a href="#configuratie">54.4</a>):</p>
+    <h2 id="wat">10.5.1 Wat doet helios_ddwv</h2>
+    <p>helios_ddwv heeft deze taken (de tijden zijn instelbaar, <a href="#configuratie">10.5.4</a>):</p>
     <div class="tabel-scroll">
         <table>
-            <thead><tr><th>Taak</th><th>Wanneer</th><th>Hoofdstuk</th></tr></thead>
+            <thead><tr><th>Taak</th><th>Wanneer</th><th>Paragraaf</th></tr></thead>
             <tbody>
-            <tr><td>Beslissen of de DDWV dag van morgen doorgaat: club, lieren, slepen of annuleren</td><td>Dagelijks 21:00, alleen als morgen volgens het rooster een DDWV dag is</td><td><a href="550-ddwv-beslissing.html#toetsing">55.1</a></td></tr>
-            <tr><td>De beslissing vastleggen in het rooster en de daginfo van morgen</td><td>Direct na de beslissing</td><td><a href="550-ddwv-beslissing.html#uitkomsten">55.2</a></td></tr>
-            <tr><td>Mail aan iedere vlieger die zich voor morgen op Terlet heeft aangemeld</td><td>Daarna</td><td><a href="550-ddwv-beslissing.html#vliegers">55.3</a></td></tr>
-            <tr><td>Mail aan iedereen met een dienst morgen (niet op een clubdag)</td><td>Daarna</td><td><a href="550-ddwv-beslissing.html#crew">55.4</a></td></tr>
+            <tr><td>Beslissen of de DDWV dag van morgen doorgaat: club, lieren, slepen of annuleren</td><td>Dagelijks 21:00, alleen als morgen volgens het rooster een DDWV dag is</td><td><a href="550-ddwv-beslissing.html#toetsing">10.5.7.1</a></td></tr>
+            <tr><td>De beslissing vastleggen in het rooster en de daginfo van morgen</td><td>Direct na de beslissing</td><td><a href="550-ddwv-beslissing.html#uitkomsten">10.5.7.2</a></td></tr>
+            <tr><td>Mail aan iedere vlieger die zich voor morgen op Terlet heeft aangemeld</td><td>Daarna</td><td><a href="550-ddwv-beslissing.html#vliegers">10.5.7.3</a></td></tr>
+            <tr><td>Mail aan iedereen met een dienst morgen (niet op een clubdag)</td><td>Daarna</td><td><a href="550-ddwv-beslissing.html#crew">10.5.7.4</a></td></tr>
+            <tr><td>De DDWV transacties van vandaag berekenen en boeken</td><td>23:45, maandag t/m vrijdag, april t/m september, alleen op een DDWV dag (<code>CRON_TRANSACTIES</code>)</td><td><a href="560-ddwv-transacties.html#wanneer">10.5.8.2</a></td></tr>
+            <tr><td>Mail aan ieder lid met zijn kosten en een link om bezwaar te maken</td><td>Direct na het boeken</td><td><a href="560-ddwv-transacties.html#mail">10.5.8.5</a></td></tr>
+            <tr><td>De bezwaarpagina: bezwaar indienen, aanpassen en intrekken, met een mail aan <code>GOOGLE_ADMIN_EMAIL</code></td><td>Altijd, op <code>PORT</code> en het pad van <code>BEZWAAR_URL</code></td><td><a href="560-ddwv-transacties.html#pagina">10.5.8.6</a></td></tr>
+            <tr><td>Niet afgeleverde mail (bounces) opnieuw versturen naar het andere adres van het lid</td><td>Iedere 10 minuten (<code>CRON_AFLEVERING</code>)</td><td><a href="560-ddwv-transacties.html#mail">10.5.8.5</a></td></tr>
             </tbody>
         </table>
     </div>
     <p>
         Om 21:55 stuurt helios2email de DDWV beheerder de startlijst van de DDWV dag van vandaag
-        (<a href="480-email-financieel.html#ddwv">48.2</a>); dat is een andere applicatie.
+        (<a href="480-email-financieel.html#ddwv">10.3.11.2</a>); dat is een andere applicatie.
     </p>
 
-    <h2 id="werking">54.2 Hoe het werkt</h2>
+    <h2 id="werking">10.5.2 Hoe het werkt</h2>
     <p>
-        De cron job (<code>DdwvBeslissingScheduler</code>) start de workflow
+        Dit is de beslissing; de transacties werken op dezelfde manier en staan in
+        <a href="560-ddwv-transacties.html#wanneer">10.5.8.2</a>. De cron job (<code>DdwvBeslissingScheduler</code>) start de workflow
         (<code>DdwvBeslissingWorkflowService.run()</code>). Die werkt altijd voor <em>morgen</em>: de datum van vandaag
         plus één dag. De stappen:
     </p>
     <ol>
-        <li><strong>Inloggen</strong> bij Helios.js, of de bestaande sessie hergebruiken (<a href="#helios">54.3</a>).</li>
+        <li><strong>Inloggen</strong> bij Helios.js, of de bestaande sessie hergebruiken (<a href="#helios">10.5.3</a>).</li>
         <li><strong>Rooster van morgen</strong> ophalen (<code>Rooster/GetObjects</code> met <code>DATUM</code>; de
             roosterdag geeft ook de <code>GUID</code> om het rooster later te wijzigen). Staat <code>DDWV</code> uit, dan
             stopt de workflow hier: geen wijziging in Helios en geen mail
-            (<a href="550-ddwv-beslissing.html#geen-ddwv">55.6</a>).</li>
+            (<a href="550-ddwv-beslissing.html#geen-ddwv">10.5.7.6</a>).</li>
         <li><strong>Aanmeldingen van morgen</strong> op Terlet ophalen (<code>AanwezigLeden/GetObjects</code> met
             <code>BEGIN_DATUM</code> en <code>EIND_DATUM</code> op morgen en <code>VLIEGVELD=901</code>). Het aantal
             (<code>totaal</code>) bepaalt de beslissing.</li>
         <li><strong>Beslissen</strong> met de drempels en de vlag clubbedrijf uit het rooster
-            (<a href="550-ddwv-beslissing.html#toetsing">55.1</a>).</li>
+            (<a href="550-ddwv-beslissing.html#toetsing">10.5.7.1</a>).</li>
         <li><strong>Vastleggen</strong> in Helios: bij annuleren gaat <code>DDWV</code> uit in het rooster (en in de
             daginfo als die er al is); anders wordt de daginfo van morgen aangemaakt of bijgewerkt met de startmethode
-            (<a href="550-ddwv-beslissing.html#uitkomsten">55.2</a>). Het rooster en de daginfo worden aangewezen met hun
+            (<a href="550-ddwv-beslissing.html#uitkomsten">10.5.7.2</a>). Het rooster en de daginfo worden aangewezen met hun
             <code>GUID</code> (<a href="080-opbouw.html#prisma">8.1</a>).</li>
-        <li><strong>Mail aan de vliegers</strong>, ieder een eigen mail (<a href="550-ddwv-beslissing.html#vliegers">55.3</a>).</li>
+        <li><strong>Mail aan de vliegers</strong>, ieder een eigen mail (<a href="550-ddwv-beslissing.html#vliegers">10.5.7.3</a>).</li>
         <li><strong>Mail aan de crew</strong>, één mail per persoon, behalve op een clubdag
-            (<a href="550-ddwv-beslissing.html#crew">55.4</a>).</li>
+            (<a href="550-ddwv-beslissing.html#crew">10.5.7.4</a>).</li>
         <li><strong>Foutmail</strong> aan <code>DDWV_ERROR_EMAIL</code> als er mails niet verstuurd konden worden, met
-            de mislukte ontvangers (<a href="#fouten">54.5</a>).</li>
+            de mislukte ontvangers (<a href="#fouten">10.5.5</a>).</li>
     </ol>
     <ul>
-        <li><strong>Templates.</strong> Zoals bij helios2email (<a href="430-email.html#werking">43.2</a>):
+        <li><strong>Templates.</strong> Zoals bij helios2email (<a href="430-email.html#werking">10.3.2</a>):
             <code>loadTemplate()</code> leest een HTML bestand uit <code>TEMPLATE_PATH</code> en vervangt
             <code>{base64img}</code> door het GeZC logo (<code>gezc-logo.png</code>); <code>renderTemplate()</code>
             vervangt de overige <code>{NAAM}</code> placeholders en escapet daarbij de waarden, zoals de naam
-            (<a href="550-ddwv-beslissing.html#templates">55.5</a>).</li>
+            (<a href="550-ddwv-beslissing.html#templates">10.5.7.5</a>).</li>
         <li><strong>Versturen.</strong> De <code>GoogleService</code> verstuurt via de Gmail API met een Google service
-            account met domain-wide delegation (scope <code>gmail.send</code>), namens en vanaf
+            account met domain-wide delegation (scope <code>gmail.send</code>, en <code>gmail.readonly</code> voor de
+            bounces), namens <code>GOOGLE_ADMIN_EMAIL</code>. Alle mail aan leden komt van de DDWV coördinator
+            (<code>DDWV_EMAIL</code>, standaard <code>ddwv@gezc.org</code>, een "verzenden als" adres van
+            <code>GOOGLE_ADMIN_EMAIL</code>); foutmails en de mail over een bezwaar komen van
             <code>GOOGLE_ADMIN_EMAIL</code>. Iedere ontvanger krijgt een eigen mail; er gaat niets in Cc of Bcc. Lukt een
             mail niet, dan gaat de workflow door met de volgende ontvanger.</li>
+        <li><strong>E-mailadres van een lid.</strong> Precies zoals helios2email (<a href="430-email.html">paragraaf 10.3</a>):
+            <code>GMAIL_VOORKEUR</code> bepaalt of de mail naar <code>EMAIL</code> gaat of naar het Google Workspace
+            adres (<code>GMAIL</code> + <code>@</code> + <code>GOOGLE_DOMAIN</code>). Weigert Gmail het adres, of komt er
+            later een bounce, dan gaat de mail naar het andere adres (<a href="560-ddwv-transacties.html#mail">10.5.8.5</a>).</li>
         <li><strong>Geen geheugen.</strong> helios_ddwv bewaart niets behalve de sessie bij Helios.js. Een gemiste cron
             job (bijv. tijdens een herstart) wordt niet ingehaald; er is geen manier om de workflow met de hand te
             starten, behalve door de cron expressie tijdelijk aan te passen.</li>
     </ul>
 
-    <h2 id="helios">54.3 Toegang tot Helios.js</h2>
+    <h2 id="helios">10.5.3 Toegang tot Helios.js</h2>
     <p>
         helios_ddwv gebruikt de REST API van Helios.js met een eigen lokaal account. De url, de inlognaam en het
         wachtwoord staan in <code>.env</code>:
@@ -99,7 +113,7 @@ HELIOS_PASSWORD=...</code></pre>
         workflows gebruiken dezelfde sessie. Daarna blijft helios_ddwv ingelogd zoals de starttoren: iedere 10 minuten
         vernieuwt het het access token met de <code>Refresh</code> cookie (<code>Login/refresh</code>), bij een 401
         vernieuwt het en probeert het verzoek opnieuw, en alleen als vernieuwen niet lukt logt het opnieuw in
-        (<a href="330-module-login.html#bijzonderheden">33.6</a>). Omdat de workflow maar één keer per dag draait, houdt
+        (<a href="330-module-login.html#bijzonderheden">9.25.6</a>). Omdat de workflow maar één keer per dag draait, houdt
         dat vernieuwen de sessie de rest van de dag in leven. Het account heeft het lidtype <strong>Systeem
         account</strong> (<a href="060-autorisatie.html#systeemaccount">6.3</a>) en geen extra rol: de controles op de
         gegevens (<a href="060-autorisatie.html#heeftdatatoegang">6.6</a>) beperken een systeem account niet. Het gebruikt
@@ -116,12 +130,17 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>Daginfo.GetObjects</code></td><td><code>GET Daginfo/GetObjects?DATUM=</code>: bestaat de daginfo van morgen al, en zo ja de <code>GUID</code>. Geen daginfo geeft een lege lijst, geen 404.</td></tr>
             <tr><td><code>Daginfo.AddObject</code>, <code>Daginfo.UpdateObject</code></td><td><code>POST Daginfo/SaveObject</code> met <code>DATUM</code> / <code>PUT Daginfo/SaveObject</code> met <code>GUID</code>: startmethode, clubbedrijf, vliegveld en DDWV van morgen vastleggen</td></tr>
             <tr><td><code>Diensten.GetObjects</code></td><td><code>GET Diensten/GetObjects?DATUM=</code>: wie morgen een dienst heeft (<code>LID_ID</code>)</td></tr>
-            <tr><td><code>Leden.GetObjects</code></td><td><code>GET Leden/GetObjects</code>: voornaam en e-mailadres van de dienstdoenden, gezocht op <code>LID_ID</code>. <code>Leden/GetObject</code> kent alleen <code>?GUID=</code> en een dienst geeft geen GUID van het lid, daarom de ledenlijst (één aanroep per run). Een systeem account krijgt alle lidtypes, dus ook een dienstdoende die geen clublid is (bijv. SVS sleepvlieger of zusterclub).</td></tr>
+            <tr><td><code>Startlijst.GetObjects</code></td><td><code>GET Startlijst/GetObjects?DATUM=</code>: de starts van de vliegdag, voor de transacties (<a href="560-ddwv-transacties.html#wie">10.5.8.3</a>)</td></tr>
+            <tr><td><code>Types.GetObjects</code></td><td><code>GET Types/GetObjects?GROEP=20</code>: de DDWV tarieven (<a href="560-ddwv-transacties.html#tarieven">10.5.8.4</a>)</td></tr>
+            <tr><td><code>Transacties.GetObjects</code></td><td><code>GET Transacties/GetObjects?VLIEGDAG=</code>: is de vliegdag al geboekt; <code>?LID_GUID=&amp;VLIEGDAG=</code>: de transacties op de bezwaarpagina (migratie <code>20261217120000_systeem_account_transacties</code>)</td></tr>
+            <tr><td><code>Transacties.AddObject</code></td><td><code>POST Transacties/SaveObject</code>: een transactie boeken (migratie <code>20261217120000_systeem_account_transacties</code>)</td></tr>
+            <tr><td><code>Transacties.UpdateObject</code></td><td><code>PUT Transacties/SaveObject {GUID, BETWIST, BEZWAAR}</code>: bezwaar indienen of intrekken (<a href="560-ddwv-transacties.html#indienen">10.5.8.7</a>)</td></tr>
+            <tr><td><code>Leden.GetObjects</code></td><td><code>GET Leden/GetObjects</code>: voornaam en e-mailadres van de dienstdoenden, de vliegers en de leden met transacties, gezocht op <code>LID_ID</code>, en het lid van de bezwaarlink, gezocht op <code>GUID</code>. <code>Leden/GetObject</code> kent alleen <code>?GUID=</code> en een dienst geeft geen GUID van het lid, daarom de ledenlijst (één aanroep per run). Een systeem account krijgt alle lidtypes, dus ook een dienstdoende die geen clublid is (bijv. SVS sleepvlieger of zusterclub).</td></tr>
             </tbody>
         </table>
     </div>
 
-    <h2 id="configuratie">54.4 Configuratie</h2>
+    <h2 id="configuratie">10.5.4 Configuratie</h2>
     <p>
         Alle instellingen staan in <code>.env</code>, net als bij de andere koppelingen. <code>.env.example</code> bevat
         alle instellingen met een voorbeeldwaarde. Een deel wordt bij het opstarten gecontroleerd (Joi schema in
@@ -133,19 +152,24 @@ HELIOS_PASSWORD=...</code></pre>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
             <tbody>
             <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api (verplicht).</td></tr>
-            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (verplicht, <a href="#helios">54.3</a>).</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (verplicht, <a href="#helios">10.5.3</a>).</td></tr>
             <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Pad naar de JSON sleutel van het Google service account (verplicht). De sleutel wordt bij het opstarten gelezen; ontbreekt het bestand of is het geen geldige sleutel, dan start helios_ddwv niet en staat in de log <code>Google sleutelbestand ... niet gevonden</code> (met de werkmap). Alleen met <code>VERZENDEN_EMAIL=false</code> is dat een waarschuwing.</td></tr>
-            <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Account waarnamens het service account mailt; ook de afzender van alle mails (verplicht).</td></tr>
+            <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Account waarnamens het service account mailt, afzender van de foutmails en ontvanger van de mail over een bezwaar (verplicht). In de mailbox van dit account wordt naar bounces gezocht.</td></tr>
+            <tr><td><code>DDWV_EMAIL</code></td><td>Afzender van alle mail aan leden: de DDWV coördinator, standaard <code>ddwv@gezc.org</code>. Moet een "verzenden als" adres van <code>GOOGLE_ADMIN_EMAIL</code> zijn.</td></tr>
+            <tr><td><code>GOOGLE_DOMAIN</code></td><td>Domein van het Google Workspace adres van een lid (<code>GMAIL</code> is de gebruikersnaam), standaard <code>gezc.org</code>.</td></tr>
+            <tr><td><code>BEZWAAR_URL</code></td><td>Url van de bezwaarpagina zoals het lid hem ziet, bijv. <code>https://helios.gezc.org/ddwv/bezwaar</code> (verplicht). De link in de transactiemail is deze url met <code>LID_GUID</code> en <code>DATUM</code>; helios_ddwv serveert de pagina op het pad van deze url op <code>PORT</code> (<a href="560-ddwv-transacties.html#pagina">10.5.8.6</a>).</td></tr>
             <tr><td><code>VERZENDEN_EMAIL</code></td><td><code>false</code> = geen mail versturen, alleen loggen wat verstuurd zou worden (ontwikkeling). Geldt ook voor de foutmails. Let op: de beslissing wordt dan wel in Helios vastgelegd.</td></tr>
             <tr><td><code>TEMPLATE_PATH</code></td><td>Map met de HTML templates en <code>gezc-logo.png</code>. Standaard <code>./templates</code>, de map in de repository en in de image (werkmap <code>/usr/src/app</code>); alleen nodig voor eigen templates.</td></tr>
             <tr><td><code>CRON_DDWV_BESLISSING</code></td><td>Tijdstip van de beslissing als cron expressie, standaard <code>0 21 * * *</code> (dagelijks 21:00).</td></tr>
+            <tr><td><code>CRON_TRANSACTIES</code></td><td>Tijdstip van het boeken van de DDWV transacties van vandaag, standaard <code>45 23 * 4-9 1-5</code> (23:45, maandag t/m vrijdag, april t/m september).</td></tr>
+            <tr><td><code>CRON_AFLEVERING</code></td><td>Hoe vaak naar bounces gezocht wordt, standaard <code>*/10 * * * *</code>.</td></tr>
             <tr><td><code>CRON_TIMEZONE</code></td><td>Tijdzone van de cron job, standaard <code>Europe/Amsterdam</code>.</td></tr>
-            <tr><td><code>DDWV_ERROR_EMAIL</code></td><td>Ontvanger van de foutmails: mislukte aanroepen van Helios.js, mails die niet verstuurd konden worden en een ontbrekend rooster (<a href="#fouten">54.5</a>). Zonder waarde geen foutmail.</td></tr>
+            <tr><td><code>DDWV_ERROR_EMAIL</code></td><td>Ontvanger van de foutmails: mislukte aanroepen van Helios.js, mails die niet verstuurd konden worden, een ontbrekend rooster en de fouten bij de transacties (<a href="#fouten">10.5.5</a>, <a href="560-ddwv-transacties.html#fouten">10.5.8.11</a>). Standaard <code>ict@gezc.org</code>.</td></tr>
             <tr><td><code>LOGGER_LEVEL</code>, <code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logniveau (standaard <code>info</code>) en de Seq server (<a href="040-configuratie.html#logging">4.5</a>).</td></tr>
             <tr><td><code>INSTANCE</code></td><td>Naam van de installatie, bijv. <code>Productie</code>, standaard <code>Local</code>; in de log en de heartbeat.</td></tr>
             <tr><td><code>MQTT_BROKER_URL</code></td><td>Url van de MQTT broker, bijv. <code>mqtt://mosquitto:1883</code>, alleen voor de heartbeat. Weglaten of leeg = MQTT uit, geen heartbeat.</td></tr>
             <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inlog bij de broker, leeg = anoniem.</td></tr>
-            <tr><td><code>PORT</code></td><td>Poort van <code>GET /Health</code> (<a href="070-audit-mqtt.html#health">7.8</a>), standaard <code>3000</code>; <code>0</code> zet het health endpoint uit (de Docker healthcheck faalt dan).</td></tr>
+            <tr><td><code>PORT</code></td><td>Poort van <code>GET /Health</code> (<a href="070-audit-mqtt.html#health">7.8</a>) en van de bezwaarpagina, gewoon http, standaard <code>3000</code>; <code>0</code> zet beide uit (de Docker healthcheck faalt dan en de bezwaarlink werkt niet).</td></tr>
             </tbody>
         </table>
     </div>
@@ -157,8 +181,9 @@ HELIOS_PASSWORD=...</code></pre>
     <p>
         <code>.env</code> en de Google sleutel zitten niet in de image (<code>.dockerignore</code>); de templates wel. De
         instellingen gaan met <code>env_file</code> naar de container, de sleutel met een volume in de werkmap van de
-        container (<code>/usr/src/app</code>), zodat een relatief <code>GOOGLE_CREDENTIALS_PATH</code> klopt. helios_ddwv
-        heeft geen poorten nodig.
+        container (<code>/usr/src/app</code>), zodat een relatief <code>GOOGLE_CREDENTIALS_PATH</code> klopt. Er hoeft
+        geen poort naar buiten: de proxy (in het netwerk <code>proxy</code>) stuurt het pad van <code>BEZWAAR_URL</code>
+        ongewijzigd door naar <code>http://helios_ddwv:3000</code>.
     </p>
     <pre><code>helios_ddwv:
   image: gezc/helios_ddwv:latest
@@ -171,7 +196,7 @@ HELIOS_PASSWORD=...</code></pre>
         helios_ddwv opnieuw gestart worden.
     </p>
 
-    <h2 id="fouten">54.5 Fouten en log</h2>
+    <h2 id="fouten">10.5.5 Fouten en log</h2>
     <ul>
         <li>Mislukt een aanroep van Helios.js (netwerkfout of een foutstatus), dan logt de <code>APIService</code> de fout
             en stuurt een foutmail naar <code>DDWV_ERROR_EMAIL</code>, met onderwerp <code>helios_ddwv API Error</code>
@@ -180,7 +205,7 @@ HELIOS_PASSWORD=...</code></pre>
             een beslissing die al in Helios is vastgelegd, of mails die al verstuurd zijn. De workflow wordt niet
             opnieuw geprobeerd; de volgende run is de volgende avond, voor een nieuwe datum.</li>
         <li>Is er geen rooster voor morgen, dan stopt de workflow met een foutmail <code>helios_ddwv: geen rooster</code>
-            (<a href="550-ddwv-beslissing.html#geen-ddwv">55.6</a>).</li>
+            (<a href="550-ddwv-beslissing.html#geen-ddwv">10.5.7.6</a>).</li>
         <li>Een 401 die met het refresh token opgelost wordt geeft geen foutmail; een mislukte login wel.</li>
         <li>Heeft morgen nog geen daginfo, dan is dat geen fout: <code>Daginfo/GetObjects?DATUM=</code> geeft een lege
             lijst en de daginfo wordt aangemaakt, zonder foutmail.</li>
@@ -196,27 +221,32 @@ HELIOS_PASSWORD=...</code></pre>
             verstuurde mail (<code>Vlieger mail verstuurd naar ...</code>, <code>Crew mail verstuurd naar ...</code>).</li>
         <li>helios_ddwv verstuurt een heartbeat op <code>gezc/heartbeat/helios_ddwv/&lt;INSTANCE&gt;</code>, direct na het opstarten,
             iedere minuut en direct na een fout (<a href="070-audit-mqtt.html#heartbeat">7.6</a>). In Pegasus is de status
-            te zien bij Systeemstatus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>). Zonder
+            te zien bij Systeemstatus (<a href="340-module-systeem-status.html">paragraaf 9.26</a>). Zonder
             <code>MQTT_BROKER_URL</code> is er geen heartbeat. MQTT wordt alleen voor de heartbeat gebruikt: helios_ddwv abonneert
             niet op berichten van Helios.js.</li>
         <li><code>GET /Health</code> op <code>PORT</code> (standaard 3000) geeft het laatste heartbeat bericht:
             200 als <code>STATUS_GOED</code>, anders 503, ook zonder MQTT. De Docker image gebruikt het als healthcheck
             (<a href="070-audit-mqtt.html#health">7.8</a>).</li>
         <li>Of de beslissing genomen is, is te zien in de log en in het rooster en de daginfo van morgen.</li>
+        <li>De foutmails van de transacties en het bezwaar staan in <a href="560-ddwv-transacties.html#fouten">10.5.8.11</a>.</li>
     </ul>
 
-    <h2 id="code">54.6 Opbouw van de code</h2>
+    <h2 id="code">10.5.6 Opbouw van de code</h2>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>
             <tbody>
             <tr><td><code>src/ddwv_beslissing</code></td><td>De scheduler (<code>ddwv-beslissing.scheduler.ts</code>), de workflow met de beslissing, het vastleggen in Helios en de mails (<code>ddwv-beslissing-workflow.service.ts</code>), de mail builder (<code>ddwv-mail.builder.ts</code>), de uitkomsten (<code>UitkomstBeslissing</code>) en de module.</td></tr>
+            <tr><td><code>src/transacties</code></td><td>De scheduler (<code>transacties.scheduler.ts</code>), de workflow met wie wat betaalt en de mail aan de leden (<code>transacties-workflow.service.ts</code>), de mail builder met de bezwaarlink (<code>transacties-mail.builder.ts</code>) en de vergelijking met de transacties in Helios (<code>transacties-vergelijk.service.ts</code>). <code>src/transacties.cli.ts</code> boekt of vergelijkt met de hand.</td></tr>
+            <tr><td><code>src/bezwaar</code></td><td>De bezwaarpagina: <code>bezwaar.controller.ts</code> (GET en POST op het pad van <code>BEZWAAR_URL</code>), <code>bezwaar.service.ts</code> (controleren, indienen, intrekken, mail aan de coördinator), <code>bezwaar-pagina.builder.ts</code> (de HTML) en <code>bezwaar.regels.ts</code> (minimaal 10 woorden, maximaal 250 tekens).</td></tr>
+            <tr><td><code>src/http</code></td><td><code>HttpRouter</code>: de routes van de HTTP listener naast <code>/Health</code>.</td></tr>
             <tr><td><code>src/helios/services</code></td><td>De REST API van Helios.js: <code>APIService</code> (aanroepen, sessie herstellen, foutmail), <code>LoginService</code> (inloggen en iedere 10 minuten vernieuwen) en een service per module: <code>RoosterService</code>, <code>AanwezigLedenService</code>, <code>DaginfoService</code>, <code>DienstenService</code>, <code>LedenService</code>.</td></tr>
             <tr><td><code>src/helios/helios.types.ts</code></td><td>De ID's van de lidtypes en de diensttypes.</td></tr>
-            <tr><td><code>src/google</code></td><td><code>GoogleService</code>: versturen via de Gmail API.</td></tr>
-            <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (alleen de verbinding, voor de heartbeat), de heartbeat en <code>HealthServer</code> (<code>GET /Health</code>).</td></tr>
+            <tr><td><code>src/google</code></td><td><code>GoogleService</code>: versturen via de Gmail API, met een tweede poging naar het andere adres; <code>AfleveringService</code>: bounces zoeken en opnieuw versturen. Gelijk aan helios2email.</td></tr>
+            <tr><td><code>src/helios/lid-email.ts</code></td><td>Het e-mailadres van een lid (<code>GMAIL_VOORKEUR</code>), gelijk aan helios2email.</td></tr>
+            <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (alleen de verbinding, voor de heartbeat), de heartbeat en <code>HealthServer</code>: de HTTP listener op <code>PORT</code> met <code>GET /Health</code> en de routes van <code>HttpRouter</code>.</td></tr>
             <tr><td><code>src/common</code></td><td>Hulpfuncties voor HTML (templates, escapen), datums (morgen, <code>zondag 05-04-2026</code>) en de foutmail.</td></tr>
-            <tr><td><code>templates</code></td><td>De HTML templates en het logo (<a href="550-ddwv-beslissing.html#templates">55.5</a>).</td></tr>
+            <tr><td><code>templates</code></td><td>De HTML templates en het logo (<a href="550-ddwv-beslissing.html#templates">10.5.7.5</a>).</td></tr>
             <tr><td><code>test</code></td><td>Tests tegen een nep Helios.js api; <code>npm test</code>. <code>login-sessie.test.ts</code>: inloggen, sessie hergebruiken, 401 → vernieuwen → opnieuw, opnieuw inloggen. <code>workflow.test.ts</code>: de workflow met iedere uitkomst (rooster via <code>GetObjects</code>, <code>GUID</code> bij opslaan, geen foutmail zonder daginfo, selectie op een clubdag, één crew mail per persoon, doorgaan na een mislukte mail, escapen). De nep api weigert, net als Helios.js, onbekende parameters en velden en een <code>ID</code> of <code>DATUM</code> in plaats van de <code>GUID</code>.</td></tr>
             </tbody>
         </table>

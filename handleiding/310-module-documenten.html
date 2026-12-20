@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>31. Documenten</h1>
+    <h1>9.23 Documenten</h1>
     <p>
         De module Documenten beheert de lijst met documenten die van belang zijn voor de leden: links naar bestanden,
         gegroepeerd en in een vaste volgorde, eventueel met lege regels en lijnen om de lijst op te maken. Een document
@@ -24,7 +24,7 @@
         <a href="040-configuratie.html#helios">4.2</a>). Pegasus toont de documenten aan de leden.
     </p>
 
-    <h2 id="tabel">31.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.23.1 Tabel en DTO's</h2>
     <ul>
         <li><strong>Tabel</strong> — <code>documenten</code> (<code>@@map</code>), model <code>HeliosDocument</code> in
             <code>prisma/schema/Document.prisma</code>. Relaties: <code>DocumentGroep</code> (via
@@ -44,7 +44,7 @@
             <code>GROEP</code>: de omschrijving van de groep.</li>
     </ul>
 
-    <h2 id="swagger">31.2 Swagger</h2>
+    <h2 id="swagger">9.23.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Documenten</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -55,7 +55,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">31.3 Controller</h2>
+    <h2 id="controller">9.23.3 Controller</h2>
     <p><code>src/modules/documenten/documenten.controller.ts</code> — de standaard endpoints. Alle rechten worden
         gecontroleerd met <a href="060-autorisatie.html#heefttoegang">heeftToegang</a>; de
         <a href="060-autorisatie.html#heeftdatatoegang">heeftDataToegang</a> methodes zijn nog leeg.</p>
@@ -81,7 +81,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">31.4 Service</h2>
+    <h2 id="service">9.23.4 Service</h2>
     <p><code>src/modules/documenten/documenten.service.ts</code> — het werk met de tabel <code>documenten</code> en het
         opslaan van bestanden (zie <a href="080-opbouw.html#service">8.5</a>).</p>
     <div class="tabel-scroll"><table class="functies twee">
@@ -97,7 +97,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">31.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.23.5 Bijzonderheden</h2>
     <ul>
         <li>Het bestand wordt alleen opgeslagen als zowel <code>DOC_NAAM</code> als <code>BASE64_DOC</code> meegestuurd
             zijn. Standaard wordt een bestaand bestand met dezelfde naam overschreven; met

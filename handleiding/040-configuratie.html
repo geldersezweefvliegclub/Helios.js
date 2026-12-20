@@ -74,7 +74,7 @@
     </div>
     <p>
         De URL van een avatar maakt Helios.js uit het adres waarop het aangeroepen wordt (zie
-        <a href="120-module-leden.html">hoofdstuk 12</a>). Achter een vertrouwde proxy (<code>TRUST_PROXY</code>) gebruikt
+        <a href="120-module-leden.html">paragraaf 9.4</a>). Achter een vertrouwde proxy (<code>TRUST_PROXY</code>) gebruikt
         het daarvoor <code>X-Forwarded-Proto</code>, <code>X-Forwarded-Host</code> en <code>X-Forwarded-Prefix</code>.
         Staat Helios.js in een submap, bijvoorbeeld <code>https://mijn.gezc.org/helios/</code>, dan moet de proxy de
         submap meesturen. In Nginx Proxy Manager, bij de custom location <code>/helios/</code> (tandwiel, Advanced):
@@ -114,7 +114,7 @@
             <tr><td><code>MQTT_PORT</code></td><td>Poort, standaard 1883.</td><td>leeg</td></tr>
             <tr><td><code>MQTT_CLIENT_ID</code></td><td>Naam waarmee Helios.js zich bij de broker meldt, standaard <code>helios-js</code>.</td><td>leeg</td></tr>
             <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inloggegevens bij de broker. Leeg = zonder wachtwoord verbinden.</td><td>leeg</td></tr>
-            <tr><td><code>HEARTBEAT_TIMEOUT</code></td><td>Aantal seconden zonder heartbeat op <code>gezc/heartbeat</code> waarna een applicatie in de systeemstatus als gestopt telt (ook voor <code>GetBoolStatus</code>), standaard 180 (3 minuten) (zie <a href="340-module-systeem-status.html">34</a>).</td><td>leeg</td></tr>
+            <tr><td><code>HEARTBEAT_TIMEOUT</code></td><td>Aantal seconden zonder heartbeat op <code>gezc/heartbeat</code> waarna een applicatie in de systeemstatus als gestopt telt (ook voor <code>GetBoolStatus</code>), standaard 180 (3 minuten) (zie <a href="340-module-systeem-status.html">9.26</a>).</td><td>leeg</td></tr>
             </tbody>
         </table>
     </div>
@@ -182,7 +182,7 @@
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
             <tbody>
             <tr><td><code>url</code></td><td>Adres van Helios.js, met <code>/</code> aan het eind. Ontwikkeling: <code>http://localhost:3000/</code>, productie: <code>https://&lt;api domein&gt;/</code>.</td></tr>
-            <tr><td><code>flarm_url</code></td><td>Adres van Flarm.js, voor de live posities van de vliegtuigen (websocket).</td></tr>
+            <tr><td><code>flarm_url</code></td><td>Adres van flarm.js, voor de live posities van de vliegtuigen (websocket).</td></tr>
             <tr><td><code>privacy_url</code></td><td>Link naar het privacy statement. Gezet = de gebruiker moet het accepteren bij het inloggen.</td></tr>
             <tr><td><code>menuItemsNietTonen</code></td><td>Menu items die verborgen worden, bijv. <code>daginfo</code>, <code>beheer</code>, <code>audit</code>.</td></tr>
             <tr><td><code>menuItems</code></td><td>Extra links in het menu naar andere websites: <code>Titel</code>, <code>Url</code> en <code>Icon</code>.</td></tr>
@@ -328,14 +328,14 @@ MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
         <table>
             <thead><tr><th>Applicatie</th><th>Aanzetten</th><th>Bestanden</th></tr></thead>
             <tbody>
-            <tr><td>Helios.js, Flarm.js, helios2chat</td><td><code>ACCESS_LOG_DIR</code> = de map (leeg = geen access log)</td><td><code>access.log</code> van vandaag; om middernacht hernoemd naar <code>access-JJJJ-MM-DD.log</code></td></tr>
+            <tr><td>Helios.js, flarm.js, helios2chat</td><td><code>ACCESS_LOG_DIR</code> = de map (leeg = geen access log)</td><td><code>access.log</code> van vandaag; om middernacht hernoemd naar <code>access-JJJJ-MM-DD.log</code></td></tr>
             <tr><td>Pegasus (nginx)</td><td>Altijd aan, in <code>/var/log/nginx/access</code> in de container</td><td><code>access-JJJJ-MM-DD.log</code>, per dag; opruimen iedere nacht om 03:00</td></tr>
             </tbody>
         </table>
     </div>
     <p>
         Achter Nginx Proxy Manager moet het adres van de client uit <code>X-Forwarded-For</code> komen, anders staat in
-        iedere regel het adres van de proxy. Zet daarvoor <code>TRUST_PROXY</code> (Helios.js, Flarm.js, helios2chat,
+        iedere regel het adres van de proxy. Zet daarvoor <code>TRUST_PROXY</code> (Helios.js, flarm.js, helios2chat,
         zie 4.2). Pegasus neemt het adres over als het request uit een privé netwerk komt (de docker netwerken).
         Nginx Proxy Manager houdt zelf ook een access log bij, in een eigen formaat.
     </p>

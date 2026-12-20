@@ -14,17 +14,17 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>27. Facturen</h1>
+    <h1>9.19 Facturen</h1>
     <p>
         De module Facturen beheert de contributiefacturen per lid per jaar en stuurt factuurgegevens door naar de
         boekhouding. De facturen staan in de tabel <code>oper_facturen</code>. Facturen en DDWV-transacties worden niet
         rechtstreeks naar de boekhouding gestuurd, maar als bericht op de MQTT bus gezet (topic
         <code>gezc/helios/factuur</code>); de koppeling helios-sync verwerkt dat bericht, maakt de factuur aan in
-        e-Boekhouden en zet het factuurnummer terug in Helios (zie <a href="380-sync-eboekhouden-facturen.html">hoofdstuk 38</a>). In Pegasus wordt de module gebruikt door het facturen-scherm en het
+        e-Boekhouden en zet het factuurnummer terug in Helios (zie <a href="380-sync-eboekhouden-facturen.html">paragraaf 10.1.9</a>). In Pegasus wordt de module gebruikt door het facturen-scherm en het
         factuur-uploaden-onderdeel.
     </p>
 
-    <h2 id="tabel">27.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.19.1 Tabel en DTO's</h2>
     <p>
         Het Prisma model <code>OperFactuur</code> staat in <code>prisma/schema/OperFactuur.prisma</code> en is gekoppeld
         aan de tabel <code>oper_facturen</code> (<code>@@map</code>). Een factuur hoort bij een lid
@@ -50,7 +50,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">27.2 Swagger</h2>
+    <h2 id="swagger">9.19.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Facturen</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -61,7 +61,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">27.3 Controller</h2>
+    <h2 id="controller">9.19.3 Controller</h2>
     <p>
         <code>src/modules/facturen/facturen.controller.ts</code> bevat de standaard endpoints
         (<a href="080-opbouw.html#controller">8.4</a>) en vier eigen endpoints. Iedere endpoint roept
@@ -98,7 +98,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">27.4 Service</h2>
+    <h2 id="service">9.19.4 Service</h2>
     <p>
         <code>src/modules/facturen/facturen.service.ts</code> werkt met de tabel <code>oper_facturen</code> (zie
         <a href="080-opbouw.html#service">8.5</a>). Leden worden opgehaald via <code>LedenService</code> en de
@@ -127,20 +127,20 @@
         </tbody>
     </table></div>
 
-    <h2 id="helios-sync">27.5 Synchronisatie met e-Boekhouden</h2>
+    <h2 id="helios-sync">9.19.5 Synchronisatie met e-Boekhouden</h2>
     <p>
         Het factuurbericht op <code>gezc/helios/factuur</code> wordt verwerkt door helios-sync: de factuur wordt
         aangemaakt in e-Boekhouden en het factuurnummer komt terug in <code>FACTUUR_NUMMER</code>. De inhoud van het
         bericht, de verwerking, de duplicaat check en de benodigde rechten staan in
-        <a href="380-sync-eboekhouden-facturen.html">hoofdstuk 38, e-Boekhouden facturen</a>.
+        <a href="380-sync-eboekhouden-facturen.html">paragraaf 10.1.9, e-Boekhouden facturen</a>.
     </p>
 
-    <h2 id="bijzonderheden">27.6 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.19.6 Bijzonderheden</h2>
     <ul>
         <li>Een factuur met een <code>FACTUUR_NUMMER</code> is al geüpload naar de boekhouding en kan niet meer als verwijderd gemarkeerd worden.</li>
         <li>De upload endpoints wachten niet op de boekhouding: 202 betekent alleen dat het bericht op de MQTT bus staat.</li>
-        <li>Uploaden van DDWV-transacties neemt alleen transacties mee met een bedrag en zonder <code>EXT_REF</code>. Omdat helios-sync het factuurnummer in <code>EXT_REF</code> zet, wordt een transactie na een geslaagde upload niet nog eens gefactureerd (<a href="380-sync-eboekhouden-facturen.html#terug">38.4</a>).</li>
-        <li>Een gecorrigeerde contributiefactuur opnieuw uploaden maakt geen nieuwe factuur in e-Boekhouden: de duplicaat check herkent hem aan de referentie (<a href="380-sync-eboekhouden-facturen.html#verwerking">38.3</a>). Verwijder of crediteer eerst de oude factuur in e-Boekhouden.</li>
+        <li>Uploaden van DDWV-transacties neemt alleen transacties mee met een bedrag en zonder <code>EXT_REF</code>. Omdat helios-sync het factuurnummer in <code>EXT_REF</code> zet, wordt een transactie na een geslaagde upload niet nog eens gefactureerd (<a href="380-sync-eboekhouden-facturen.html#terug">10.1.9.4</a>).</li>
+        <li>Een gecorrigeerde contributiefactuur opnieuw uploaden maakt geen nieuwe factuur in e-Boekhouden: de duplicaat check herkent hem aan de referentie (<a href="380-sync-eboekhouden-facturen.html#verwerking">10.1.9.3</a>). Verwijder of crediteer eerst de oude factuur in e-Boekhouden.</li>
         <li>Facturen zijn alleen voor de beheerder: de <a href="060-autorisatie.html#permissies">permissietabel</a> geeft geen enkel Facturen endpoint aan een andere rol, behalve <code>UploadTransactieFactuur</code> aan de beheerder DDWV.</li>
     </ul>
 

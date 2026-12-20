@@ -1,9 +1,13 @@
 // Inhoudsopgave van de Helios handleiding, links op iedere pagina.
-// De enige plek waar de hoofdstukken en paragrafen staan: een nieuwe pagina is een nieuw hoofdstuk,
-// de koppen <h2 id="..."> op die pagina zijn de paragrafen. Een hoofdstuk met een blok staat in de zijbalk onder een
-// in- en uitklapbaar kopje met die naam (Modules, helios-sync, helios2chat, helios2email, Flarm.js, helios_ddwv, gsheet2helios); een hoofdstuk met een groep (de modules) staat in
-// het blok Modules, onder het kopje van de groep. De bestandsnamen beginnen met een volgnummer in stappen van 10
-// (hoofdstuk 9 = 090-...), zodat ze in de map in dezelfde volgorde staan.
+// De enige plek waar de hoofdstukken en paragrafen staan: iedere pagina is een regel, de koppen <h2 id="..."> op die
+// pagina zijn de paragrafen. Hoofdstuk 1 tot en met 8 hebben ieder een eigen pagina. Hoofdstuk 9 (Modules) en
+// hoofdstuk 10 (Koppelingen) hebben geen eigen pagina, maar staan in de zijbalk als in- en uitklapbaar kopje:
+// - een pagina met een groep is een module (9.x), in het blok Modules onder het kopje van de groep;
+// - een pagina met blok Koppelingen hoort bij een koppeling (koppeling: helios-sync, helios2chat, helios2email,
+//   flarm.js, helios_ddwv, gsheet2helios). De algemene pagina van een koppeling is een paragraaf (10.x); de andere
+//   pagina's tellen door na de paragrafen daarvan (10.1.7, 10.1.8, ...) en staan in de zijbalk ingesprongen.
+// De nummers staan hier en in de <h1> en <h2> van de pagina's; een verschuiving moet op beide plekken. De
+// bestandsnamen beginnen met een volgnummer in stappen van 10, zodat ze in de map in dezelfde volgorde staan.
 const HOOFDSTUKKEN = [
     {
         nr: 1, titel: 'Functionele beschrijving', pagina: '010-functioneel.html',
@@ -100,9 +104,9 @@ const HOOFDSTUKKEN = [
             {id: 'getobjects', titel: 'GetObjects: de standaard parameters'},
         ],
     },
-    // de modules (hoofdstuk 9 en verder), in de zijbalk onder het kopje Modules, per groep
+    // hoofdstuk 9: de modules (9.x), in de zijbalk onder het kopje Modules, per groep
     {
-        nr: 9, titel: "Typegroepen", pagina: '090-module-types-groepen.html', groep: 'Referentietabellen',
+        nr: '9.1', titel: "Typegroepen", pagina: '090-module-types-groepen.html', groep: 'Referentietabellen',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -112,7 +116,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 10, titel: "Types", pagina: '100-module-types.html', groep: 'Referentietabellen',
+        nr: '9.2', titel: "Types", pagina: '100-module-types.html', groep: 'Referentietabellen',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -122,7 +126,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 11, titel: "Toegangsrechten (authorisatie)", pagina: '110-module-authorisatie.html', groep: 'Referentietabellen',
+        nr: '9.3', titel: "Toegangsrechten (authorisatie)", pagina: '110-module-authorisatie.html', groep: 'Referentietabellen',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -133,7 +137,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 12, titel: "Leden", pagina: '120-module-leden.html', groep: 'Operationele referentietabellen',
+        nr: '9.4', titel: "Leden", pagina: '120-module-leden.html', groep: 'Operationele referentietabellen',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -143,7 +147,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 13, titel: "Vliegtuigen", pagina: '130-module-vliegtuigen.html', groep: 'Operationele referentietabellen',
+        nr: '9.5', titel: "Vliegtuigen", pagina: '130-module-vliegtuigen.html', groep: 'Operationele referentietabellen',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -153,7 +157,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 14, titel: "Competenties", pagina: '140-module-competenties.html', groep: 'Operationele referentietabellen',
+        nr: '9.6', titel: "Competenties", pagina: '140-module-competenties.html', groep: 'Operationele referentietabellen',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -163,7 +167,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 15, titel: "Startlijst", pagina: '150-module-startlijst.html', groep: 'Operationele data',
+        nr: '9.7', titel: "Startlijst", pagina: '150-module-startlijst.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -173,7 +177,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 16, titel: "Aanwezig leden", pagina: '160-module-aanwezig-leden.html', groep: 'Operationele data',
+        nr: '9.8', titel: "Aanwezig leden", pagina: '160-module-aanwezig-leden.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -183,7 +187,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 17, titel: "Aanwezig vliegtuigen", pagina: '170-module-aanwezig-vliegtuigen.html', groep: 'Operationele data',
+        nr: '9.9', titel: "Aanwezig vliegtuigen", pagina: '170-module-aanwezig-vliegtuigen.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -193,7 +197,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 18, titel: "Rooster", pagina: '180-module-rooster.html', groep: 'Operationele data',
+        nr: '9.10', titel: "Rooster", pagina: '180-module-rooster.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -204,7 +208,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 19, titel: "Diensten", pagina: '190-module-diensten.html', groep: 'Operationele data',
+        nr: '9.11', titel: "Diensten", pagina: '190-module-diensten.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -214,7 +218,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 20, titel: "Dag info", pagina: '200-module-dag-info.html', groep: 'Operationele data',
+        nr: '9.12', titel: "Dag info", pagina: '200-module-dag-info.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -224,7 +228,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 21, titel: "Dagrapporten", pagina: '210-module-dag-rapporten.html', groep: 'Operationele data',
+        nr: '9.13', titel: "Dagrapporten", pagina: '210-module-dag-rapporten.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -234,7 +238,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 22, titel: "Reservering", pagina: '220-module-reservering.html', groep: 'Operationele data',
+        nr: '9.14', titel: "Reservering", pagina: '220-module-reservering.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -244,7 +248,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 23, titel: "Progressie", pagina: '230-module-progressie.html', groep: 'Operationele data',
+        nr: '9.15', titel: "Progressie", pagina: '230-module-progressie.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -254,7 +258,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 24, titel: "Tracks", pagina: '240-module-tracks.html', groep: 'Operationele data',
+        nr: '9.16', titel: "Tracks", pagina: '240-module-tracks.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -263,17 +267,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 25, titel: "Journaal", pagina: '250-module-journaal.html', groep: 'Operationele data',
-        paragrafen: [
-            {id: 'tabel', titel: "Tabel en DTO's"},
-            {id: 'swagger', titel: "Swagger"},
-            {id: 'controller', titel: "Controller"},
-            {id: 'service', titel: "Service"},
-            {id: 'bijzonderheden', titel: "Bijzonderheden"},
-        ],
-    },
-    {
-        nr: 26, titel: "Transacties", pagina: '260-module-transacties.html', groep: 'Operationele data',
+        nr: '9.17', titel: "Journaal", pagina: '250-module-journaal.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -283,7 +277,17 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 27, titel: "Facturen", pagina: '270-module-facturen.html', groep: 'Operationele data',
+        nr: '9.18', titel: "Transacties", pagina: '260-module-transacties.html', groep: 'Operationele data',
+        paragrafen: [
+            {id: 'tabel', titel: "Tabel en DTO's"},
+            {id: 'swagger', titel: "Swagger"},
+            {id: 'controller', titel: "Controller"},
+            {id: 'service', titel: "Service"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
+    {
+        nr: '9.19', titel: "Facturen", pagina: '270-module-facturen.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -294,7 +298,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 28, titel: "Brandstof", pagina: '280-module-brandstof.html', groep: 'Operationele data',
+        nr: '9.20', titel: "Brandstof", pagina: '280-module-brandstof.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -303,26 +307,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 29, titel: "Winterwerk", pagina: '290-module-winterwerk.html', groep: 'Operationele data',
-        paragrafen: [
-            {id: 'tabel', titel: "Tabel en DTO's"},
-            {id: 'swagger', titel: "Swagger"},
-            {id: 'controller', titel: "Controller"},
-            {id: 'service', titel: "Service"},
-            {id: 'bijzonderheden', titel: "Bijzonderheden"},
-        ],
-    },
-    {
-        nr: 30, titel: "Agenda", pagina: '300-module-agenda.html', groep: 'Operationele data',
-        paragrafen: [
-            {id: 'tabel', titel: "Tabel en DTO's"},
-            {id: 'swagger', titel: "Swagger"},
-            {id: 'controller', titel: "Controller"},
-            {id: 'service', titel: "Service"},
-        ],
-    },
-    {
-        nr: 31, titel: "Documenten", pagina: '310-module-documenten.html', groep: 'Operationele data',
+        nr: '9.21', titel: "Winterwerk", pagina: '290-module-winterwerk.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -332,7 +317,26 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 32, titel: "Audit", pagina: '320-module-audit.html', groep: 'Operationele data',
+        nr: '9.22', titel: "Agenda", pagina: '300-module-agenda.html', groep: 'Operationele data',
+        paragrafen: [
+            {id: 'tabel', titel: "Tabel en DTO's"},
+            {id: 'swagger', titel: "Swagger"},
+            {id: 'controller', titel: "Controller"},
+            {id: 'service', titel: "Service"},
+        ],
+    },
+    {
+        nr: '9.23', titel: "Documenten", pagina: '310-module-documenten.html', groep: 'Operationele data',
+        paragrafen: [
+            {id: 'tabel', titel: "Tabel en DTO's"},
+            {id: 'swagger', titel: "Swagger"},
+            {id: 'controller', titel: "Controller"},
+            {id: 'service', titel: "Service"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
+    {
+        nr: '9.24', titel: "Audit", pagina: '320-module-audit.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -343,7 +347,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 33, titel: "Login", pagina: '330-module-login.html', groep: 'Operationele data',
+        nr: '9.25', titel: "Login", pagina: '330-module-login.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Tabel en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -354,7 +358,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 34, titel: "Systeemstatus", pagina: '340-module-systeem-status.html', groep: 'Operationele data',
+        nr: '9.26', titel: "Systeemstatus", pagina: '340-module-systeem-status.html', groep: 'Operationele data',
         paragrafen: [
             {id: 'tabel', titel: "Gegevens en DTO's"},
             {id: 'swagger', titel: "Swagger"},
@@ -362,10 +366,9 @@ const HOOFDSTUKKEN = [
             {id: 'service', titel: "Service"},
         ],
     },
-    // de synchronisatie met andere systemen door helios-sync (hoofdstuk 35 en verder), in de zijbalk onder het kopje
-    // helios-sync
+    // hoofdstuk 10: de koppelingen (10.x), in de zijbalk onder het kopje Koppelingen
     {
-        nr: 35, titel: "helios-sync", pagina: '350-sync.html', blok: 'helios-sync',
+        nr: '10.1', titel: "helios-sync", pagina: '350-sync.html', blok: 'Koppelingen', koppeling: 'helios-sync',
         paragrafen: [
             {id: 'wat', titel: "Wat doet helios-sync"},
             {id: 'werking', titel: "Hoe het werkt"},
@@ -376,7 +379,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 36, titel: "Google Workspace", pagina: '360-sync-google.html', blok: 'helios-sync',
+        nr: '10.1.7', titel: "Google Workspace", pagina: '360-sync-google.html', blok: 'Koppelingen', koppeling: 'helios-sync',
         paragrafen: [
             {id: 'wat', titel: "Wat wordt gesynchroniseerd"},
             {id: 'recht', titel: "Wie krijgt een account"},
@@ -387,7 +390,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 37, titel: "e-Boekhouden leden", pagina: '370-sync-eboekhouden-leden.html', blok: 'helios-sync',
+        nr: '10.1.8', titel: "e-Boekhouden leden", pagina: '370-sync-eboekhouden-leden.html', blok: 'Koppelingen', koppeling: 'helios-sync',
         paragrafen: [
             {id: 'wat', titel: "Wat wordt gesynchroniseerd"},
             {id: 'event', titel: "Bij een wijziging van een lid"},
@@ -397,7 +400,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 38, titel: "e-Boekhouden facturen", pagina: '380-sync-eboekhouden-facturen.html', blok: 'helios-sync',
+        nr: '10.1.9', titel: "e-Boekhouden facturen", pagina: '380-sync-eboekhouden-facturen.html', blok: 'Koppelingen', koppeling: 'helios-sync',
         paragrafen: [
             {id: 'wat', titel: "Van Helios naar e-Boekhouden"},
             {id: 'bericht', titel: "Het factuurbericht"},
@@ -408,7 +411,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 39, titel: "Flarm-code vliegtuigen", pagina: '390-sync-flarm.html', blok: 'helios-sync',
+        nr: '10.1.10', titel: "Flarm-code vliegtuigen", pagina: '390-sync-flarm.html', blok: 'Koppelingen', koppeling: 'helios-sync',
         paragrafen: [
             {id: 'wat', titel: "Wat wordt gesynchroniseerd"},
             {id: 'werking', titel: "Hoe het werkt"},
@@ -417,7 +420,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 40, titel: "helios2chat", pagina: '400-chat.html', blok: 'helios2chat',
+        nr: '10.2', titel: "helios2chat", pagina: '400-chat.html', blok: 'Koppelingen', koppeling: 'helios2chat',
         paragrafen: [
             {id: 'wat', titel: "Wat doet helios2chat"},
             {id: 'werking', titel: "Hoe het werkt"},
@@ -428,7 +431,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 41, titel: "Journaal naar Google Chat", pagina: '410-chat-journaal.html', blok: 'helios2chat',
+        nr: '10.2.7', titel: "Journaal naar Google Chat", pagina: '410-chat-journaal.html', blok: 'Koppelingen', koppeling: 'helios2chat',
         paragrafen: [
             {id: 'wat', titel: "Wanneer een bericht"},
             {id: 'bericht', titel: "Het bericht"},
@@ -439,7 +442,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 42, titel: "Google Chat naar Helios", pagina: '420-chat-events.html', blok: 'helios2chat',
+        nr: '10.2.8', titel: "Google Chat naar Helios", pagina: '420-chat-events.html', blok: 'Koppelingen', koppeling: 'helios2chat',
         paragrafen: [
             {id: 'werking', titel: "Hoe het werkt"},
             {id: 'beveiliging', titel: "Beveiliging"},
@@ -447,7 +450,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 43, titel: "helios2email", pagina: '430-email.html', blok: 'helios2email',
+        nr: '10.3', titel: "helios2email", pagina: '430-email.html', blok: 'Koppelingen', koppeling: 'helios2email',
         paragrafen: [
             {id: 'wat', titel: "Welke berichten"},
             {id: 'werking', titel: "Hoe het werkt"},
@@ -458,7 +461,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 44, titel: "Dagrapport", pagina: '440-email-dagrapport.html', blok: 'helios2email',
+        nr: '10.3.7', titel: "Dagrapport", pagina: '440-email-dagrapport.html', blok: 'Koppelingen', koppeling: 'helios2email',
         paragrafen: [
             {id: 'dagrapport', titel: "Dagrapport"},
             {id: 'herinnering', titel: "Herinnering dagrapport"},
@@ -468,14 +471,14 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 45, titel: "Logboek en startlijst", pagina: '450-email-vluchten.html', blok: 'helios2email',
+        nr: '10.3.8', titel: "Logboek en startlijst", pagina: '450-email-vluchten.html', blok: 'Koppelingen', koppeling: 'helios2email',
         paragrafen: [
             {id: 'logboek', titel: "Dagelijks logboek"},
             {id: 'svs', titel: "Startlijst sleepvluchten"},
         ],
     },
     {
-        nr: 46, titel: "Medical en bevoegdheid", pagina: '460-email-medical.html', blok: 'helios2email',
+        nr: '10.3.9', titel: "Medical en bevoegdheid", pagina: '460-email-medical.html', blok: 'Koppelingen', koppeling: 'helios2email',
         paragrafen: [
             {id: 'geen-medical', titel: "Vlucht zonder geldig medical"},
             {id: 'verlopen', titel: "Medical verloopt"},
@@ -483,14 +486,14 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 47, titel: "Herinnering diensten", pagina: '470-email-diensten.html', blok: 'helios2email',
+        nr: '10.3.10', titel: "Herinnering diensten", pagina: '470-email-diensten.html', blok: 'Koppelingen', koppeling: 'helios2email',
         paragrafen: [
             {id: 'email', titel: "E-mail, drie dagen vooraf"},
             {id: 'sms', titel: "SMS, de avond vooraf"},
         ],
     },
     {
-        nr: 48, titel: "Financieel", pagina: '480-email-financieel.html', blok: 'helios2email',
+        nr: '10.3.11', titel: "Financieel", pagina: '480-email-financieel.html', blok: 'Koppelingen', koppeling: 'helios2email',
         paragrafen: [
             {id: 'penningmeester', titel: "Vluchten niet-leden"},
             {id: 'ddwv', titel: "Startlijst DDWV"},
@@ -498,7 +501,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 49, titel: "Leden en opleiding", pagina: '490-email-leden.html', blok: 'helios2email',
+        nr: '10.3.12', titel: "Leden en opleiding", pagina: '490-email-leden.html', blok: 'Koppelingen', koppeling: 'helios2email',
         paragrafen: [
             {id: 'welkom', titel: "Welkom"},
             {id: 'dto', titel: "DTO vluchten overzicht"},
@@ -506,9 +509,9 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 50, titel: "Flarm.js", pagina: '500-flarm.html', blok: 'Flarm.js',
+        nr: '10.4', titel: "flarm.js", pagina: '500-flarm.html', blok: 'Koppelingen', koppeling: 'flarm.js',
         paragrafen: [
-            {id: 'wat', titel: "Wat doet Flarm.js"},
+            {id: 'wat', titel: "Wat doet flarm.js"},
             {id: 'werking', titel: "Hoe het werkt"},
             {id: 'helios', titel: "Toegang tot Helios.js"},
             {id: 'configuratie', titel: "Configuratie"},
@@ -517,7 +520,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 51, titel: "Vluchtstatus", pagina: '510-flarm-vluchtstatus.html', blok: 'Flarm.js',
+        nr: '10.4.7', titel: "Vluchtstatus", pagina: '510-flarm-vluchtstatus.html', blok: 'Koppelingen', koppeling: 'flarm.js',
         paragrafen: [
             {id: 'ontvangst', titel: "Ontvangst en filtering"},
             {id: 'koppelen', titel: "Starts koppelen aan Flarm"},
@@ -529,7 +532,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 52, titel: "Startlijst bijwerken", pagina: '520-flarm-startlijst.html', blok: 'Flarm.js',
+        nr: '10.4.8', titel: "Startlijst bijwerken", pagina: '520-flarm-startlijst.html', blok: 'Koppelingen', koppeling: 'flarm.js',
         paragrafen: [
             {id: 'starttijd', titel: "Starttijd"},
             {id: 'landingstijd', titel: "Landingstijd"},
@@ -538,7 +541,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 53, titel: "Live posities in Pegasus", pagina: '530-flarm-pegasus.html', blok: 'Flarm.js',
+        nr: '10.4.9', titel: "Live posities in Pegasus", pagina: '530-flarm-pegasus.html', blok: 'Koppelingen', koppeling: 'flarm.js',
         paragrafen: [
             {id: 'websocket', titel: "De websocket"},
             {id: 'wanneer', titel: "Welke vliegtuigen en wanneer"},
@@ -546,7 +549,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 54, titel: "helios_ddwv", pagina: '540-ddwv.html', blok: 'helios_ddwv',
+        nr: '10.5', titel: "helios_ddwv", pagina: '540-ddwv.html', blok: 'Koppelingen', koppeling: 'helios_ddwv',
         paragrafen: [
             {id: 'wat', titel: "Wat doet helios_ddwv"},
             {id: 'werking', titel: "Hoe het werkt"},
@@ -557,7 +560,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 55, titel: "De beslissing en de mails", pagina: '550-ddwv-beslissing.html', blok: 'helios_ddwv',
+        nr: '10.5.7', titel: "De beslissing en de mails", pagina: '550-ddwv-beslissing.html', blok: 'Koppelingen', koppeling: 'helios_ddwv',
         paragrafen: [
             {id: 'toetsing', titel: "Hoe de beslissing tot stand komt"},
             {id: 'uitkomsten', titel: "De vier uitkomsten"},
@@ -568,7 +571,23 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 56, titel: "gsheet2helios", pagina: '560-gsheet.html', blok: 'gsheet2helios',
+        nr: '10.5.8', titel: "DDWV transacties en bezwaar", pagina: '560-ddwv-transacties.html', blok: 'Koppelingen', koppeling: 'helios_ddwv',
+        paragrafen: [
+            {id: 'overzicht', titel: "Het proces in het kort"},
+            {id: 'wanneer', titel: "Wanneer de transacties gemaakt worden"},
+            {id: 'wie', titel: "Wie betaalt"},
+            {id: 'tarieven', titel: "Wat er betaald wordt"},
+            {id: 'mail', titel: "De mail met de kosten"},
+            {id: 'pagina', titel: "De bezwaarpagina"},
+            {id: 'indienen', titel: "Bezwaar indienen"},
+            {id: 'aanpassen', titel: "Bezwaar aanpassen en intrekken"},
+            {id: 'melding', titel: "De mail aan de coördinator"},
+            {id: 'afhandelen', titel: "Het bezwaar afhandelen"},
+            {id: 'fouten', titel: "Foutmails"},
+        ],
+    },
+    {
+        nr: '10.6', titel: "gsheet2helios", pagina: '570-gsheet.html', blok: 'Koppelingen', koppeling: 'gsheet2helios',
         paragrafen: [
             {id: 'wat', titel: "Wat doet gsheet2helios"},
             {id: 'werking', titel: "Hoe het werkt"},
@@ -580,7 +599,7 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: 57, titel: "Sheets en vinkjes", pagina: '570-gsheet-sheets.html', blok: 'gsheet2helios',
+        nr: '10.6.8', titel: "Sheets en vinkjes", pagina: '580-gsheet-sheets.html', blok: 'Koppelingen', koppeling: 'gsheet2helios',
         paragrafen: [
             {id: 'sheets', titel: "Een sheet instellen (sheets.json)"},
             {id: 'regel', titel: "Een regel verwerken"},
@@ -592,6 +611,11 @@ const HOOFDSTUKKEN = [
         ],
     },
 ];
+
+// de titel van een pagina zoals in de zijbalk en de zoekindex: "8. Opbouw van de code", "9.18 Transacties"
+function kopTekst(h) {
+    return String(h.nr).includes('.') ? `${h.nr} ${h.titel}` : `${h.nr}. ${h.titel}`;
+}
 
 (function () {
     const huidigePagina = location.pathname.split('/').pop() || 'index.html';
@@ -609,9 +633,10 @@ const HOOFDSTUKKEN = [
     nav.innerHTML = '<a class="start" href="index.html">Start</a>';
 
     const lijst = document.createElement('ol');
+    const BLOK_TITELS = {Modules: '9. Modules', Koppelingen: '10. Koppelingen'};
 
-    // de blokken (Modules, helios-sync, helios2chat, helios2email, Flarm.js, helios_ddwv, gsheet2helios) ieder in een eigen uitklapbaar kopje, alleen open als we op een pagina
-    // van dat blok zijn. Een hoofdstuk met een groep zonder blok hoort bij Modules
+    // de blokken (hoofdstuk 9 Modules en hoofdstuk 10 Koppelingen) ieder in een eigen uitklapbaar kopje, alleen open
+    // als we op een pagina van dat blok zijn. Een pagina met een groep zonder blok hoort bij Modules
     const blokVan = h => h.blok ?? (h.groep ? 'Modules' : null);
     const blokken = new Map();
     const blokLijst = naam => {
@@ -619,7 +644,7 @@ const HOOFDSTUKKEN = [
             const blok = document.createElement('details');
             blok.className = 'modules';
             blok.open = HOOFDSTUKKEN.some(h => blokVan(h) === naam && h.pagina === huidigePagina);
-            blok.innerHTML = `<summary>${naam}</summary>`;
+            blok.innerHTML = `<summary>${BLOK_TITELS[naam] ?? naam}</summary>`;
             const ol = document.createElement('ol');
             blok.appendChild(ol);
             blokken.set(naam, {blok, ol, vorigeGroep: ''});
@@ -639,11 +664,13 @@ const HOOFDSTUKKEN = [
             blok.vorigeGroep = h.groep;
         }
         const li = document.createElement('li');
-        li.className = 'hoofdstuk' + (opDezePagina ? ' actief' : '');
+        // een pagina van een koppeling na de algemene pagina (10.1.7) springt in
+        const diepte = String(h.nr).split('.').length;
+        li.className = 'hoofdstuk' + (diepte > 2 ? ' sub' : '') + (opDezePagina ? ' actief' : '');
 
         const kop = document.createElement('a');
         kop.href = h.pagina;
-        kop.textContent = `${h.nr}. ${h.titel}`;
+        kop.textContent = kopTekst(h);
         li.appendChild(kop);
 
         // alleen het hoofdstuk van deze pagina toont zijn paragrafen, anders wordt de lijst te lang

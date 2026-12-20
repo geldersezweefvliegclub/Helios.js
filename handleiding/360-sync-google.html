@@ -14,15 +14,15 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>36. Google Workspace</h1>
+    <h1>10.1.7 Google Workspace</h1>
     <p>
         helios-sync zorgt dat ieder clublid een Google Workspace account heeft, in de juiste groep, met de gegevens uit
         Helios. Met dat account logt een clublid ook in bij Helios (<a href="060-autorisatie.html#inloggen">6.2</a>). De
-        code staat in <code>src/google/google.worker.ts</code>. Zie <a href="350-sync.html">hoofdstuk 35</a> voor de
+        code staat in <code>src/google/google.worker.ts</code>. Zie <a href="350-sync.html">paragraaf 10.1</a> voor de
         algemene werking.
     </p>
 
-    <h2 id="wat">36.1 Wat wordt gesynchroniseerd</h2>
+    <h2 id="wat">10.1.7.1 Wat wordt gesynchroniseerd</h2>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Google account</th><th>Uit Helios (<code>ref_leden</code>)</th></tr></thead>
@@ -43,7 +43,7 @@
         keer inloggen gewijzigd moet worden.
     </p>
 
-    <h2 id="recht">36.2 Wie krijgt een account</h2>
+    <h2 id="recht">10.1.7.2 Wie krijgt een account</h2>
     <p>Een lid heeft recht op een account als het niet verwijderd is, een <code>GMAIL</code> heeft en een van deze lidtypes:</p>
     <ul>
         <li>Lid, Jeugdlid, Studentenlid, Erelid, Veteraan, Private owner &rarr; groep <code>leden</code></li>
@@ -55,7 +55,7 @@
         <code>src/modules/login/login.service.ts</code> van Helios.js: deze leden moeten met Google inloggen.
     </p>
 
-    <h2 id="event">36.3 Bij een wijziging van een lid</h2>
+    <h2 id="event">10.1.7.3 Bij een wijziging van een lid</h2>
     <p>Bij ieder MQTT bericht over <code>ref_leden</code> brengt helios-sync het account van dat lid in de juiste toestand:</p>
     <ol>
         <li>Het account wordt gezocht onder de nieuwe <code>GMAIL</code>, en anders onder de oude (uit <code>voor</code>):
@@ -73,11 +73,11 @@
         aanmaken. Berichten voor verschillende leden lopen parallel.
     </p>
 
-    <h2 id="bulk">36.4 Nachtelijke controle en opruimen</h2>
+    <h2 id="bulk">10.1.7.4 Nachtelijke controle en opruimen</h2>
     <p>Iedere nacht om 03:05 (<code>CRON_GOOGLE_BULKSYNC</code>):</p>
     <ol>
         <li>Alle actieve en verwijderde leden worden opgehaald uit Helios.js; voor ieder lid met een <code>GMAIL</code>
-            gebeurt hetzelfde als bij een wijziging (36.3), met een seconde pauze per lid (quota van Google).</li>
+            gebeurt hetzelfde als bij een wijziging (10.1.7.3), met een seconde pauze per lid (quota van Google).</li>
         <li>Als alles goed ging, worden accounts opgeruimd:
             <ul>
                 <li>accounts met een extern ID van een lid dat niet meer actief is of geen recht heeft;</li>
@@ -92,7 +92,7 @@
         mail. Krijgt helios-sync geen enkel lid met <code>GMAIL</code> (bijv. omdat de url niet naar Helios.js wijst), dan wordt het opruimen overgeslagen.
     </div>
 
-    <h2 id="configuratie">36.5 Configuratie</h2>
+    <h2 id="configuratie">10.1.7.5 Configuratie</h2>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
@@ -107,7 +107,7 @@
         </table>
     </div>
 
-    <h2 id="bijzonderheden">36.6 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">10.1.7.6 Bijzonderheden</h2>
     <ul>
         <li>De koppeling tussen lid en account is <code>GMAIL</code> (de gebruikersnaam) en het extern ID (het
             <code>ID</code> van het lid). Wordt een <code>GMAIL</code> van een verwijderd lid opnieuw uitgegeven, dan wint

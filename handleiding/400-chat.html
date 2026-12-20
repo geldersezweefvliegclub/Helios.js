@@ -14,25 +14,25 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>40. helios2chat</h1>
+    <h1>10.2 helios2chat</h1>
     <p>
         helios2chat is een losse applicatie (NestJS) die Helios koppelt aan Google Chat, in twee richtingen. De broncode
-        staat in de repository <a href="https://github.com/geldersezweefvliegclub/Helios2chat">Helios2chat</a>. Dit
-        hoofdstuk beschrijft de werking in het algemeen; hoofdstuk 41 en 42 beschrijven ieder een richting.
+        staat in de repository <a href="https://github.com/geldersezweefvliegclub/Helios2chat">Helios2chat</a>. Deze
+        paragraaf beschrijft de werking in het algemeen; paragraaf 10.2.7 en 10.2.8 beschrijven ieder een richting.
     </p>
 
-    <h2 id="wat">40.1 Wat doet helios2chat</h2>
+    <h2 id="wat">10.2.1 Wat doet helios2chat</h2>
     <div class="tabel-scroll">
         <table>
-            <thead><tr><th>Onderdeel</th><th>Richting</th><th>Wanneer</th><th>Hoofdstuk</th></tr></thead>
+            <thead><tr><th>Onderdeel</th><th>Richting</th><th>Wanneer</th><th>Paragraaf</th></tr></thead>
             <tbody>
-            <tr><td>Meldingen in het journaal (vliegtuigen en rollend materieel) als bericht in een Google Chat space</td><td>Helios → Google Chat</td><td>Bij iedere nieuwe, aangepaste of verwijderde melding</td><td><a href="410-chat-journaal.html">41</a></td></tr>
-            <tr><td>Berichten aan de Chat app verwerken en de REST API van Helios.js aanroepen</td><td>Google Chat → Helios</td><td>Bij ieder bericht of event van Google Chat</td><td><a href="420-chat-events.html">42</a></td></tr>
+            <tr><td>Meldingen in het journaal (vliegtuigen en rollend materieel) als bericht in een Google Chat space</td><td>Helios → Google Chat</td><td>Bij iedere nieuwe, aangepaste of verwijderde melding</td><td><a href="410-chat-journaal.html">10.2.7</a></td></tr>
+            <tr><td>Berichten aan de Chat app verwerken en de REST API van Helios.js aanroepen</td><td>Google Chat → Helios</td><td>Bij ieder bericht of event van Google Chat</td><td><a href="420-chat-events.html">10.2.8</a></td></tr>
             </tbody>
         </table>
     </div>
 
-    <h2 id="werking">40.2 Hoe het werkt</h2>
+    <h2 id="werking">10.2.2 Hoe het werkt</h2>
     <ul>
         <li><strong>Helios → Google Chat, via MQTT.</strong> Helios.js publiceert iedere database wijziging op het topic
             <code>gezc/helios</code> (<a href="070-audit-mqtt.html#mqtt">7.3</a>). helios2chat abonneert op dat topic.
@@ -41,21 +41,21 @@
             <div class="tabel-scroll"><table>
                 <thead><tr><th>Topic</th><th>Bericht</th><th>Event</th><th>Gebruikt door</th></tr></thead>
                 <tbody>
-                <tr><td><code>gezc/helios</code></td><td><code>table</code> = <code>oper_journaal</code></td><td><code>mqtt.journaal</code></td><td><code>JournaalWorker</code> (<a href="410-chat-journaal.html">hoofdstuk 41</a>)</td></tr>
+                <tr><td><code>gezc/helios</code></td><td><code>table</code> = <code>oper_journaal</code></td><td><code>mqtt.journaal</code></td><td><code>JournaalWorker</code> (<a href="410-chat-journaal.html">paragraaf 10.2.7</a>)</td></tr>
                 <tr><td><code>gezc/helios</code></td><td>overige tabellen</td><td>&mdash;</td><td>genegeerd</td></tr>
                 </tbody>
             </table></div>
         </li>
         <li><strong>Google Chat → Helios, via HTTP.</strong> helios2chat is ook een webserver. Google Chat stuurt ieder
             event van de Chat app (een bericht, toegevoegd aan een space, ...) naar <code>POST /chat/events</code>
-            (<a href="420-chat-events.html">hoofdstuk 42</a>).</li>
+            (<a href="420-chat-events.html">paragraaf 10.2.8</a>).</li>
     </ul>
     <p>
         Staat MQTT uit (<code>MQTT_BROKER_URL</code> leeg), dan start helios2chat zonder MQTT: er worden geen
         journaalberichten geplaatst en er is geen heartbeat. Het HTTP endpoint werkt dan wel.
     </p>
 
-    <h2 id="helios">40.3 Toegang tot Helios.js</h2>
+    <h2 id="helios">10.2.3 Toegang tot Helios.js</h2>
     <p>
         helios2chat gebruikt de REST API van Helios.js met een eigen lokaal account. De url, de inlognaam en het
         wachtwoord staan in <code>.env</code>:
@@ -67,7 +67,7 @@ HELIOS_PASSWORD=...</code></pre>
         helios2chat logt één keer in met <code>Login/Login</code> (Basic authentication) en blijft daarna ingelogd zoals de
         starttoren: iedere 10 minuten vernieuwt het het access token met de <code>Refresh</code> cookie
         (<code>Login/refresh</code>), bij een 401 vernieuwt het en probeert het verzoek opnieuw, en alleen als vernieuwen
-        niet lukt logt het opnieuw in (<a href="330-module-login.html#bijzonderheden">33.6</a>). Het account heeft
+        niet lukt logt het opnieuw in (<a href="330-module-login.html#bijzonderheden">9.25.6</a>). Het account heeft
         het lidtype <strong>Systeem account</strong>
         (<a href="060-autorisatie.html#systeemaccount">6.3</a>) en geen extra rol: de controles op de gegevens beperken een
         systeem account niet. Het gebruikt deze endpoints; ze staan in de
@@ -79,17 +79,17 @@ HELIOS_PASSWORD=...</code></pre>
         <table>
             <thead><tr><th>Endpoint</th><th>Waarvoor</th></tr></thead>
             <tbody>
-            <tr><td><code>Journaal.GetObjects</code></td><td>De melding ophalen met de namen van vliegtuig, categorie, technicus en aftekenaar (<a href="410-chat-journaal.html#bericht">41.2</a>)</td></tr>
+            <tr><td><code>Journaal.GetObjects</code></td><td>De melding ophalen met de namen van vliegtuig, categorie, technicus en aftekenaar (<a href="410-chat-journaal.html#bericht">10.2.7.2</a>)</td></tr>
             </tbody>
         </table>
     </div>
-    <p>Krijgt de Chat app later functies die iets in Helios doen (hoofdstuk 42), dan komen die endpoints erbij.</p>
+    <p>Krijgt de Chat app later functies die iets in Helios doen (paragraaf 10.2.8), dan komen die endpoints erbij.</p>
 
-    <h2 id="configuratie">40.4 Configuratie</h2>
+    <h2 id="configuratie">10.2.4 Configuratie</h2>
     <p>
         De instellingen staan in <code>.env</code> (voorbeeld: <code>.env.example</code> in de repository). De instellingen
-        voor Google Chat staan in <a href="410-chat-journaal.html#configuratie">41.5</a> en
-        <a href="420-chat-events.html#configuratie">42.3</a>; de algemene zijn:
+        voor Google Chat staan in <a href="410-chat-journaal.html#configuratie">10.2.7.5</a> en
+        <a href="420-chat-events.html#configuratie">10.2.8.3</a>; de algemene zijn:
     </p>
     <div class="tabel-scroll">
         <table>
@@ -101,7 +101,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inloggen bij de broker.</td></tr>
             <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api (verplicht).</td></tr>
             <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (verplicht).</td></tr>
-            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Google service account (JSON): de Chat app en de foutmails (<a href="410-chat-journaal.html#configuratie">41.5</a>). Verplicht.</td></tr>
+            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Google service account (JSON): de Chat app en de foutmails (<a href="410-chat-journaal.html#configuratie">10.2.7.5</a>). Verplicht.</td></tr>
             <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Afzender van de foutmails; het service account verstuurt namens dit adres (domain-wide delegation, scope <code>gmail.send</code>). Verplicht.</td></tr>
             <tr><td><code>ICT_EMAIL</code></td><td>Ontvanger van de foutmails, standaard <code>ict@gezc.org</code>.</td></tr>
             <tr><td><code>VERZENDEN_EMAIL</code></td><td><code>false</code> = geen mails versturen, alleen loggen (ontwikkeling).</td></tr>
@@ -119,14 +119,14 @@ HELIOS_PASSWORD=...</code></pre>
         reverse proxy).
     </p>
 
-    <h2 id="fouten">40.5 Fouten, log en heartbeat</h2>
+    <h2 id="fouten">10.2.5 Fouten, log en heartbeat</h2>
     <ul>
         <li>Een fout bij het plaatsen van een journaalbericht of het verwerken van een Chat event wordt gelogd en per mail
             gemeld aan <code>ICT_EMAIL</code>, met onderwerp <code>[helios2chat] ...</code>. Andere berichten gaan gewoon
             door.</li>
         <li>helios2chat verstuurt een heartbeat op <code>gezc/heartbeat/helios2chat/&lt;INSTANCE&gt;</code>, direct na het
             opstarten, iedere minuut en direct na een fout (<a href="070-audit-mqtt.html#heartbeat">7.6</a>). In Pegasus
-            is de status te zien bij Systeemstatus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>). Een
+            is de status te zien bij Systeemstatus (<a href="340-module-systeem-status.html">paragraaf 9.26</a>). Een
             verbroken MQTT verbinding wordt iedere 5 seconden opnieuw opgezet.</li>
         <li><code>GET /Health</code> (zonder inloggen, poort <code>PORT</code>, standaard 3001) geeft het laatste heartbeat bericht: 200 als
             <code>STATUS_GOED</code>, anders 503, ook zonder MQTT. De Docker image gebruikt het als healthcheck
@@ -134,7 +134,7 @@ HELIOS_PASSWORD=...</code></pre>
         <li>De log gaat naar de console en, als <code>LOGGER_SERVER_URL</code> gezet is, naar Seq.</li>
     </ul>
 
-    <h2 id="code">40.6 Opbouw van de code</h2>
+    <h2 id="code">10.2.6 Opbouw van de code</h2>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>

@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>16. Aanwezig leden</h1>
+    <h1>9.8 Aanwezig leden</h1>
     <p>
         De module aanwezig leden houdt bij welke leden zich voor een vliegdag hebben aangemeld, wanneer ze aankwamen en
         vertrokken en met welk vliegtuigtype ze willen vliegen. De tabel is <code>oper_aanwezig_leden</code>. Leden
@@ -23,7 +23,7 @@
         inloggen gebruikt <code>IsAangemeld</code>. Een scheduler ruimt oude aanmeldingen op.
     </p>
 
-    <h2 id="tabel">16.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.8.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>oper_aanwezig_leden</code> (<code>@@map("oper_aanwezig_leden")</code>), model
         <code>OperAanwezigLid</code> in <code>prisma/schema/OperAanwezigLid.prisma</code>. De gegenereerde DTO's (zie
@@ -43,7 +43,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">16.2 Swagger</h2>
+    <h2 id="swagger">9.8.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>AanwezigLeden</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -54,7 +54,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">16.3 Controller</h2>
+    <h2 id="controller">9.8.3 Controller</h2>
     <p>
         <code>src/modules/aanwezig-leden/aanwezig-leden.controller.ts</code>, route <code>/AanwezigLeden</code>. Rechten via
         <a href="060-autorisatie.html#heefttoegang">heeftToegang</a> en
@@ -91,7 +91,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">16.4 Service</h2>
+    <h2 id="service">9.8.4 Service</h2>
     <p>
         <code>src/modules/aanwezig-leden/aanwezig-leden.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>.
         Iedere wijziging stuurt een event voor audit en MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
@@ -113,7 +113,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="scheduler">16.5 Scheduler</h2>
+    <h2 id="scheduler">9.8.5 Scheduler</h2>
     <p>
         <code>src/modules/aanwezig-leden/aanwezig-leden.scheduler.ts</code> verwijdert dagelijks (standaard 04:30) de
         aanmeldingen die ouder zijn dan <code>AANWEZIG_LEDEN_MAANDEN_BEWAREN</code> (6) maanden. Instellingen: zie

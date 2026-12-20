@@ -21,7 +21,7 @@
         de DTO's en de migraties. De code is opgedeeld in <strong>modules</strong>,
         één per onderwerp. Iedere module heeft een <strong>controller</strong> (de ingang van buiten) en een
         <strong>service</strong> (het werk met de database). Dit hoofdstuk legt die opbouw uit; de modules zelf staan in
-        <a href="090-module-types-groepen.html">hoofdstuk 9</a> en verder. Naar buiten is Helios.js een <strong>REST
+        <a href="090-module-types-groepen.html">hoofdstuk 9</a>. Naar buiten is Helios.js een <strong>REST
         API</strong>; hoe die werkt en hoe je hem met Swagger bekijkt en test staat in <a href="#rest">8.7</a>.
     </p>
 
@@ -440,7 +440,7 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
     <h2 id="rest">8.7 REST API en Swagger</h2>
     <p>
         Helios.js heeft geen eigen schermen: het is een <strong>REST API</strong>. Pegasus en de koppelingen
-        (helios-sync, helios2chat, Flarm.js) gebruiken allemaal dezelfde API. Een verzoek is een gewone HTTP aanroep
+        (helios-sync, helios2chat, flarm.js) gebruiken allemaal dezelfde API. Een verzoek is een gewone HTTP aanroep
         naar <code>/&lt;Module&gt;/&lt;Actie&gt;</code>; gegevens gaan heen en terug als JSON.
     </p>
     <div class="tabel-scroll">
@@ -488,7 +488,7 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
     </div>
     <p>
         Deze endpoints komen uit de gedeelde basis <code>HeliosController</code> (zie <a href="#controller">8.4</a>);
-        een module kan er eigen endpoints bij hebben, die staan in het hoofdstuk van de module.
+        een module kan er eigen endpoints bij hebben, die staan in de paragraaf van de module.
     </p>
 
     <h3>Authenticatie</h3>
@@ -509,7 +509,7 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
                 Geen aparte login: stuur bij iedere aanroep de inlognaam en het wachtwoord mee in de header
                 <code>Authorization: Basic &lt;base64(inlognaam:wachtwoord)&gt;</code>. Iedere aanroep controleert het
                 wachtwoord opnieuw.</td>
-                <td>Koppelingen (helios-sync, helios2chat, Flarm.js), Swagger en losse tests.</td></tr>
+                <td>Koppelingen (helios-sync, helios2chat, flarm.js), Swagger en losse tests.</td></tr>
             </tbody>
         </table>
     </div>
@@ -541,7 +541,7 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         Het <code>&lt;api domein&gt;</code> is hetzelfde adres als <code>url</code> in <code>pegasus.config.json</code>
         (zie <a href="040-configuratie.html">hoofdstuk 4</a>). Bij het starten schrijft Helios.js het adres van de Swagger
         pagina ook in de log. Pegasus gebruikt <code>swagger.yaml</code> om zijn types te maken (<code>npm run types</code>).
-        Ieder modulehoofdstuk heeft in paragraaf 2 een directe link naar zijn deel van de Swagger pagina.
+        Iedere module heeft in hoofdstuk 9 een paragraaf Swagger (9.x.2) met een directe link naar zijn deel van de Swagger pagina.
     </p>
 
     <h3>Testen in Swagger</h3>
@@ -657,7 +657,7 @@ export class VliegtuigenService extends IHeliosService
         Iedere <code>GetObjects</code> werkt op dezelfde manier. De zoekparameters komen uit twee gedeelde base classes (zie <a href="#overerving">8.8</a>) in
         <code>src/core/DTO/IHeliosFilter.ts</code>; de request DTO van een module is daarvan afgeleid en voegt alleen
         zijn eigen filters toe (bijv. <code>LID_GUID</code> of <code>SELECTIE</code>). Wat hieronder staat, geldt dus voor
-        alle modules en staat niet nog eens in de modulehoofdstukken; daar staat alleen wat afwijkt.
+        alle modules en staat niet nog eens bij de modules in hoofdstuk 9; daar staat alleen wat afwijkt.
     </p>
 
     <h3>Tabellen zonder datum: GetObjectsRequest</h3>
@@ -763,7 +763,7 @@ const where: Prisma.OperAgendaWhereInput = {
       { DATUM: { gte: dtSpanne.start, lte: dtSpanne.eind } }
    ]
 };</code></pre>
-    <p>Modules die hiervan afwijken (dat staat ook in hun hoofdstuk):</p>
+    <p>Modules die hiervan afwijken (dat staat ook in hun paragraaf):</p>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Module</th><th>Afwijking</th></tr></thead>

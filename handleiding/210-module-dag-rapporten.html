@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>21. Dagrapporten</h1>
+    <h1>9.13 Dagrapporten</h1>
     <p>
         De module <code>dag-rapporten</code> bewaart de dagrapporten: het verslag van een vliegdag per vliegveld, met
         incidenten, vliegbedrijf, weer, diensten en bijzonderheden over het materieel. Er kunnen meerdere rapporten per
@@ -23,7 +23,7 @@
         editor en de vliegdag selectie.
     </p>
 
-    <h2 id="tabel">21.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.13.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>oper_dagrapporten</code> (<code>@@map("oper_dagrapporten")</code>), Prisma model
         <code>OperDagRapport</code> in <code>prisma/schema/OperDagRapport.prisma</code>. <code>VELD_ID</code> verwijst
@@ -42,7 +42,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">21.2 Swagger</h2>
+    <h2 id="swagger">9.13.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>DagRapporten</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -53,7 +53,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">21.3 Controller</h2>
+    <h2 id="controller">9.13.3 Controller</h2>
     <p>
         <code>src/modules/dag-rapporten/dag-rapporten.controller.ts</code>, route <code>/DagRapporten</code>. Over
         <code>heeftToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a>, over
@@ -82,7 +82,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">21.4 Service</h2>
+    <h2 id="service">9.13.4 Service</h2>
     <p><code>src/modules/dag-rapporten/dag-rapporten.service.ts</code>, zie ook <a href="080-opbouw.html#service">8.5</a>.</p>
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
@@ -96,7 +96,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">21.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.13.5 Bijzonderheden</h2>
     <p>
         Welke dagrapporten iemand mag zien wordt in de controller bepaald (<code>bepaalToegestaneDatums</code>, met
         <code>RoosterService</code> en <code>DienstenService</code>); de service past de lijst datums alleen toe als filter.
@@ -104,7 +104,7 @@
     <p>
         helios2email herinnert de dienstdoende instructeur of veldleider aan het dagrapport en mailt het rapport naar de
         abonnees, en de delen over materieel en veiligheid naar de verantwoordelijke functionaris
-        (<a href="440-email-dagrapport.html">hoofdstuk 44</a>).
+        (<a href="440-email-dagrapport.html">paragraaf 10.3.7</a>).
     </p>
 
     <footer>Helios — GeZC</footer>

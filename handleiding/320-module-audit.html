@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>32. Audit</h1>
+    <h1>9.24 Audit</h1>
     <p>
         De module Audit legt iedere wijziging aan de database vast in de tabel <code>audit</code>: wie, wanneer, welke
         tabel, en het record voor en na de wijziging. De controller luistert naar de database events die iedere service
@@ -23,7 +23,7 @@
         Beheer &rarr; Audit) en een scheduler die oude audit records opruimt.
     </p>
 
-    <h2 id="tabel">32.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.24.1 Tabel en DTO's</h2>
     <ul>
         <li><strong>Tabel</strong> — <code>audit</code> (<code>@@map</code>), model <code>Audit</code> in
             <code>prisma/schema/Audit.prisma</code>, met relatie <code>RefLid</code> (via <code>LID_ID</code>: het lid
@@ -40,7 +40,7 @@
             <code>NAAM</code>: de naam van het lid dat de wijziging deed.</li>
     </ul>
 
-    <h2 id="swagger">32.2 Swagger</h2>
+    <h2 id="swagger">9.24.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Audit</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -51,7 +51,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">32.3 Controller</h2>
+    <h2 id="controller">9.24.3 Controller</h2>
     <p><code>src/modules/audit/audit.controller.ts</code> — twee leesendpoints en drie event listeners. Services die in
         <code>LOGGING_EXCLUDE_AUDIT</code> staan, worden door de listeners overgeslagen.</p>
     <div class="tabel-scroll"><table class="functies drie">
@@ -71,7 +71,7 @@
         <code>LOGGING_EXCLUDE_AUDIT</code>, dat zegt of een service buiten de audit blijft.
     </p>
 
-    <h2 id="service">32.4 Service</h2>
+    <h2 id="service">9.24.4 Service</h2>
     <p><code>src/modules/audit/audit.service.ts</code> — het werk met de tabel <code>audit</code>. De service stuurt
         zelf geen database events uit, anders zou ieder audit record weer een audit record opleveren.</p>
     <div class="tabel-scroll"><table class="functies twee">
@@ -86,7 +86,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="scheduler">32.5 Scheduler</h2>
+    <h2 id="scheduler">9.24.5 Scheduler</h2>
     <p><code>src/modules/audit/audit.scheduler.ts</code> — verwijdert iedere dag (standaard 04:15) de audit records die
         ouder zijn dan <code>AUDIT_MAANDEN_BEWAREN</code> maanden (standaard 6). In te stellen met
         <code>AUDIT_SCHEDULER</code>, <code>AUDIT_CRON</code>, <code>AUDIT_MAANDEN_BEWAREN</code> en
@@ -103,7 +103,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">32.6 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.24.6 Bijzonderheden</h2>
     <ul>
         <li>De listeners wachten niet op het opslaan van het audit record. Mislukt het opslaan, dan wordt dat gelogd,
             maar de eigenlijke wijziging gaat gewoon door.</li>

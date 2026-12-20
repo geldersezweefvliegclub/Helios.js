@@ -14,17 +14,17 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>33. Login</h1>
+    <h1>9.25 Login</h1>
     <p>
         De module Login regelt het inloggen: clubleden loggen in met Google, DDWV'ers, donateurs en systeem accounts
         lokaal met inlognaam en wachtwoord. Na het inloggen krijgt de gebruiker een access token en een refresh token
         (in een httpOnly cookie), waarmee de browser ingelogd blijft. De module controleert ook het token bij ieder
         verzoek aan de andere modules. Gebruikt door het inlogscherm van Pegasus en door koppelingen (bijv.
-        helios-sync, Flarm.js) die met Basic authentication of een access token werken. De werking op hoofdlijnen
-        staat in <a href="060-autorisatie.html#inloggen">6.2 Inloggen</a>; dit hoofdstuk beschrijft de code.
+        helios-sync, flarm.js) die met Basic authentication of een access token werken. De werking op hoofdlijnen
+        staat in <a href="060-autorisatie.html#inloggen">6.2 Inloggen</a>; deze paragraaf beschrijft de code.
     </p>
 
-    <h2 id="tabel">33.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.25.1 Tabel en DTO's</h2>
     <ul>
         <li><strong>Tabel</strong> — <code>oper_login</code> (<code>@@map</code>), model <code>AuthUser</code> in
             <code>prisma/schema/Login.prisma</code>. Eén record per ingelogd apparaat: lid, token ID (jti), hash van
@@ -43,7 +43,7 @@
             (<code>'google'</code> of <code>'lokaal'</code>).</li>
     </ul>
 
-    <h2 id="swagger">33.2 Swagger</h2>
+    <h2 id="swagger">9.25.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Login</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -54,9 +54,9 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">33.3 Controller</h2>
+    <h2 id="controller">9.25.3 Controller</h2>
     <p><code>src/modules/login/login.controller.ts</code> — de controller gebruikt geen
-        <code>heeftToegang</code>: de toegang wordt per endpoint bepaald door een guard (zie 33.5).</p>
+        <code>heeftToegang</code>: de toegang wordt per endpoint bepaald door een guard (zie 9.25.5).</p>
     <div class="tabel-scroll"><table class="functies drie">
         <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
         <tbody>
@@ -73,7 +73,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">33.4 Service</h2>
+    <h2 id="service">9.25.4 Service</h2>
     <p><code>src/modules/login/login.service.ts</code> — controle van wachtwoorden, Google accounts en tokens, en het
         maken en opslaan van tokens.</p>
     <div class="tabel-scroll"><table class="functies twee">
@@ -100,7 +100,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="strategies">33.5 Strategies en guards</h2>
+    <h2 id="strategies">9.25.5 Strategies en guards</h2>
     <p>
         Een <strong>strategy</strong> (Passport) zegt hoe een gebruiker herkend wordt; haar <code>validate</code> geeft
         het lid terug, dat daarna beschikbaar is als <code>@CurrentUser()</code>. Een <strong>guard</strong> koppelt
@@ -193,13 +193,13 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">33.6 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.25.6 Bijzonderheden</h2>
     <ul>
         <li>Het refresh token staat nooit in de URL, in het antwoord of in javascript: alleen in de httpOnly cookie
             <code>Refresh</code>. Het antwoord van Login/Login en Login/refresh bevat alleen het access token
             (<code>Authentication</code>).</li>
         <li><strong>Koppelingen blijven ingelogd.</strong> De starttoren en de koppelingen (helios-sync, helios2chat,
-            helios2email, Flarm.js, helios_ddwv, gsheet2helios) hebben geen Google account; ze loggen lokaal in en blijven
+            helios2email, flarm.js, helios_ddwv, gsheet2helios) hebben geen Google account; ze loggen lokaal in en blijven
             op dezelfde manier ingelogd. Een koppeling heeft het lidtype Systeem account en geen extra rol
             (<a href="060-autorisatie.html#systeemaccount">6.3</a>), dus geen beheerrol: het refresh token is 30 dagen
             geldig, het wachtwoord moet minimaal 32 tekens zijn:

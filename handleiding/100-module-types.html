@@ -14,11 +14,11 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>10. Types</h1>
+    <h1>9.2 Types</h1>
     <p>
         De module Types beheert de waarden van alle keuzelijsten in Helios: banen, vliegtuigtypes, lidtypes,
         startmethodes, rollen, opleidingsblokken, enzovoort. Ieder type hoort bij een typegroep
-        (<a href="090-module-types-groepen.html">hoofdstuk 9</a>). Veel andere tabellen verwijzen naar een type, bijv.
+        (<a href="090-module-types-groepen.html">paragraaf 9.1</a>). Veel andere tabellen verwijzen naar een type, bijv.
         <code>ref_leden.LIDTYPE_ID</code> of <code>ref_vliegtuigen.TYPE_ID</code>.
     </p>
     <p>
@@ -28,7 +28,7 @@
         een module alleen zijn eigen tabel mag lezen.
     </p>
 
-    <h2 id="tabel">10.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.2.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>ref_types</code>, Prisma model <code>RefType</code> in <code>prisma/schema/RefType.prisma</code>.
         Belangrijke velden: <code>GROEP</code> (de typegroep), <code>OMSCHRIJVING</code>, <code>SORTEER_VOLGORDE</code>,
@@ -48,7 +48,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">10.2 Swagger</h2>
+    <h2 id="swagger">9.2.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Types</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -59,7 +59,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">10.3 Controller</h2>
+    <h2 id="controller">9.2.3 Controller</h2>
     <p>
         <code>src/modules/types/types.controller.ts</code>, route <code>/Types</code>. Over <code>heeftToegang</code> en
         <code>heeftDataToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a> en
@@ -88,7 +88,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">10.4 Service</h2>
+    <h2 id="service">9.2.4 Service</h2>
     <p>
         <code>src/modules/types/types.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. De service wordt
         geëxporteerd, zodat andere modules types kunnen opzoeken. Wijzigingen worden als event verstuurd voor audit en
@@ -108,7 +108,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">10.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.2.5 Bijzonderheden</h2>
     <ul>
         <li>De modules Types en Authorisatie gebruiken elkaar (Authorisatie controleert met <code>TypesService</code>
             of een <code>ROL_ID</code> bestaat). Die kringverwijzing is opgelost met <code>forwardRef()</code> in beide

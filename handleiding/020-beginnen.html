@@ -38,7 +38,7 @@
         <li><strong>MQTT broker</strong> — Helios.js meldt hier iedere wijziging; de koppelingen luisteren mee.</li>
         <li><strong>Seq</strong> — verzamelt de logging van Helios.js en maakt die doorzoekbaar (optioneel, anders
             alleen de console).</li>
-        <li><strong>Koppelingen</strong> — losse programma's voor de automatische taken (Flarm.js, helios-sync,
+        <li><strong>Koppelingen</strong> — losse programma's voor de automatische taken (flarm.js, helios-sync,
             helios2email, helios2chat, helios_ddwv, gsheet2helios).</li>
         <li><strong>Google Workspace</strong> — clubleden loggen in met hun Google account van de club.</li>
     </ul>
@@ -110,42 +110,43 @@
                 <td>Seq (Datalust)</td>
             </tr>
             <tr>
-                <td><strong>Flarm.js</strong></td>
+                <td><strong>flarm.js</strong></td>
                 <td>Volgt de vliegtuigen live via het OGN/Flarm netwerk en vult de startlijst aan: starttijd,
-                    landingstijd, startmethode en sleephoogte. Zie <a href="500-flarm.html">hoofdstuk 50</a>.</td>
+                    landingstijd, startmethode en sleephoogte. Zie <a href="500-flarm.html">paragraaf 10.4</a>.</td>
                 <td>Node.js, NestJS</td>
             </tr>
             <tr>
                 <td><strong>helios-sync</strong></td>
                 <td>Houdt Google Workspace (accounts en groepen van clubleden), e-Boekhouden en Glidernet gelijk met
-                    Helios. Zie <a href="350-sync.html">hoofdstuk 35</a>.</td>
+                    Helios. Zie <a href="350-sync.html">paragraaf 10.1</a>.</td>
                 <td>Node.js, NestJS</td>
             </tr>
             <tr>
                 <td><strong>helios2email</strong></td>
                 <td>Stuurt e-mail en SMS op basis van de gegevens in Helios: dagrapport, logboek en startlijst,
                     medical en bevoegdheid, herinneringen voor diensten, financiële overzichten en berichten over leden en
-                    opleiding. Zie <a href="430-email.html">hoofdstuk 43</a>.</td>
+                    opleiding. Zie <a href="430-email.html">paragraaf 10.3</a>.</td>
                 <td>Node.js, NestJS</td>
             </tr>
             <tr>
                 <td><strong>helios2chat</strong></td>
                 <td>Koppelt Helios aan Google Chat: zet de meldingen uit het journaal in Google Chat en verwerkt acties uit Google
-                    Chat in Helios. Zie <a href="400-chat.html">hoofdstuk 40</a>.</td>
+                    Chat in Helios. Zie <a href="400-chat.html">paragraaf 10.2</a>.</td>
                 <td>Node.js, NestJS</td>
             </tr>
             <tr>
                 <td><strong>helios_ddwv</strong></td>
                 <td>Beslist iedere avond om 21:00 of de DDWV dag van morgen doorgaat (club, lieren, slepen of
-                    annuleren) en mailt de aangemelde vliegers en de dienstdoenden. Zie
-                    <a href="540-ddwv.html">hoofdstuk 54</a>.</td>
+                    annuleren) en mailt de aangemelde vliegers en de dienstdoenden. Boekt om 23:45 de DDWV transacties van de
+                    dag, mailt ieder lid zijn kosten en biedt een pagina om bezwaar te maken. Zie
+                    <a href="540-ddwv.html">paragraaf 10.5</a>.</td>
                 <td>Node.js, NestJS</td>
             </tr>
             <tr>
                 <td><strong>gsheet2helios</strong></td>
                 <td>Leest formulierreacties uit Google Sheets, zet de competentie (het vinkje) in de
                     progressiekaart van het lid en stuurt het lid een e-mail. Zie
-                    <a href="560-gsheet.html">hoofdstuk 56</a>.</td>
+                    <a href="570-gsheet.html">paragraaf 10.6</a>.</td>
                 <td>Node.js, NestJS</td>
             </tr>
             <tr>
@@ -168,7 +169,7 @@
     <ul>
         <li><a href="https://github.com/geldersezweefvliegclub/Helios.js">Helios.js</a> — applicatieserver</li>
         <li><a href="https://github.com/geldersezweefvliegclub/Pegasus">Pegasus</a> — web app</li>
-        <li><a href="https://github.com/geldersezweefvliegclub/Flarm.js">Flarm.js</a>,
+        <li><a href="https://github.com/geldersezweefvliegclub/Flarm.js">flarm.js</a>,
             <a href="https://github.com/geldersezweefvliegclub/helios-sync">helios-sync</a>,
             <a href="https://github.com/geldersezweefvliegclub/helios2email">helios2email</a>,
             <a href="https://github.com/geldersezweefvliegclub/Helios2chat">helios2chat</a>,
@@ -208,7 +209,7 @@
             <tr><td><code>gezc/helios:migrate</code></td><td>Werkt de database bij naar de nieuwste versie (draait één keer en stopt)</td></tr>
             <tr><td><code>gezc/helios:migrate-&lt;versie&gt;</code></td><td>Idem, voor een vaste versie</td></tr>
             <tr><td><code>gezc/pegasus</code></td><td>Pegasus (de web app met nginx), altijd de laatste versie</td></tr>
-            <tr><td><code>gezc/flarm.js</code></td><td>Flarm.js</td></tr>
+            <tr><td><code>gezc/flarm.js</code></td><td>flarm.js</td></tr>
             <tr><td><code>gezc/helios_sync</code></td><td>helios-sync</td></tr>
             <tr><td><code>gezc/helios2chat</code></td><td>helios2chat</td></tr>
             <tr><td><code>gezc/helios2email</code></td><td>helios2email</td></tr>
@@ -283,19 +284,19 @@
         <li><strong>Pegasus</strong> — het image <code>gezc/pegasus</code> bevat de gebouwde app en nginx. Kopieer
             <code>src/assets/pegasus.config.json</code> uit de Pegasus repository naar <code>pegasus.config.json</code>
             naast het compose bestand en zet bij <code>"url"</code> het https adres van Helios.js (en bij
-            <code>"flarm_url"</code> dat van Flarm.js). Het bestand wordt met een volume in de container gezet.</li>
+            <code>"flarm_url"</code> dat van flarm.js). Het bestand wordt met een volume in de container gezet.</li>
         <li><strong>MQTT</strong> — maak <code>mosquitto/mosquitto.conf</code>, bijvoorbeeld met
             <code>listener 1883</code> en, voor een beveiligde broker, een wachtwoordbestand
             (zet dan ook <code>MQTT_USERNAME</code> en <code>MQTT_PASSWORD</code> in <code>helios.env</code>).</li>
         <li><strong>Koppelingen</strong> (optioneel) — haal per koppeling die je gebruikt het commentaar weg in het
             compose bestand en maak het bestand met instellingen (bijvoorbeeld <code>helios_ddwv.env</code>, een kopie van
-            <code>.env.example</code> uit de repository, bij Flarm.js <code>example.env</code>). Iedere koppeling heeft een eigen lokaal account in Helios met de
+            <code>.env.example</code> uit de repository, bij flarm.js <code>example.env</code>). Iedere koppeling heeft een eigen lokaal account in Helios met de
             lidtype <strong>Systeem account</strong> (<a href="060-autorisatie.html#systeemaccount">6.3</a>), zonder extra rol; zet dat in
             <code>HELIOS_URL</code>, <code>HELIOS_USERNAME</code> en <code>HELIOS_PASSWORD</code>. Wat iedere koppeling
-            verder nodig heeft staat in zijn hoofdstuk: helios-sync (<a href="350-sync.html">35</a>), helios2chat
-            (<a href="400-chat.html">40</a>), helios2email (<a href="430-email.html">43</a>), Flarm.js
-            (<a href="500-flarm.html">50</a>), helios_ddwv (<a href="540-ddwv.html">54</a>) en gsheet2helios
-            (<a href="560-gsheet.html">56</a>).</li>
+            verder nodig heeft staat in zijn paragraaf van <a href="350-sync.html">hoofdstuk 10</a>: helios-sync (<a href="350-sync.html">10.1</a>), helios2chat
+            (<a href="400-chat.html">10.2</a>), helios2email (<a href="430-email.html">10.3</a>), flarm.js
+            (<a href="500-flarm.html">10.4</a>), helios_ddwv (<a href="540-ddwv.html">10.5</a>) en gsheet2helios
+            (<a href="570-gsheet.html">10.6</a>).</li>
         <li><strong>Starten</strong> — <code>docker compose up -d</code>. Eerst start de database, dan zet
             <code>helios-migrate</code> de database klaar, daarna start Helios.js.</li>
         <li><strong>Proxy</strong> — open Nginx Proxy Manager op poort 81 en maak twee proxy hosts met een
@@ -315,7 +316,7 @@
     </p>
     <p>
         Het voorbeeld bevat de database, de MQTT broker, Helios.js (met de migratie vooraf), Pegasus, Seq en Nginx Proxy
-        Manager. De koppelingen staan er als commentaar in; die hebben elk hun eigen instellingen, zie hun hoofdstuk (2.4).
+        Manager. De koppelingen staan er als commentaar in; die hebben elk hun eigen instellingen, zie hun paragraaf in hoofdstuk 10 (2.4).
         Helios.js heeft bewust geen poort naar buiten: het is alleen via de proxy bereikbaar, daarom staat
         <code>TRUST_PROXY</code> op 1.
     </p>
@@ -360,7 +361,7 @@
             <p>De ingang van buiten. Beheer op poort 81; wijzig bij de eerste keer inloggen meteen het standaard
                 wachtwoord. Maak per domein een <em>proxy host</em> (Pegasus naar <code>pegasus:80</code>, de API naar
                 <code>helios:3000</code>) met een Let's Encrypt certificaat en <em>Force SSL</em>. Zet <em>Websockets
-                Support</em> aan voor de host van Flarm.js.</p>
+                Support</em> aan voor de host van flarm.js.</p>
             <ul>
                 <li><a href="https://nginxproxymanager.com/setup/">Installatie en eerste keer inloggen</a></li>
                 <li><a href="https://nginxproxymanager.com/guide/">Handleiding</a></li>
@@ -430,8 +431,8 @@
                 account</em> met <em>domain-wide delegation</em>: de koppeling werkt namens een account van de club,
                 bijvoorbeeld om e-mail te versturen (Gmail API). Maak het service account in de Google Cloud Console,
                 download de JSON sleutel en koppel die met een volume aan de container. Geef in de Google Admin console
-                de client ID van het service account de scopes die de koppeling nodig heeft (zie het hoofdstuk van de
-                koppeling), bijvoorbeeld <code>https://www.googleapis.com/auth/gmail.send</code>.</p>
+                de client ID van het service account de scopes die de koppeling nodig heeft (zie de paragraaf van de
+                koppeling in hoofdstuk 10), bijvoorbeeld <code>https://www.googleapis.com/auth/gmail.send</code>.</p>
             <ul>
                 <li><a href="https://cloud.google.com/iam/docs/service-account-overview">Service accounts</a></li>
                 <li><a href="https://support.google.com/a/answer/162106">Domain-wide delegation instellen</a></li>

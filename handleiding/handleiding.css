@@ -143,6 +143,11 @@ mark {
     display: none;            /* alleen op een smal scherm, zie onderaan */
 }
 
+/* Safari toont het driehoekje ook bij display: block */
+#zijbalk summary::-webkit-details-marker {
+    display: none;
+}
+
 #zijbalk .start {
     display: block;
     font-weight: 700;
@@ -175,7 +180,7 @@ mark {
 }
 
 #zijbalk details.modules > summary {
-    display: list-item;
+    display: block;           /* block in plaats van list-item: geen driehoekje om in en uit te klappen */
     cursor: pointer;
     font-weight: 700;
     color: var(--primary);
@@ -185,6 +190,11 @@ mark {
 
 #zijbalk details.modules ol {
     margin-left: 8px;
+}
+
+/* een pagina van een koppeling na de algemene pagina (10.1.7 enz.) springt in */
+#zijbalk .hoofdstuk.sub > a {
+    padding-left: 32px;
 }
 
 #zijbalk .groep {
@@ -490,7 +500,7 @@ footer {
     }
 
     #zijbalk summary {
-        display: list-item;
+        display: block;
         cursor: pointer;
         font-weight: 700;
         color: var(--primary);

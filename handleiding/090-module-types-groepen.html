@@ -14,10 +14,10 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>9. Typegroepen</h1>
+    <h1>9.1 Typegroepen</h1>
     <p>
         Helios gebruikt veel keuzelijsten: banen, windrichtingen, vliegtuigtypes, lidtypes, rollen, enzovoort. De
-        waarden van al die lijsten staan in één tabel (<code>ref_types</code>, zie hoofdstuk 10). Deze module beheert
+        waarden van al die lijsten staan in één tabel (<code>ref_types</code>, zie paragraaf 9.2). Deze module beheert
         de <em>groepen</em> waarin die types zijn ingedeeld, bijvoorbeeld groep 6 "Lidmaatschap" of groep 27 "Rollen".
         De vaste groepnummers staan in de enum <code>TypesGroep</code> (<code>src/core/enums/TypesGroep.ts</code>).
     </p>
@@ -26,7 +26,7 @@
         de lijst met groepen ophaalt. Toevoegen, wijzigen en verwijderen mag alleen de beheerder.
     </p>
 
-    <h2 id="tabel">9.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.1.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>ref_types_groepen</code>, Prisma model <code>RefTypesGroep</code> in
         <code>prisma/schema/RefTypesGroep.prisma</code>. Een groep met <code>READ_ONLY = true</code> kan niet
@@ -46,7 +46,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">9.2 Swagger</h2>
+    <h2 id="swagger">9.1.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>TypesGroepen</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -57,7 +57,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">9.3 Controller</h2>
+    <h2 id="controller">9.1.3 Controller</h2>
     <p>
         <code>src/modules/types-groepen/types-groepen.controller.ts</code>, route <code>/TypesGroepen</code>. Alleen
         de standaard endpoints. Over <code>heeftToegang</code> en <code>heeftDataToegang</code> zie
@@ -84,7 +84,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">9.4 Service</h2>
+    <h2 id="service">9.1.4 Service</h2>
     <p>
         <code>src/modules/types-groepen/types-groepen.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>.
         Wijzigingen worden als event verstuurd voor audit en MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
@@ -101,12 +101,12 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">9.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.1.5 Bijzonderheden</h2>
     <ul>
         <li>De read-only controle staat in de service en geldt daardoor ook voor <code>DeleteObject</code> en
             <code>RestoreObject</code>, die via <code>UpdateObject</code> lopen.</li>
         <li>Deze module beheert alleen de groepen. De types zelf staan in de module Types
-            (<a href="100-module-types.html">hoofdstuk 10</a>).</li>
+            (<a href="100-module-types.html">paragraaf 9.2</a>).</li>
     </ul>
 
     <footer>Helios — GeZC</footer>

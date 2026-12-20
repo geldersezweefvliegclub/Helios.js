@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>11. Toegangsrechten (authorisatie)</h1>
+    <h1>9.3 Toegangsrechten (authorisatie)</h1>
     <p>
         De module Authorisatie (map <code>src/modules/authorisatie</code>) heeft twee taken. Ten eerste beheert hij de
         permissietabel <code>ref_permissie</code>: welke rol of welk lidtype welk endpoint mag gebruiken. Ten tweede
@@ -27,7 +27,7 @@
         (<code>schermen/toegangsrechten</code>). Alle andere modules importeren <code>AuthorisatieModule</code>.
     </p>
 
-    <h2 id="tabel">11.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.3.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>ref_permissie</code>, Prisma model <code>RefPermissie</code> in
         <code>prisma/schema/RefPermissie.prisma</code>, zie ook <a href="060-autorisatie.html#permissies">6.4</a>. Ieder
@@ -47,7 +47,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">11.2 Swagger</h2>
+    <h2 id="swagger">9.3.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Permissie</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -58,7 +58,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">11.3 Controller</h2>
+    <h2 id="controller">9.3.3 Controller</h2>
     <p>
         <code>src/modules/authorisatie/permissie.controller.ts</code>, route <code>/Permissie</code>. Over
         <code>heeftToegang</code> en <code>heeftDataToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a>
@@ -87,7 +87,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">11.4 Service</h2>
+    <h2 id="service">9.3.4 Service</h2>
     <p>
         <code>src/modules/authorisatie/permissie.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. Naast de
         standaard functies voor <code>ref_permissie</code> bevat de service de rechtencontroles voor de hele
@@ -137,7 +137,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="testhulp">11.5 Testhulp</h2>
+    <h2 id="testhulp">9.3.5 Testhulp</h2>
     <p>
         De module heeft geen scheduler, maar wel een extra bestand met logica voor de unit tests:
         <code>src/modules/authorisatie/permissie.service.testhelper.ts</code>.
@@ -149,7 +149,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">11.6 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.3.6 Bijzonderheden</h2>
     <ul>
         <li>De beheerder heeft altijd toegang; voor hem wordt de permissietabel niet bekeken.</li>
         <li>Een wijziging in <code>ref_permissie</code> via de API werkt direct, omdat de service de permissies na

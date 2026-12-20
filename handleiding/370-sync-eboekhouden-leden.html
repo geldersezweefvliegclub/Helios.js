@@ -14,18 +14,18 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>37. e-Boekhouden leden</h1>
+    <h1>10.1.8 e-Boekhouden leden</h1>
     <p>
         helios-sync houdt de leden in e-Boekhouden gelijk aan Helios, zodat er facturen naar gestuurd kunnen worden
-        (<a href="380-sync-eboekhouden-facturen.html">hoofdstuk 38</a>). De code staat in
+        (<a href="380-sync-eboekhouden-facturen.html">paragraaf 10.1.9</a>). De code staat in
         <code>src/e-boekhouden/eboekhouden.worker.ts</code>; e-Boekhouden wordt aangeroepen via de REST API
-        (<code>api.e-boekhouden.nl</code>). Zie <a href="350-sync.html">hoofdstuk 35</a> voor de algemene werking.
+        (<code>api.e-boekhouden.nl</code>). Zie <a href="350-sync.html">paragraaf 10.1</a> voor de algemene werking.
     </p>
 
-    <h2 id="wat">37.1 Wat wordt gesynchroniseerd</h2>
+    <h2 id="wat">10.1.8.1 Wat wordt gesynchroniseerd</h2>
     <p>
         Een lid wordt in e-Boekhouden gevonden met het lidnummer: <code>LIDNR</code> in Helios is
-        <code>memberNumber</code> in e-Boekhouden (<a href="120-module-leden.html">hoofdstuk 12</a>). Een lid zonder
+        <code>memberNumber</code> in e-Boekhouden (<a href="120-module-leden.html">paragraaf 9.4</a>). Een lid zonder
         <code>LIDNR</code> wordt overgeslagen. DDWV leden zonder lidnummer krijgen in Helios.js automatisch een
         90xxxx nummer.
     </p>
@@ -44,7 +44,7 @@
         </table>
     </div>
 
-    <h2 id="event">37.2 Bij een wijziging van een lid</h2>
+    <h2 id="event">10.1.8.2 Bij een wijziging van een lid</h2>
     <p>Bij ieder MQTT bericht over <code>ref_leden</code> met een lid met <code>LIDNR</code>:</p>
     <ul>
         <li>bestaat het lid niet in e-Boekhouden &rarr; aanmaken;</li>
@@ -53,14 +53,14 @@
             e-Boekhouden verwijderd, want er kunnen facturen aan hangen; door de <code>ZZ</code> staat het onderaan de lijst.</li>
     </ul>
 
-    <h2 id="bulk">37.3 Nachtelijke controle</h2>
+    <h2 id="bulk">10.1.8.3 Nachtelijke controle</h2>
     <p>
         Iedere nacht om 03:00 (<code>CRON_EB_BULKSYNC</code>) worden alle actieve en verwijderde leden opgehaald uit
         Helios.js en wordt ieder lid met een <code>LIDNR</code> gesynchroniseerd zoals hierboven, met 5 seconden pauze per
         lid. Een verwijderd lid doet alleen mee als zijn <code>LIDNR</code> niet bij een actief lid hoort.
     </p>
 
-    <h2 id="configuratie">37.4 Configuratie</h2>
+    <h2 id="configuratie">10.1.8.4 Configuratie</h2>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
@@ -73,7 +73,7 @@
         </table>
     </div>
 
-    <h2 id="bijzonderheden">37.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">10.1.8.5 Bijzonderheden</h2>
     <ul>
         <li>Een bericht met type <code>verwijderd</code> bevat geen nieuwe toestand van het lid; zo'n lid wordt pas in de
             nachtelijke controle als verwijderd gemarkeerd.</li>

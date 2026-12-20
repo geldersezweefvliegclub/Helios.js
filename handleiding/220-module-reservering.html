@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>22. Reservering</h1>
+    <h1>9.14 Reservering</h1>
     <p>
         De module <code>reservering</code> regelt het reserveren van een clubvliegtuig voor een dag. Een lid reserveert
         voor zichzelf, vanaf morgen tot maximaal 2 maanden vooruit, en mag één open reservering hebben; per vliegtuig en
@@ -23,7 +23,7 @@
         In Pegasus wordt de module gebruikt door het scherm Reservering en de boeking editor.
     </p>
 
-    <h2 id="tabel">22.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.14.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>oper_reservering</code> (<code>@@map("oper_reservering")</code>), Prisma model
         <code>OperReservering</code> in <code>prisma/schema/OperReservering.prisma</code>. <code>LID_ID</code> verwijst
@@ -42,7 +42,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">22.2 Swagger</h2>
+    <h2 id="swagger">9.14.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Reservering</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -53,7 +53,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">22.3 Controller</h2>
+    <h2 id="controller">9.14.3 Controller</h2>
     <p>
         <code>src/modules/reservering/reservering.controller.ts</code>, route <code>/Reservering</code>. Over
         <code>heeftToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a>, over
@@ -85,7 +85,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">22.4 Service</h2>
+    <h2 id="service">9.14.4 Service</h2>
     <p><code>src/modules/reservering/reservering.service.ts</code>, zie ook <a href="080-opbouw.html#service">8.5</a>.</p>
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
@@ -101,7 +101,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">22.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.14.5 Bijzonderheden</h2>
     <ul>
         <li>De reserveringsregels zijn gelijk aan <code>magReserveren()</code> in het reserveringsscherm van Pegasus.</li>
         <li><code>INGEVOERD_ID</code> wordt altijd door de server gezet; meesturen geeft een 400.</li>

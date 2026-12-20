@@ -14,18 +14,18 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>42. Google Chat naar Helios</h1>
+    <h1>10.2.8 Google Chat naar Helios</h1>
     <p>
         Gebruikers kunnen de Chat app een bericht sturen of hem aan een space toevoegen. Google Chat stuurt die events naar
         helios2chat, dat ze verwerkt en waar nodig de REST API van Helios.js aanroept. De code staat in
-        <code>src/chat2helios</code>. Zie <a href="400-chat.html">hoofdstuk 40</a> voor de algemene werking.
+        <code>src/chat2helios</code>. Zie <a href="400-chat.html">paragraaf 10.2</a> voor de algemene werking.
     </p>
     <div class="let-op">
         Dit deel is de basis: events komen binnen, worden gecontroleerd en gelogd, maar een bericht doet nog niets in
         Helios. De functies van de Chat app worden later toegevoegd in <code>Chat2HeliosService.handleMessage()</code>.
     </div>
 
-    <h2 id="werking">42.1 Hoe het werkt</h2>
+    <h2 id="werking">10.2.8.1 Hoe het werkt</h2>
     <p>Google Chat stuurt ieder event als <code>POST /chat/events</code> met een JSON body (een Google Chat interaction event):</p>
     <div class="tabel-scroll">
         <table>
@@ -44,7 +44,7 @@
         <em>Er ging iets mis bij het verwerken van je bericht.</em> en volgt een foutmail aan <code>ICT_EMAIL</code>.
     </p>
 
-    <h2 id="beveiliging">42.2 Beveiliging</h2>
+    <h2 id="beveiliging">10.2.8.2 Beveiliging</h2>
     <p>
         Iedereen die de url kent kan een request sturen. <code>ChatAuthGuard</code> laat daarom alleen requests van Google
         Chat door. Google Chat stuurt een ID token mee in de header <code>Authorization: Bearer ...</code>. De guard
@@ -64,7 +64,7 @@
         Bij ieder event staat dan een waarschuwing in de log.
     </div>
 
-    <h2 id="configuratie">42.3 Configuratie</h2>
+    <h2 id="configuratie">10.2.8.3 Configuratie</h2>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>

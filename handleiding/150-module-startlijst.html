@@ -14,17 +14,17 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>15. Startlijst</h1>
+    <h1>9.7 Startlijst</h1>
     <p>
         De module startlijst beheert alle starts (vluchten): vliegtuig, vlieger, inzittende, startmethode, start- en
         landingstijd. Daarnaast levert hij de afgeleide overzichten: het logboek van een lid en van een vliegtuig, de
         jaartotalen, de vliegdagen en de recency (vliegcurrency) van een vlieger. De tabel is
-        <code>oper_startlijst</code>. De starttoren voert de starts in via Pegasus; Flarm.js vult start- en
+        <code>oper_startlijst</code>. De starttoren voert de starts in via Pegasus; flarm.js vult start- en
         landingstijden automatisch aan. Andere modules gebruiken de service voor gegevens over vluchten van vandaag
         (aanwezig leden en vliegtuigen).
     </p>
 
-    <h2 id="tabel">15.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.7.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>oper_startlijst</code> (<code>@@map("oper_startlijst")</code>), model <code>OperStartlijst</code> in
         <code>prisma/schema/OperStartlijst.prisma</code>. De gegenereerde DTO's (zie
@@ -47,7 +47,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">15.2 Swagger</h2>
+    <h2 id="swagger">9.7.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Startlijst</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -58,7 +58,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">15.3 Controller</h2>
+    <h2 id="controller">9.7.3 Controller</h2>
     <p>
         <code>src/modules/startlijst/startlijst.controller.ts</code>, route <code>/Startlijst</code>. Rechten worden
         gecontroleerd met <a href="060-autorisatie.html#heefttoegang">heeftToegang</a> en
@@ -108,7 +108,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">15.4 Service</h2>
+    <h2 id="service">9.7.4 Service</h2>
     <p>
         <code>src/modules/startlijst/startlijst.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. Iedere
         wijziging stuurt een event voor audit en MQTT (<a href="070-audit-mqtt.html">hoofdstuk 7</a>).
@@ -151,7 +151,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">15.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.7.5 Bijzonderheden</h2>
     <ul>
         <li><code>GetObjects</code> en <code>GetVliegDagen</code> geven geen 401 aan gebruikers met minder rechten,
             maar een kleinere lijst. Die beperking wordt in de controller bepaald en door de service toegepast.</li>
@@ -160,7 +160,7 @@
         <li>Opslaan van een start meldt automatisch vliegtuig en leden aan bij
             <a href="170-module-aanwezig-vliegtuigen.html">aanwezig vliegtuigen</a> en
             <a href="160-module-aanwezig-leden.html">aanwezig leden</a>.</li>
-        <li>Na de vliegdag mailt helios2email iedere vlieger zijn vluchten (<a href="450-email-vluchten.html#logboek">45.1</a>), controleert het medical (<a href="460-email-medical.html#geen-medical">46.1</a>) en stuurt startlijsten naar het sleepbedrijf, de DDWV beheerder en de penningmeester (<a href="450-email-vluchten.html#svs">45.2</a>, <a href="480-email-financieel.html">hoofdstuk 48</a>).</li>
+        <li>Na de vliegdag mailt helios2email iedere vlieger zijn vluchten (<a href="450-email-vluchten.html#logboek">10.3.8.1</a>), controleert het medical (<a href="460-email-medical.html#geen-medical">10.3.9.1</a>) en stuurt startlijsten naar het sleepbedrijf, de DDWV beheerder en de penningmeester (<a href="450-email-vluchten.html#svs">10.3.8.2</a>, <a href="480-email-financieel.html">paragraaf 10.3.11</a>).</li>
     </ul>
 
     <footer>Helios — GeZC</footer>

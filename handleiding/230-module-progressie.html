@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>23. Progressie</h1>
+    <h1>9.15 Progressie</h1>
     <p>
         De module <code>progressie</code> legt vast welke competenties een lid behaald heeft in de opleiding, afgetekend
         door een instructeur, met een score en eventueel een geldigheidsdatum. Een lid heeft per competentie één actief
@@ -25,7 +25,7 @@
         <code>leden</code> gebruikt <code>ProgressieService.HeeftCompetentie()</code> voor de PAX bevoegdheid.
     </p>
 
-    <h2 id="tabel">23.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.15.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>oper_progressie</code> (<code>@@map("oper_progressie")</code>), Prisma model
         <code>OperProgressie</code> in <code>prisma/schema/OperProgressie.prisma</code>. <code>LID_ID</code> en
@@ -47,7 +47,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">23.2 Swagger</h2>
+    <h2 id="swagger">9.15.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Progressie</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -58,7 +58,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">23.3 Controller</h2>
+    <h2 id="controller">9.15.3 Controller</h2>
     <p>
         <code>src/modules/progressie/progressie.controller.ts</code>, route <code>/Progressie</code>. Over
         <code>heeftToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a>, over
@@ -97,7 +97,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">23.4 Service</h2>
+    <h2 id="service">9.15.4 Service</h2>
     <p><code>src/modules/progressie/progressie.service.ts</code>, zie ook <a href="080-opbouw.html#service">8.5</a>.</p>
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
@@ -113,7 +113,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">23.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.15.5 Bijzonderheden</h2>
     <ul>
         <li>De competentie IDs voor lieren, slepen en zelfstart (272, 273, 274) staan als constanten in de controller.</li>
         <li><code>ProgressieModule</code> en <code>LedenModule</code> gebruiken elkaar; daarom staat er aan beide kanten

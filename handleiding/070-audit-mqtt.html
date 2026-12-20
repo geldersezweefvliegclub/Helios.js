@@ -125,7 +125,7 @@
     </div>
     <p>
         Factuurberichten (type <code>factuur_upload</code>) gaan niet op <code>gezc/helios</code> maar op het subtopic
-        <code>gezc/helios/factuur</code>, zie <a href="380-sync-eboekhouden-facturen.html#bericht">38.2</a>.
+        <code>gezc/helios/factuur</code>, zie <a href="380-sync-eboekhouden-facturen.html#bericht">10.1.9.2</a>.
     </p>
     <div class="let-op">
         Wachtwoorden en tokens (<code>WACHTWOORD</code>, <code>REFRESH_TOKEN</code>, <code>INGEVOERD_WACHTWOORD</code>)
@@ -146,7 +146,7 @@
         <li><strong>helios-sync</strong> — past bij een wijziging van een lid het Google account en de groepen aan, en
             werkt e-Boekhouden en Glidernet bij. Abonneert op <code>gezc/helios/#</code>, zodat ook de factuurberichten
             op <code>gezc/helios/factuur</code> binnenkomen; die worden facturen in e-Boekhouden. Zie
-            <a href="350-sync.html">hoofdstuk 35</a> voor de werking van helios-sync.</li>
+            <a href="350-sync.html">paragraaf 10.1</a> voor de werking van helios-sync.</li>
         <li><strong>helios2chat</strong> — plaatst berichten in Google Chat.</li>
     </ul>
     <p>Meelezen op je eigen computer, met de MQTT broker uit de ontwikkelomgeving (zie <a href="030-ontwikkelen.html#docker">3.6</a>):</p>
@@ -197,11 +197,11 @@ client.on('message', (topic, bericht) =&gt; {
 
     <h2 id="heartbeat">7.6 Heartbeat</h2>
     <p>
-        Helios.js en alle koppelingen (helios-sync, helios2chat, helios2email, Flarm.js) laten met een
+        Helios.js en alle koppelingen (helios-sync, helios2chat, helios2email, flarm.js) laten met een
         <em>heartbeat</em> weten dat ze draaien en of het goed gaat. Iedere instantie verstuurt die op een eigen topic
         <code>gezc/heartbeat/&lt;applicatie&gt;/&lt;INSTANCE&gt;</code>, bijv.
         <code>gezc/heartbeat/helios-sync/Productie</code>; Helios.js verzamelt ze en toont het overzicht via de module Systeemstatus
-        (<a href="340-module-systeem-status.html">34</a>). Valt een applicatie stil, dan wordt hij daar na
+        (<a href="340-module-systeem-status.html">9.26</a>). Valt een applicatie stil, dan wordt hij daar na
         <code>HEARTBEAT_TIMEOUT</code> seconden (standaard 180, 3 minuten) vanzelf rood. <code>GetBoolStatus</code> vat alles samen in één <code>true</code>/<code>false</code>.
     </p>
 
@@ -396,7 +396,7 @@ docker exec -it helios-mqtt mosquitto_pub -t 'gezc/heartbeat/test/Local' -m '{"N
         <li>Heartbeats gaan met QoS 0. Ze zijn wel <em>retained</em>, maar de broker bewaart per topic alleen het
             laatste bericht: per instantie één heartbeat, geen geschiedenis.</li>
         <li>De koppelingen abonneren standaard alleen op <code>gezc/helios</code> (helios-sync op <code>gezc/helios/#</code>,
-            voor de factuurberichten); Flarm.js, helios-sync en helios2chat negeren berichten op andere topics. Een koppeling krijgt de heartbeats van de anderen dus niet binnen.</li>
+            voor de factuurberichten); flarm.js, helios-sync en helios2chat negeren berichten op andere topics. Een koppeling krijgt de heartbeats van de anderen dus niet binnen.</li>
     </ul>
 
     <h3>Voorbeeld</h3>
@@ -435,7 +435,7 @@ docker exec -it helios-mqtt mosquitto_pub -t 'gezc/heartbeat/test/Local' -m '{"N
     <div class="tabel-scroll"><table class="functies drie">
         <thead><tr><th>Applicatie</th><th>Waar</th><th>Poort</th></tr></thead>
         <tbody>
-        <tr><td>Helios.js, Flarm.js, helios2chat</td><td><code>HealthController</code> in <code>src/mqtt/health.controller.ts</code>, in de eigen HTTP server.</td><td>Die van de applicatie (3000; helios2chat <code>PORT</code>, standaard 3001).</td></tr>
+        <tr><td>Helios.js, flarm.js, helios2chat</td><td><code>HealthController</code> in <code>src/mqtt/health.controller.ts</code>, in de eigen HTTP server.</td><td>Die van de applicatie (3000; helios2chat <code>PORT</code>, standaard 3001).</td></tr>
         <tr><td>helios-sync, helios2email, helios_ddwv, gsheet2helios</td><td>Achtergrondprocessen zonder HTTP server: <code>HealthServer</code> (<code>health.server.ts</code>), een kleine HTTP listener die alleen <code>GET /Health</code> beantwoordt (andere verzoeken: 404).</td><td><code>PORT</code>, standaard 3000; <code>0</code> zet hem uit.</td></tr>
         <tr><td>Pegasus</td><td>nginx (<code>nginx/conf.d/default.conf</code>): een vast antwoord <code>{"NAAM":"Pegasus","STATUS_GOED":true}</code> zolang nginx draait. Pegasus is een statische app en heeft geen heartbeat.</td><td>80</td></tr>
         </tbody>

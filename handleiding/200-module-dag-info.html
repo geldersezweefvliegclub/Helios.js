@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>20. Dag info</h1>
+    <h1>9.12 Dag info</h1>
     <p>
         De module <code>dag-info</code> legt per vliegdag de algemene gegevens vast: het vliegveld, de baan en de
         startmethode (en eventueel een tweede veld, bijv. bij een kamp), het weer, het vliegbedrijf, incidenten, de
@@ -23,7 +23,7 @@
         editor, de navigatie en het aanmeldscherm. De velden <code>DIENSTEN</code> zijn niet voor iedereen zichtbaar.
     </p>
 
-    <h2 id="tabel">20.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.12.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>oper_daginfo</code> (<code>@@map("oper_daginfo")</code>), Prisma model <code>OperDagInfo</code> in
         <code>prisma/schema/OperDagInfo.prisma</code>. Het veld, de baan en de startmethode (<code>VELD_ID</code>,
@@ -42,7 +42,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">20.2 Swagger</h2>
+    <h2 id="swagger">9.12.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Daginfo</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -53,7 +53,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">20.3 Controller</h2>
+    <h2 id="controller">9.12.3 Controller</h2>
     <p>
         <code>src/modules/dag-info/dag-info.controller.ts</code>, route <code>/Daginfo</code>. Over
         <code>heeftToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a>, over
@@ -82,7 +82,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">20.4 Service</h2>
+    <h2 id="service">9.12.4 Service</h2>
     <p><code>src/modules/dag-info/dag-info.service.ts</code>, zie ook <a href="080-opbouw.html#service">8.5</a>.</p>
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
@@ -97,7 +97,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">20.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.12.5 Bijzonderheden</h2>
     <ul>
         <li>De route is <code>/Daginfo</code> (kleine i), de module map heet <code>dag-info</code>.</li>
         <li>Het afschermen van <code>DIENSTEN</code> gebeurt in de controller en vraagt via <code>RoosterService</code> en

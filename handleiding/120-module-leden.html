@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>12. Leden</h1>
+    <h1>9.4 Leden</h1>
     <p>
         De module Leden beheert alle personen in Helios: leden, jeugdleden, donateurs, DDWV-ers, gasten, maar ook
         systeemaccounts voor koppelingen. Het lid record bevat de persoonsgegevens, het lidtype, de rollen, de
@@ -28,7 +28,7 @@
         schedulers (<code>CronjobActorId</code>) de <code>LedenService</code>.
     </p>
 
-    <h2 id="tabel">12.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.4.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>ref_leden</code>, Prisma model <code>RefLid</code> in <code>prisma/schema/RefLid.prisma</code>.
         Het model verwijst o.a. naar <code>ref_types</code> (<code>LIDTYPE_ID</code>, <code>STATUSTYPE_ID</code>),
@@ -53,7 +53,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">12.2 Swagger</h2>
+    <h2 id="swagger">9.4.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Leden</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -64,7 +64,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">12.3 Controller</h2>
+    <h2 id="controller">9.4.3 Controller</h2>
     <p>
         <code>src/modules/leden/leden.controller.ts</code>, route <code>/Leden</code>. Over <code>heeftToegang</code> en
         <code>heeftDataToegang</code> zie <a href="060-autorisatie.html#heefttoegang">6.5</a> en
@@ -103,7 +103,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">12.4 Service</h2>
+    <h2 id="service">9.4.4 Service</h2>
     <p>
         <code>src/modules/leden/leden.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. De service wordt
         geëxporteerd en door andere modules gebruikt. Wijzigingen worden als event verstuurd voor audit en MQTT
@@ -131,20 +131,20 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">12.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.4.5 Bijzonderheden</h2>
     <p>
         helios-sync synchroniseert de leden met Google Workspace (<code>GMAIL</code>, <code>AVATAR</code>, lidtype; zie
-        <a href="360-sync-google.html">hoofdstuk 36</a>) en met e-Boekhouden (<code>LIDNR</code>; zie
-        <a href="370-sync-eboekhouden-leden.html">hoofdstuk 37</a>).
+        <a href="360-sync-google.html">paragraaf 10.1.7</a>) en met e-Boekhouden (<code>LIDNR</code>; zie
+        <a href="370-sync-eboekhouden-leden.html">paragraaf 10.1.8</a>).
     </p>
     <p>
-        helios2email stuurt een welkomstmail zodra een lid een inlognaam krijgt (<a href="490-email-leden.html#welkom">49.1</a>)
-        en herinneringen als het medical (<code>MEDICAL</code>) ontbreekt of verloopt (<a href="460-email-medical.html">hoofdstuk 46</a>).
+        helios2email stuurt een welkomstmail zodra een lid een inlognaam krijgt (<a href="490-email-leden.html#welkom">10.3.12.1</a>)
+        en herinneringen als het medical (<code>MEDICAL</code>) ontbreekt of verloopt (<a href="460-email-medical.html">paragraaf 10.3.9</a>).
     </p>
     <div class="let-op">
         <strong>Het lidnummer (<code>LIDNR</code>) is het debiteurnummer in de boekhouding (e-Boekhouden).</strong>
         helios-sync zoekt een lid in e-Boekhouden op met dit nummer; een lid zonder lidnummer wordt niet
-        gesynchroniseerd (<a href="370-sync-eboekhouden-leden.html">hoofdstuk 37</a>). Het nummer moet daarom <strong>uniek</strong> zijn (Helios.js controleert dat bij toevoegen
+        gesynchroniseerd (<a href="370-sync-eboekhouden-leden.html">paragraaf 10.1.8</a>). Het nummer moet daarom <strong>uniek</strong> zijn (Helios.js controleert dat bij toevoegen
         en wijzigen, anders <code>409</code>) en mag, eenmaal gegeven, <strong>NOOIT gewijzigd worden</strong>: een
         gewijzigd nummer is in e-Boekhouden een andere debiteur, waardoor facturen en betalingen niet meer bij het
         juiste lid horen. Ook een nummer van een vertrokken (verwijderd) lid wordt niet opnieuw uitgegeven.

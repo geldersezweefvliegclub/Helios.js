@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>28. Brandstof</h1>
+    <h1>9.20 Brandstof</h1>
     <p>
         De module Brandstof registreert tankbeurten: wie heeft wanneer hoeveel liter van welke brandstof getankt, tegen
         welke prijs en voor welk bedrag, zodat het gefactureerd kan worden. De gegevens staan in de tabel
@@ -22,7 +22,7 @@
         koppeling die tankbeurten aanlevert.
     </p>
 
-    <h2 id="tabel">28.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.20.1 Tabel en DTO's</h2>
     <p>
         Het Prisma model <code>OperBrandstof</code> staat in <code>prisma/schema/OperBrandstof.prisma</code> en is
         gekoppeld aan de tabel <code>oper_brandstof</code> (<code>@@map</code>). Een tankbeurt verwijst naar het lid
@@ -40,7 +40,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">28.2 Swagger</h2>
+    <h2 id="swagger">9.20.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Brandstof</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -51,7 +51,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">28.3 Controller</h2>
+    <h2 id="controller">9.20.3 Controller</h2>
     <p>
         <code>src/modules/brandstof/brandstof.controller.ts</code> bevat alleen de standaard endpoints
         (<a href="080-opbouw.html#controller">8.4</a>). Iedere endpoint roept
@@ -81,7 +81,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">28.4 Service</h2>
+    <h2 id="service">9.20.4 Service</h2>
     <p>
         <code>src/modules/brandstof/brandstof.service.ts</code> werkt met de tabel <code>oper_brandstof</code> (zie
         <a href="080-opbouw.html#service">8.5</a>); het lid wordt opgehaald via <code>LedenService</code>. Wijzigingen worden

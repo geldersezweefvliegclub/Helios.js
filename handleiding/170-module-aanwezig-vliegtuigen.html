@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>17. Aanwezig vliegtuigen</h1>
+    <h1>9.9 Aanwezig vliegtuigen</h1>
     <p>
         De module aanwezig vliegtuigen houdt bij welke vliegtuigen op een vliegdag aanwezig zijn, met aankomst en
         vertrek. De tabel is <code>oper_aanwezig_vliegtuigen</code>. De starttoren gebruikt de lijst in Pegasus; de
@@ -23,7 +23,7 @@
         Een scheduler ruimt oude aanmeldingen op.
     </p>
 
-    <h2 id="tabel">17.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.9.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>oper_aanwezig_vliegtuigen</code> (<code>@@map("oper_aanwezig_vliegtuigen")</code>), model
         <code>OperAanwezigVliegtuig</code> in <code>prisma/schema/OperAanwezigVliegtuig.prisma</code>. De gegenereerde
@@ -42,7 +42,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">17.2 Swagger</h2>
+    <h2 id="swagger">9.9.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>AanwezigVliegtuigen</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -53,7 +53,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">17.3 Controller</h2>
+    <h2 id="controller">9.9.3 Controller</h2>
     <p>
         <code>src/modules/aanwezig-vliegtuigen/aanwezig-vliegtuigen.controller.ts</code>, route
         <code>/AanwezigVliegtuigen</code>. Rechten via <a href="060-autorisatie.html#heefttoegang">heeftToegang</a> en
@@ -85,7 +85,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">17.4 Service</h2>
+    <h2 id="service">9.9.4 Service</h2>
     <p>
         <code>src/modules/aanwezig-vliegtuigen/aanwezig-vliegtuigen.service.ts</code>, zie
         <a href="080-opbouw.html#service">8.5</a>. Iedere wijziging stuurt een event voor audit en MQTT
@@ -106,7 +106,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="scheduler">17.5 Scheduler</h2>
+    <h2 id="scheduler">9.9.5 Scheduler</h2>
     <p>
         <code>src/modules/aanwezig-vliegtuigen/aanwezig-vliegtuigen.scheduler.ts</code> verwijdert dagelijks (standaard
         04:45) de aanmeldingen die ouder zijn dan <code>AANWEZIG_VLIEGTUIGEN_MAANDEN_BEWAREN</code> (6) maanden.

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DDWV transacties en bezwaar</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>10.5.8 DDWV transacties en bezwaar</h1>
+    <p>
+        Na een DDWV vliegdag rekent helios_ddwv uit wat iedere vlieger en iedere aanmelder moet betalen, boekt dat als
+        transacties in Helios (<a href="260-module-transacties.html">paragraaf 9.18</a>) en mailt ieder lid zijn kosten.
+        Niemand controleert die transacties vooraf: de berekening gaat uit van de startlijst en de aanmeldingen zoals
+        die in Helios staan. Klopt er iets niet, dan maakt het lid met de link in de mail bezwaar. Deze paragraaf
+        beschrijft het hele proces, van het berekenen van de transacties tot en met het indienen en intrekken van een
+        bezwaar. De werking van helios_ddwv in het algemeen (inloggen, configuratie, log) staat in
+        <a href="540-ddwv.html">paragraaf 10.5</a>.
+    </p>
+
+    <h2 id="overzicht">10.5.8.1 Het proces in het kort</h2>
+    <div class="stroom">
+        <span>Vliegdag</span><b>&rarr;</b>
+        <span>23:45 transacties berekenen en boeken</span><b>&rarr;</b>
+        <span>Mail met de kosten aan ieder lid</span><b>&rarr;</b>
+        <span>Lid maakt bezwaar (of niet)</span><b>&rarr;</b>
+        <span>Mail aan de coördinator, transactie rood in Pegasus</span><b>&rarr;</b>
+        <span>Factuur</span>
+    </div>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Wanneer</th><th>Wat</th><th>Waar</th></tr></thead>
+            <tbody>
+            <tr><td>De avond ervoor, 21:00</td><td>helios_ddwv beslist of de DDWV dag doorgaat en mailt de aangemelde vliegers en de crew.</td><td><a href="550-ddwv-beslissing.html">10.5.7</a></td></tr>
+            <tr><td>De vliegdag</td><td>De starts komen in de startlijst, de aanmeldingen staan in AanwezigLeden. Daarop is de berekening gebaseerd.</td><td><a href="150-module-startlijst.html">9.7</a>, <a href="160-module-aanwezig-leden.html">9.8</a></td></tr>
+            <tr><td>De vliegdag, 23:45</td><td>helios_ddwv bepaalt wie betaalt en wat, boekt de transacties en mailt ieder lid zijn kosten met een link om bezwaar te maken.</td><td><a href="#wanneer">10.5.8.2</a> t/m <a href="#mail">10.5.8.5</a></td></tr>
+            <tr><td>Daarna, op elk moment</td><td>Het lid opent de link, vinkt de regels aan die niet kloppen en licht dat toe. De transacties worden betwist, de coördinator krijgt een mail. Het lid kan het bezwaar later aanpassen of intrekken.</td><td><a href="#pagina">10.5.8.6</a> t/m <a href="#melding">10.5.8.9</a></td></tr>
+            <tr><td>Daarna</td><td>De coördinator handelt het bezwaar af in Pegasus; betwiste transacties zijn daar rood.</td><td><a href="#afhandelen">10.5.8.10</a></td></tr>
+            <tr><td>Later</td><td>De transacties worden gefactureerd via e-Boekhouden; helios-sync zet het factuurnummer in <code>EXT_REF</code>.</td><td><a href="380-sync-eboekhouden-facturen.html">10.1.9</a></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="wanneer">10.5.8.2 Wanneer de transacties gemaakt worden</h2>
+    <p>
+        De cron job (<code>TransactiesScheduler</code>, <code>CRON_TRANSACTIES</code>, standaard
+        <code>45 23 * 4-9 1-5</code>: om 23:45, maandag tot en met vrijdag, van 1 april tot en met 30 september) start
+        <code>TransactiesWorkflowService.run()</code> voor de datum van <em>vandaag</em>. De workflow boekt alleen als
+        alles klopt; anders boekt hij niets:
+    </p>
+    <ol class="stappen">
+        <li><strong>BEZWAAR_URL</strong> moet gezet zijn: zonder die url kan de mail aan de leden niet gemaakt worden,
+            dan wordt er ook niet geboekt (in de praktijk start helios_ddwv dan al niet, de instelling is verplicht).</li>
+        <li><strong>Rooster</strong> van vandaag ophalen (<code>Rooster/GetObjects?DATUM=</code>). Geen rooster: foutmail
+            <code>helios_ddwv: geen rooster</code>. Staat <code>DDWV</code> uit, dan is het geen DDWV dag en stopt de
+            workflow zonder mail. Ook een DDWV dag die de avond ervoor geannuleerd is, staat op <code>DDWV</code> uit
+            (<a href="550-ddwv-beslissing.html#uitkomsten">10.5.7.2</a>).</li>
+        <li><strong>Niet dubbel boeken.</strong> Bestaat er voor de vliegdag al een transactie van een van de vijf DDWV
+            tarieven (<a href="#tarieven">10.5.8.4</a>), dan is de dag al geboekt: foutmail
+            <code>helios_ddwv: transacties al aangemaakt</code> en niets geboekt. Wie een dag opnieuw wil boeken,
+            markeert eerst de transacties van die dag als verwijderd.</li>
+        <li><strong>Betalers bepalen</strong> uit de startlijst en de aanmeldingen (<a href="#wie">10.5.8.3</a>). Geen
+            betalers: geen transacties en geen mail.</li>
+        <li><strong>Tarieven</strong> ophalen (<code>Types/GetObjects?GROEP=20</code>). Ontbreekt een van de vijf
+            tarieven, of heeft het geen bedrag: foutmail <code>helios_ddwv: DDWV tarief ontbreekt</code> en niets
+            geboekt. Alle tarieven worden gecontroleerd voordat er iets geboekt wordt.</li>
+        <li><strong>Boeken</strong>: iedere transactie met <code>POST Transacties/SaveObject</code>.</li>
+        <li><strong>Mailen</strong>: ieder lid met transacties krijgt één mail (<a href="#mail">10.5.8.5</a>).</li>
+    </ol>
+    <p>
+        Een dag kan ook met de hand geboekt worden, bijvoorbeeld na een storing of na het verwijderen van de transacties
+        van een dag. <code>transacties.cli</code> doet per dag hetzelfde als de cron job, dus ook alleen voor DDWV dagen
+        en nooit dubbel:
+    </p>
+    <pre><code>npm run transacties -- 2026-06-17                  # lokaal, één dag
+npm run transacties -- 2026-04-01 2026-09-30       # iedere DDWV dag van een periode
+node dist/transacties.cli.js 2026-06-17             # in de container
+npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre>
+    <p>
+        <code>--vergelijk</code> boekt niets: per dag rekent het de transacties uit en zet de verschillen per lid en
+        tarief naast de transacties die al in Helios staan (bijvoorbeeld de transacties die vroeger door Helios PHP,
+        <code>DDWV.MaakTransacties</code>, zijn aangemaakt). De mails van <code>transacties.cli</code> worden niet
+        gecontroleerd op bounces (<a href="#mail">10.5.8.5</a>).
+    </p>
+
+    <h2 id="wie">10.5.8.3 Wie betaalt</h2>
+    <p>
+        De regels zijn overgenomen van <code>DDWV.MaakTransacties</code> in Helios PHP. Alleen het vliegveld Terlet
+        (<code>VELD_ID</code> 901) telt.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Wie</th><th>Betaalt</th><th>Toelichting</th></tr></thead>
+            <tbody>
+            <tr><td><strong>Vlieger</strong>: gezagvoerder (<code>VLIEGER_ID</code>) van een start met een starttijd op Terlet</td><td>Ja, de vliegertarieven</td><td>Ook als hij zich niet had aangemeld. Uit <code>Startlijst/GetObjects?DATUM=</code>.</td></tr>
+            <tr><td><strong>Aanmelder</strong> die vooraf aangemeld was (<code>VOORAANMELDING</code>) maar niet gevlogen heeft</td><td>Ja, basistarief en administratiekosten</td><td>Hij heeft meegeteld voor het doorgaan van de dag. Uit <code>AanwezigLeden/GetObjects?BEGIN_DATUM=&amp;EIND_DATUM=&amp;VLIEGVELD=901</code>.</td></tr>
+            <tr><td>Aanmelder die pas bij het invoeren van een start is aangemeld (geen <code>VOORAANMELDING</code>)</td><td>Nee</td><td>Hij heeft niet meegeteld voor het doorgaan van de dag. Heeft hij gevlogen, dan betaalt hij als vlieger.</td></tr>
+            <tr><td><strong>Inzittende</strong> (<code>INZITTENDE_ID</code>) van een betalende start, die zich ook had aangemeld</td><td>Nee, behalve onder het minimum (zie hieronder)</td><td>Achterin meegevlogen. Was de inzittende ook zelf vlieger van een start, dan betaalt hij als vlieger.</td></tr>
+            <tr><td>Clubvlieger op een dag met <strong>clubbedrijf</strong> (<code>CLUB_BEDRIJF</code> in het rooster)</td><td>Nee</td><td>Clubvliegers zijn de lidtypes studentenlid (600), erelid (601), lid (602), jeugdlid (603), private owner (604), veteraan (605), donateur (606), rittenkaarthouder (608) en cursist (611), zoals <code>Leden.isClubVlieger</code> in PHP. Op een clubdag betalen alleen de anderen, zoals DDWV'ers. De inzittende van een start van een clubvlieger is dan niet vrijgesteld.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        <strong>Minimum.</strong> Doordat aangemelde inzittenden niet betalen, kunnen er te weinig inkomsten zijn voor
+        de crew. Is er geen clubbedrijf en zijn er minder betalende vliegers en aanmelders dan het laagste van
+        <code>MIN_SLEEPSTART</code> en <code>MIN_LIERSTART</code> uit het rooster, dan betalen de vooraf aangemelde
+        inzittenden ook het basistarief en de administratiekosten. Op een clubdag geldt dat niet: dan wordt de crew
+        niet betaald.
+    </p>
+
+    <h2 id="tarieven">10.5.8.4 Wat er betaald wordt</h2>
+    <p>
+        De tarieven zijn de types van groep 20 (<a href="100-module-types.html">paragraaf 9.2</a>); het bedrag en de
+        omschrijving komen uit het type, zodat de DDWV beheerder ze in Pegasus aanpast zonder dat helios_ddwv
+        verandert.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Type</th><th>Tarief</th><th>Wie</th><th>Eenheden</th></tr></thead>
+            <tbody>
+            <tr><td>2018</td><td>Individueel lidmaatschap</td><td>Vlieger die geen clubvlieger is (bijv. een DDWV'er of een lid van een zusterclub)</td><td>1</td></tr>
+            <tr><td>2020</td><td>Basistarief</td><td>Iedere vlieger en iedere betalende aanmelder</td><td>1</td></tr>
+            <tr><td>2021</td><td>Eerste lierstart</td><td>Vlieger met minimaal één lierstart (startmethode 550); dekt de eerste twee lierstarts</td><td>1</td></tr>
+            <tr><td>2022</td><td>Extra lierstarts</td><td>Vlieger met meer dan twee lierstarts</td><td>aantal lierstarts min 2</td></tr>
+            <tr><td>2019</td><td>Administratiekosten</td><td>Iedereen die iets betaalt (een totaal boven € 0)</td><td>1</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Sleepstarts staan niet in deze tarieven. Iedere transactie krijgt <code>DDWV: true</code>,
+        <code>VLIEGDAG</code> (de datum), <code>LID_ID</code>, <code>TYPE_ID</code>, <code>EENHEDEN</code>, de
+        omschrijving van het tarief en <code>BEDRAG</code>: het totaal van de transactie (eenheden &times; tarief),
+        net als in PHP. Voorbeeld: een DDWV'er met vier lierstarts krijgt vijf transacties: individueel lidmaatschap,
+        basistarief, eerste lierstart, extra lierstarts (2 eenheden) en administratiekosten.
+    </p>
+    <p>
+        Anders dan in PHP worden er geen strippen verrekend (<code>TEGOED</code> wordt niet meer gebruikt) en is er
+        geen coulance korting (die stond al uit).
+    </p>
+
+    <h2 id="mail">10.5.8.5 De mail met de kosten</h2>
+    <div class="tabel-scroll">
+        <table>
+            <tbody>
+            <tr><td>Aan</td><td>Ieder lid met transacties, één mail per lid. Het adres komt uit <code>Leden/GetObjects</code>: <code>GMAIL_VOORKEUR</code> bepaalt of de mail naar <code>EMAIL</code> gaat of naar het Google Workspace adres (<code>GMAIL</code> + <code>@</code> + <code>GOOGLE_DOMAIN</code>), precies zoals helios2email (<a href="430-email.html">paragraaf 10.3</a>). Is het voorkeursadres leeg of ongeldig, dan het andere adres; geen geldig adres: geen mail.</td></tr>
+            <tr><td>Afzender</td><td>De DDWV coördinator, <code>DDWV_EMAIL</code> (standaard <code>ddwv@gezc.org</code>). Dat adres moet een "verzenden als" adres van <code>GOOGLE_ADMIN_EMAIL</code> zijn.</td></tr>
+            <tr><td>Onderwerp</td><td><code>DDWV kosten vliegdag zondag 20-12-2026</code></td></tr>
+            <tr><td>Template</td><td><code>ddwv-transacties.html</code>: de transacties als regels (omschrijving, aantal, bedrag) en het totaal, met de bezwaarlink.</td></tr>
+            <tr><td>Bezwaarlink</td><td><code>BEZWAAR_URL</code> met de query parameters <code>LID_GUID</code> (de <code>GUID</code> van het lid) en <code>DATUM</code> (de vliegdag, <code>yyyy-MM-dd</code>), bijv. <code>https://helios.gezc.org/ddwv/bezwaar?LID_GUID=…&amp;DATUM=2026-06-17</code>.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li><strong>Afleveren.</strong> Weigert Gmail het adres bij het versturen (400), dan gaat de mail meteen naar
+            het andere adres van het lid. Komt er later een bounce van mailer-daemon in de mailbox van
+            <code>GOOGLE_ADMIN_EMAIL</code>, dan verstuurt helios_ddwv de mail alsnog naar het andere adres. Op bounces
+            wordt iedere 10 minuten gezocht (<code>CRON_AFLEVERING</code>), voor de mails van de laatste 3 dagen. Die
+            lijst staat in het geheugen: na een herstart, en voor mails van <code>transacties.cli</code>, is er geen
+            tweede poging. Het service account heeft hiervoor ook de scope <code>gmail.readonly</code> nodig.</li>
+        <li><strong>Mislukt.</strong> Een lid dat niet in de ledenlijst staat of een mail die niet verstuurd kan worden,
+            houdt de andere mails niet tegen. Aan het eind gaat één foutmail
+            <code>helios_ddwv: transactie mail niet verstuurd</code> naar <code>DDWV_ERROR_EMAIL</code> met de
+            mislukte ontvangers. De transacties zijn dan al geboekt.</li>
+        <li><strong>Tekst.</strong> De mail vraagt het lid om binnen 3 dagen bezwaar te maken, en zegt dat er geen
+            bezwaar meer mogelijk is als de factuur verstuurd is. helios_ddwv controleert die termijn niet
+            (<a href="#afhandelen">10.5.8.10</a>).</li>
+    </ul>
+
+    <h2 id="pagina">10.5.8.6 De bezwaarpagina</h2>
+    <p>
+        helios_ddwv heeft een eigen kleine webserver (geen NestJS controller, gewoon <code>http</code>) op
+        <code>PORT</code>, dezelfde poort als <code>GET /Health</code>. De bezwaarpagina staat op het pad van
+        <code>BEZWAAR_URL</code>: bij <code>https://helios.gezc.org/ddwv/bezwaar</code> is dat
+        <code>/ddwv/bezwaar</code>. De reverse proxy (Nginx Proxy Manager) hoeft dat pad dus alleen ongewijzigd door
+        te sturen naar <code>http://helios_ddwv:&lt;PORT&gt;</code>; https regelt de proxy. Er is geen inlog: de
+        <code>GUID</code> van het lid in de link is de sleutel. Wie de link heeft, ziet de kosten van dat lid op die
+        dag en kan er bezwaar tegen maken.
+    </p>
+    <p>
+        <code>GET &lt;pad&gt;?LID_GUID=&amp;DATUM=</code> toont de pagina, in de stijl van de mail, schermvullend:
+    </p>
+    <ul>
+        <li>een inleiding, met de voornaam van het lid en de vliegdag;</li>
+        <li>alle (niet verwijderde) transacties van het lid op die vliegdag
+            (<code>Transacties/GetObjects?LID_GUID=&amp;VLIEGDAG=</code>), met per regel een vinkje, de omschrijving,
+            het aantal en het bedrag, en het totaal. Klikken op een regel zet het vinkje aan of uit;</li>
+        <li>een tekstveld <em>Waarom klopt het niet?</em> met een teller: minimaal 10 woorden, maximaal 250 tekens
+            (de grootte van <code>BEZWAAR</code> in <code>oper_transacties</code>);</li>
+        <li>rechtsonder de knop <strong>Indienen</strong>. Die is pas te gebruiken als er minimaal één regel is
+            aangevinkt en de toelichting minimaal 10 woorden heeft.</li>
+    </ul>
+    <p>
+        Heeft het lid al eerder bezwaar gemaakt, dan staan de betwiste regels aangevinkt met het label
+        <em>bezwaar ingediend</em>, staat het eerdere bezwaar in het tekstveld en staat naast Indienen de knop
+        <strong>Intrekken bezwaar</strong>. De vinkjes kunnen dan ook weer uitgezet worden.
+    </p>
+    <p>Een link die niet klopt geeft een berichtpagina in dezelfde stijl, zonder foutmail:</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Situatie</th><th>Status</th><th>Pagina</th></tr></thead>
+            <tbody>
+            <tr><td><code>LID_GUID</code> of <code>DATUM</code> ontbreekt</td><td>400</td><td>Onvolledige link</td></tr>
+            <tr><td><code>LID_GUID</code> is geen GUID of <code>DATUM</code> geen geldige datum</td><td>400</td><td>Ongeldige link</td></tr>
+            <tr><td>Geen lid met deze <code>GUID</code></td><td>404</td><td>Niet gevonden</td></tr>
+            <tr><td>Geen transacties van het lid op die dag (bijv. verwijderd)</td><td>404</td><td>Geen kosten gevonden</td></tr>
+            <tr><td>Helios.js geeft een fout</td><td>500</td><td>Er ging iets mis (en de foutmail van de <code>APIService</code>)</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Het lid wordt opgezocht in <code>Leden/GetObjects</code> en niet met <code>Leden/GetObject?GUID=</code>: een
+        onbekende GUID geeft daar een 404, en iedere foutstatus van Helios.js stuurt een foutmail. Een verkeerd
+        overgetypte link zou dan een foutmail geven.
+    </p>
+
+    <h2 id="indienen">10.5.8.7 Bezwaar indienen</h2>
+    <p>
+        <strong>Indienen</strong> stuurt het formulier met <code>POST &lt;pad&gt;</code> (<code>ACTIE=indienen</code>,
+        <code>LID_GUID</code>, <code>DATUM</code>, <code>GUID</code> per aangevinkte regel en <code>BEZWAAR</code>).
+        De server controleert alles opnieuw, de controle op de pagina is alleen voor het gemak:
+    </p>
+    <ul>
+        <li>de link is geldig en het lid heeft transacties op die dag (<a href="#pagina">10.5.8.6</a>);</li>
+        <li>er is minimaal één regel aangevinkt (anders 400 <em>Geen regel gekozen</em>);</li>
+        <li>iedere aangevinkte regel is een transactie van dit lid op deze dag (anders 400 <em>Onbekende regel</em>):
+            met een aangepaste <code>GUID</code> kan geen transactie van een ander betwist worden;</li>
+        <li>het bezwaar heeft minimaal 10 woorden en maximaal 250 tekens (anders 400 <em>Bezwaar te kort</em> of
+            <em>Bezwaar te lang</em>). Een formulier groter dan 16 KB geeft 413.</li>
+    </ul>
+    <p>
+        Daarna wordt de pagina opgeslagen zoals het lid hem achterlaat, met
+        <code>PUT Transacties/SaveObject {GUID, BETWIST, BEZWAAR}</code>:
+    </p>
+    <ul>
+        <li>iedere aangevinkte transactie krijgt <code>BETWIST: true</code> en het bezwaar. Bij meerdere regels staat
+            hetzelfde bezwaar bij alle transacties;</li>
+        <li>een transactie die al betwist was met precies dit bezwaar wordt niet opnieuw opgeslagen.</li>
+    </ul>
+    <p>
+        Het lid krijgt de pagina <em>Bezwaar ingediend</em> (<em>Je bezwaar tegen 2 regels is ontvangen</em>) en de
+        coördinator een mail (<a href="#melding">10.5.8.9</a>).
+    </p>
+
+    <h2 id="aanpassen">10.5.8.8 Bezwaar aanpassen en intrekken</h2>
+    <p>
+        Opent het lid de link opnieuw, dan ziet hij zijn bezwaar terug (<a href="#pagina">10.5.8.6</a>). Hij kan het op
+        twee manieren veranderen:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Actie</th><th>Wat er gebeurt</th><th>Pagina voor het lid</th></tr></thead>
+            <tbody>
+            <tr><td><strong>Aanpassen en opnieuw indienen</strong>: regels aan- of uitvinken en/of de toelichting wijzigen, dan Indienen</td><td>Zoals bij indienen (<a href="#indienen">10.5.8.7</a>): de aangevinkte regels zijn betwist met het nieuwe bezwaar. Een regel die betwist was en nu uitgevinkt is, wordt ingetrokken: <code>BETWIST: false</code> en <code>BEZWAAR: null</code>. Minimaal één regel moet aangevinkt blijven; wie alles wil intrekken, gebruikt de knop Intrekken bezwaar.</td><td>Bezwaar ingediend, met <em>Je bezwaar tegen 1 regel is ingetrokken</em> als er regels zijn uitgevinkt</td></tr>
+            <tr><td><strong>Intrekken bezwaar</strong> (na een bevestiging op de pagina)</td><td><code>POST &lt;pad&gt;</code> met <code>ACTIE=intrekken</code>: alle betwiste transacties van het lid op die dag krijgen <code>BETWIST: false</code> en <code>BEZWAAR: null</code>. De vinkjes en de tekst op de pagina doen er dan niet toe. Is er niets betwist (bijv. al ingetrokken in een ander venster), dan 409 <em>Geen bezwaar</em>.</td><td>Bezwaar ingetrokken: <em>De kosten blijven staan zoals ze zijn berekend</em></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Het bezwaar staat alleen in de transacties zelf; helios_ddwv bewaart niets. Een ingetrokken bezwaar is dus weg,
+        ook de tekst. Wat er gebeurd is, staat in de audit van Helios.js (<a href="320-module-audit.html">paragraaf 9.24</a>)
+        en in de mails aan de coördinator.
+    </p>
+
+    <h2 id="melding">10.5.8.9 De mail aan de coördinator</h2>
+    <p>Iedere keer dat een lid indient, aanpast of intrekt, gaat er een mail uit:</p>
+    <div class="tabel-scroll">
+        <table>
+            <tbody>
+            <tr><td>Aan</td><td><code>GOOGLE_ADMIN_EMAIL</code></td></tr>
+            <tr><td>Afzender</td><td><code>GOOGLE_ADMIN_EMAIL</code> (in Gmail dus van "ik" als dat dezelfde mailbox is)</td></tr>
+            <tr><td>Onderwerp</td><td><code>DDWV bezwaar Jan Jansen zondag 20-12-2026</code>, bij intrekken <code>DDWV bezwaar ingetrokken Jan Jansen zondag 20-12-2026</code></td></tr>
+            <tr><td>Template</td><td><code>ddwv-bezwaar-melding.html</code>: wie (naam en e-mailadres), welke vliegdag, de betwiste regels met <em>Totaal betwist</em> en het bezwaar. Bij intrekken de ingetrokken regels met <em>Totaal ingetrokken</em> en het ingetrokken bezwaar. Zijn er bij het aanpassen regels uitgevinkt, dan staat dat in de inleiding.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Het bezwaar is dan al in Helios opgeslagen. Lukt de mail niet, dan krijgt het lid gewoon de bevestiging, en gaat
+        er een foutmail <code>helios_ddwv: bezwaar mail niet verstuurd</code> naar <code>DDWV_ERROR_EMAIL</code> met het
+        bezwaar erin.
+    </p>
+
+    <h2 id="afhandelen">10.5.8.10 Het bezwaar afhandelen</h2>
+    <p>
+        helios_ddwv beslist niet over een bezwaar; dat doet de DDWV coördinator. In Pegasus, scherm Transacties, is een
+        betwiste transactie rood (zoals een vliegtuig dat niet inzetbaar is), met de kolom Betwist; in de editor van
+        de transactie staan Betwist en Bezwaar. De coördinator past zo nodig de startlijst of de transactie aan (bijv.
+        de transactie verwijderen en een juiste toevoegen) en zet Betwist uit als het bezwaar is afgehandeld.
+    </p>
+    <div class="let-op">
+        <strong>Wat helios_ddwv niet controleert.</strong> De termijn van 3 dagen uit de mail wordt niet afgedwongen: de
+        link blijft werken zolang de transacties bestaan, ook als ze al gefactureerd zijn (<code>EXT_REF</code>). En het
+        factureren (<code>Facturen/UploadTransactieFactuur</code>,
+        <a href="270-module-facturen.html">paragraaf 9.19</a>) neemt alle transacties met een bedrag en zonder
+        <code>EXT_REF</code> mee, ook betwiste. Handel een bezwaar dus af voordat de DDWV facturen gemaakt worden.
+    </div>
+
+    <h2 id="fouten">10.5.8.11 Foutmails</h2>
+    <p>Alle foutmails gaan naar <code>DDWV_ERROR_EMAIL</code> (standaard <code>ict@gezc.org</code>):</p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Onderwerp</th><th>Wanneer</th><th>Geboekt?</th></tr></thead>
+            <tbody>
+            <tr><td><code>helios_ddwv: geen rooster</code></td><td>Geen rooster voor de vliegdag</td><td>Nee</td></tr>
+            <tr><td><code>helios_ddwv: transacties al aangemaakt</code></td><td>De vliegdag heeft al DDWV transacties</td><td>Nee (niets dubbel)</td></tr>
+            <tr><td><code>helios_ddwv: DDWV tarief ontbreekt</code></td><td>Een tarief van groep 20 ontbreekt of heeft geen bedrag</td><td>Nee</td></tr>
+            <tr><td><code>helios_ddwv API Error</code> / <code>API Exception</code></td><td>Een aanroep van Helios.js mislukt (<a href="540-ddwv.html#fouten">10.5.5</a>)</td><td>Wat al geboekt was blijft staan; de dag is dan half geboekt. Verwijder de transacties van die dag en boek opnieuw met <code>transacties.cli</code>.</td></tr>
+            <tr><td><code>helios_ddwv: transactie mail niet verstuurd</code></td><td>Mails aan leden niet verstuurd, met de ontvangers</td><td>Ja</td></tr>
+            <tr><td><code>helios_ddwv: bezwaar mail niet verstuurd</code></td><td>De mail aan de coördinator niet verstuurd, met het bezwaar</td><td>Ja, het bezwaar staat in Helios</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        In de log staan per run het aantal transacties, leden en het totaal
+        (<code>DDWV transacties 2026-06-17: 12 transacties voor 4 leden, totaal € …</code>), iedere verstuurde mail
+        (<code>Transactie mail verstuurd naar …</code>) en ieder bezwaar
+        (<code>Bezwaar van … tegen 2 transactie(s) van …</code>, <code>Bezwaar van … ingetrokken …</code>).
+    </p>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

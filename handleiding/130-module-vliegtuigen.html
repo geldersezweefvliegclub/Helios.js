@@ -14,7 +14,7 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>13. Vliegtuigen</h1>
+    <h1>9.5 Vliegtuigen</h1>
     <p>
         De module Vliegtuigen beheert de vliegtuigen: de clubkisten en de privékisten die op het veld vliegen. Per
         vliegtuig staan o.a. registratie, callsign, aantal zitplaatsen, type, of het een clubkist, sleepkist, zelfstarter
@@ -26,7 +26,7 @@
         Helios.js gebruiken Startlijst en Aanwezig-leden de <code>VliegtuigenService</code>.
     </p>
 
-    <h2 id="tabel">13.1 Tabel en DTO's</h2>
+    <h2 id="tabel">9.5.1 Tabel en DTO's</h2>
     <p>
         Tabel <code>ref_vliegtuigen</code>, Prisma model <code>RefVliegtuig</code> in
         <code>prisma/schema/RefVliegtuig.prisma</code>. Het model verwijst naar <code>ref_types</code>
@@ -46,7 +46,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="swagger">13.2 Swagger</h2>
+    <h2 id="swagger">9.5.2 Swagger</h2>
     <p>
         De endpoints van deze module staan in de Swagger pagina onder <strong>Vliegtuigen</strong>. Daar zie je per endpoint
         de parameters, de DTO's en de mogelijke antwoorden, en kun je het endpoint direct uitproberen.
@@ -57,7 +57,7 @@
     </ul>
     <p>Hoe je in Swagger inlogt en waar je op moet letten bij het testen staat in <a href="080-opbouw.html#rest">8.7</a>.</p>
 
-    <h2 id="controller">13.3 Controller</h2>
+    <h2 id="controller">9.5.3 Controller</h2>
     <p>
         <code>src/modules/vliegtuigen/vliegtuigen.controller.ts</code>, route <code>/Vliegtuigen</code>. Alleen de
         standaard endpoints. Over <code>heeftToegang</code> en <code>heeftDataToegang</code> zie
@@ -84,7 +84,7 @@
         </tbody>
     </table></div>
 
-    <h2 id="service">13.4 Service</h2>
+    <h2 id="service">9.5.4 Service</h2>
     <p>
         <code>src/modules/vliegtuigen/vliegtuigen.service.ts</code>, zie <a href="080-opbouw.html#service">8.5</a>. De
         service wordt geëxporteerd. Wijzigingen worden als event verstuurd voor audit en MQTT
@@ -102,9 +102,9 @@
         </tbody>
     </table></div>
 
-    <h2 id="bijzonderheden">13.5 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">9.5.5 Bijzonderheden</h2>
     <ul>
-        <li><code>FLARMCODE</code> wordt iedere nacht door helios-sync bijgewerkt uit de Glidernet database (<a href="390-sync-flarm.html">hoofdstuk 39</a>).</li>
+        <li><code>FLARMCODE</code> wordt iedere nacht door helios-sync bijgewerkt uit de Glidernet database (<a href="390-sync-flarm.html">paragraaf 10.1.10</a>).</li>
         <li>De controle op een dubbele registratie gebeurt ook bij herstellen: een verwijderd vliegtuig kan niet
             hersteld worden als er inmiddels een ander vliegtuig met dezelfde registratie is.</li>
         <li><code>JOURNAAL_AANTAL</code> en <code>INZETBAAR = false</code> worden alleen in <code>GetObjects</code>
