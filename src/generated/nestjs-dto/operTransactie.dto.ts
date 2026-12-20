@@ -103,6 +103,18 @@ export class OperTransactieDto {
   OMSCHRIJVING: string;
   @ApiProperty({
     description:
+      "Betwist de gebruiker de transactie? DDWV transacties worden automatisch aangemaakt, de gebruiker kan aangeven dat een transactie niet klopt",
+    type: "boolean",
+  })
+  BETWIST: boolean;
+  @ApiProperty({
+    description: "Toelichting waarom de transactie betwist wordt",
+    type: "string",
+    nullable: true,
+  })
+  BEZWAAR: string | null;
+  @ApiProperty({
+    description:
       "Is de transactie betaald bijv Mollie. Mag alleen gezet worden door een Systeem account (LIDTYPE_ID 613)",
     type: "boolean",
   })

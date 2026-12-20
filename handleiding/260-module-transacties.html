@@ -111,6 +111,7 @@
         <li>GetObjects kent, anders dan de <a href="080-opbouw.html#getobjects">standaard</a>, geen standaard periode: zonder datumfilter komen alle transacties terug. Standaard gesorteerd op ID en maximaal 5000 records.</li>
         <li>Alleen beheerder en beheerder DDWV mogen transacties aanmaken: een gewoon lid mag geen transactie voor zichzelf aanmaken.</li>
         <li>Een transactie met <code>EXT_REF</code> is gefactureerd: helios-sync zet daar het factuurnummer van e-Boekhouden in, en Facturen neemt zo'n transactie niet meer mee in een DDWV-factuur (<a href="380-sync-eboekhouden-facturen.html#terug">38.4</a>).</li>
+        <li>Met <code>BETWIST</code> (standaard <code>false</code>) geeft een lid aan dat een transactie betwist wordt. DDWV transacties worden automatisch aangemaakt door helios_ddwv, zonder dat iemand ze controleert; zo kan een lid laten weten dat een transactie niet klopt. In <code>BEZWAAR</code> (tekst, maximaal 250 tekens) staat waarom de transactie betwist wordt. De kolommen komen uit de migraties <code>20261220120000_transactie_betwist</code> en <code>20261220140000_transactie_bezwaar</code>.</li>
         <li>helios2email mailt de penningmeester iedere avond de transacties waarbij die dag een factuurnummer is gezet (<a href="480-email-financieel.html#facturen">48.3</a>).</li>
     </ul>
 
