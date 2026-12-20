@@ -145,7 +145,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>INSTANCE</code></td><td>Naam van de installatie, bijv. <code>Productie</code>, standaard <code>Local</code>; in de log en de heartbeat.</td></tr>
             <tr><td><code>MQTT_BROKER_URL</code></td><td>Url van de MQTT broker, bijv. <code>mqtt://mosquitto:1883</code>, alleen voor de heartbeat. Weglaten of leeg = MQTT uit, geen heartbeat.</td></tr>
             <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inlog bij de broker, leeg = anoniem.</td></tr>
-            <tr><td><code>HEALTH_PORT</code></td><td>Poort van <code>GET /Health</code> (<a href="070-audit-mqtt.html#health">7.8</a>), standaard <code>3000</code>; <code>0</code> zet het health endpoint uit (de Docker healthcheck faalt dan).</td></tr>
+            <tr><td><code>PORT</code></td><td>Poort van <code>GET /Health</code> (<a href="070-audit-mqtt.html#health">7.8</a>), standaard <code>3000</code>; <code>0</code> zet het health endpoint uit (de Docker healthcheck faalt dan).</td></tr>
             </tbody>
         </table>
     </div>
@@ -199,7 +199,7 @@ HELIOS_PASSWORD=...</code></pre>
             te zien bij Systeemstatus (<a href="340-module-systeem-status.html">hoofdstuk 34</a>). Zonder
             <code>MQTT_BROKER_URL</code> is er geen heartbeat. MQTT wordt alleen voor de heartbeat gebruikt: helios_ddwv abonneert
             niet op berichten van Helios.js.</li>
-        <li><code>GET /Health</code> op <code>HEALTH_PORT</code> (standaard 3000) geeft het laatste heartbeat bericht:
+        <li><code>GET /Health</code> op <code>PORT</code> (standaard 3000) geeft het laatste heartbeat bericht:
             200 als <code>STATUS_GOED</code>, anders 503, ook zonder MQTT. De Docker image gebruikt het als healthcheck
             (<a href="070-audit-mqtt.html#health">7.8</a>).</li>
         <li>Of de beslissing genomen is, is te zien in de log en in het rooster en de daginfo van morgen.</li>

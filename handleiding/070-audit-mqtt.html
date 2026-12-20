@@ -436,7 +436,7 @@ docker exec -it helios-mqtt mosquitto_pub -t 'gezc/heartbeat/test/Local' -m '{"N
         <thead><tr><th>Applicatie</th><th>Waar</th><th>Poort</th></tr></thead>
         <tbody>
         <tr><td>Helios.js, Flarm.js, helios2chat</td><td><code>HealthController</code> in <code>src/mqtt/health.controller.ts</code>, in de eigen HTTP server.</td><td>Die van de applicatie (3000; helios2chat <code>PORT</code>, standaard 3001).</td></tr>
-        <tr><td>helios-sync, helios2email, helios_ddwv, gsheet2helios</td><td>Achtergrondprocessen zonder HTTP server: <code>HealthServer</code> (<code>health.server.ts</code>), een kleine HTTP listener die alleen <code>GET /Health</code> beantwoordt (andere verzoeken: 404).</td><td><code>HEALTH_PORT</code>, standaard 3000; <code>0</code> zet hem uit.</td></tr>
+        <tr><td>helios-sync, helios2email, helios_ddwv, gsheet2helios</td><td>Achtergrondprocessen zonder HTTP server: <code>HealthServer</code> (<code>health.server.ts</code>), een kleine HTTP listener die alleen <code>GET /Health</code> beantwoordt (andere verzoeken: 404).</td><td><code>PORT</code>, standaard 3000; <code>0</code> zet hem uit.</td></tr>
         <tr><td>Pegasus</td><td>nginx (<code>nginx/conf.d/default.conf</code>): een vast antwoord <code>{"NAAM":"Pegasus","STATUS_GOED":true}</code> zolang nginx draait. Pegasus is een statische app en heeft geen heartbeat.</td><td>80</td></tr>
         </tbody>
     </table></div>
