@@ -28,7 +28,7 @@
     <h2 id="overzicht">10.5.8.1 Het proces in het kort</h2>
     <div class="stroom">
         <span>Vliegdag</span><b>&rarr;</b>
-        <span>23:45 transacties berekenen en boeken</span><b>&rarr;</b>
+        <span>De dag erna, 23:45: transacties berekenen en boeken</span><b>&rarr;</b>
         <span>Mail met de kosten aan ieder lid</span><b>&rarr;</b>
         <span>Lid maakt bezwaar (of niet)</span><b>&rarr;</b>
         <span>Mail aan de coördinator, transactie rood in Pegasus</span><b>&rarr;</b>
@@ -40,7 +40,8 @@
             <tbody>
             <tr><td>De avond ervoor, 21:00</td><td>helios_ddwv beslist of de DDWV dag doorgaat en mailt de aangemelde vliegers en de crew.</td><td><a href="550-ddwv-beslissing.html">10.5.7</a></td></tr>
             <tr><td>De vliegdag</td><td>De starts komen in de startlijst, de aanmeldingen staan in AanwezigLeden. Daarop is de berekening gebaseerd.</td><td><a href="150-module-startlijst.html">9.7</a>, <a href="160-module-aanwezig-leden.html">9.8</a></td></tr>
-            <tr><td>De vliegdag, 23:45</td><td>helios_ddwv bepaalt wie betaalt en wat, boekt de transacties en mailt ieder lid zijn kosten met een link om bezwaar te maken.</td><td><a href="#wanneer">10.5.8.2</a> t/m <a href="#mail">10.5.8.5</a></td></tr>
+            <tr><td>De vliegdag en de dag erna</td><td>De crew maakt de startlijst en de aanmeldingen in mijn.gezc.org kloppend.</td><td></td></tr>
+            <tr><td>De dag na de vliegdag, 23:45</td><td>helios_ddwv bepaalt wie betaalt en wat, boekt de transacties en mailt ieder lid zijn kosten met een link om bezwaar te maken.</td><td><a href="#wanneer">10.5.8.2</a> t/m <a href="#mail">10.5.8.5</a></td></tr>
             <tr><td>Daarna, op elk moment</td><td>Het lid opent de link, vinkt de regels aan die niet kloppen en licht dat toe. De transacties worden betwist, de coördinator krijgt een mail. Het lid kan het bezwaar later aanpassen of intrekken.</td><td><a href="#pagina">10.5.8.6</a> t/m <a href="#melding">10.5.8.9</a></td></tr>
             <tr><td>Daarna</td><td>De coördinator handelt het bezwaar af in Pegasus; betwiste transacties zijn daar rood.</td><td><a href="#afhandelen">10.5.8.10</a></td></tr>
             <tr><td>Later</td><td>De transacties worden gefactureerd via e-Boekhouden; helios-sync zet het factuurnummer in <code>EXT_REF</code>.</td><td><a href="380-sync-eboekhouden-facturen.html">10.1.9</a></td></tr>
@@ -51,14 +52,19 @@
     <h2 id="wanneer">10.5.8.2 Wanneer de transacties gemaakt worden</h2>
     <p>
         De cron job (<code>TransactiesScheduler</code>, <code>CRON_TRANSACTIES</code>, standaard
-        <code>45 23 * 4-9 1-5</code>: om 23:45, maandag tot en met vrijdag, van 1 april tot en met 30 september) start
-        <code>TransactiesWorkflowService.run()</code> voor de datum van <em>vandaag</em>. De workflow boekt alleen als
-        alles klopt; anders boekt hij niets:
+        <code>45 23 * 4-10 2-6</code>: om 23:45, dinsdag tot en met zaterdag, april tot en met oktober) start
+        <code>TransactiesWorkflowService.run()</code> voor de datum van <em>gisteren</em>. De transacties van een
+        vliegdag worden dus pas de dag erna gemaakt: de vluchten van maandag worden dinsdagavond geboekt. Zo heeft de
+        DDWV crew een dag extra om de gegevens in mijn.gezc.org (startlijst en aanmeldingen) kloppend te maken. Daarom
+        draait de cron job van dinsdag tot en met zaterdag en ook in oktober: 30 september wordt op 1 oktober geboekt.
+        Een cron expressie kan niet zeggen "1 april tot en met 1 oktober"; de cron job draait daarom heel oktober en
+        ook op 1 april (voor 31 maart), maar dat zijn volgens het rooster geen DDWV dagen en dan boekt de workflow
+        niets (stap 2). De workflow boekt alleen als alles klopt; anders boekt hij niets:
     </p>
     <ol class="stappen">
         <li><strong>BEZWAAR_URL</strong> moet gezet zijn: zonder die url kan de mail aan de leden niet gemaakt worden,
             dan wordt er ook niet geboekt (in de praktijk start helios_ddwv dan al niet, de instelling is verplicht).</li>
-        <li><strong>Rooster</strong> van vandaag ophalen (<code>Rooster/GetObjects?DATUM=</code>). Geen rooster: foutmail
+        <li><strong>Rooster</strong> van de vliegdag ophalen (<code>Rooster/GetObjects?DATUM=</code>). Geen rooster: foutmail
             <code>helios_ddwv: geen rooster</code>. Staat <code>DDWV</code> uit, dan is het geen DDWV dag en stopt de
             workflow zonder mail. Ook een DDWV dag die de avond ervoor geannuleerd is, staat op <code>DDWV</code> uit
             (<a href="550-ddwv-beslissing.html#uitkomsten">10.5.7.2</a>).</li>
