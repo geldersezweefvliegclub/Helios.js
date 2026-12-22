@@ -46,7 +46,7 @@
         <tr><td><code>AanmakenFacturenRequest</code></td><td>Eigen DTO; de invoer van AanmakenFacturen: het jaar en de leden (<code>LID_GUID</code>, lijst GUIDs). Een onbekende GUID geeft 404: er mag geen lid stilletjes ontbreken.</td></tr>
         <tr><td><code>UploadFactuurRequest</code></td><td>Eigen DTO; de invoer van UploadFactuur: de GUID van de factuur.</td></tr>
         <tr><td><code>UploadTransactieFactuurRequest</code></td><td>Eigen DTO; de invoer van UploadTransactieFactuur: het lid (<code>LID_GUID</code>) en de vliegdag.</td></tr>
-        <tr><td><code>FactuurBericht</code> / <code>FactuurRegel</code></td><td>Interfaces (geen DTO's); de inhoud van het MQTT bericht voor de boekhouding: kopgegevens van de factuur met de factuurregels.</td></tr>
+        <tr><td><code>ContributieFactuurBericht</code> / <code>DdwvFactuurBericht</code></td><td>Interfaces (geen DTO's) in <code>FactuurBericht.ts</code>; de inhoud van de MQTT berichten voor de boekhouding (type <code>factuur_contributie</code> en <code>factuur_ddwv</code>): kopgegevens van de factuur met de factuurregels (<a href="380-sync-eboekhouden-facturen.html#bericht">10.1.9.2</a>).</td></tr>
         </tbody>
     </table></div>
 
@@ -119,11 +119,11 @@
         <tr><td><code>NogTeFactureren</code></td><td>Bepaalt welke contributieplichtige leden (alle lidmaatschapstypes behalve erelid) voor het jaar nog geen factuur hebben, met hun leeftijd, lidmaatschap en contributiebedrag.</td></tr>
         <tr><td><code>AanmakenFacturen</code></td><td>Maakt per opgegeven lid een contributiefactuur aan met het bedrag en de code van het lidmaatschapstype.</td></tr>
         <tr><td><code>UploadFactuur</code></td><td>Stelt het factuurbericht voor een bestaande factuur samen en publiceert het.</td></tr>
-        <tr><td><code>UploadTransactieFactuur</code></td><td>Stelt een factuurbericht samen uit de nog niet gefactureerde transacties met een bedrag van een lid op een vliegdag en publiceert het; 404 als er niets te factureren is.</td></tr>
+        <tr><td><code>UploadTransactieFactuur</code></td><td>Stelt een factuurbericht samen uit de nog niet gefactureerde, niet betwiste transacties met een bedrag van een lid op een vliegdag en publiceert het; 404 als er niets te factureren is.</td></tr>
         <tr><td><code>MaakFactuurResponse</code></td><td>Zet een factuur om naar <code>FactuurResponse</code> met <code>GEFACTUREERD</code> als getal. Wordt ook door de controller gebruikt.</td></tr>
         <tr><td><code>lidNaam</code></td><td>Privé; haalt de naam van een lid op, voor het veld <code>NAAM</code> op de factuur.</td></tr>
         <tr><td><code>berekenLeeftijd</code></td><td>Privé; berekent de leeftijd van een lid op een peildatum (1 januari van het factuurjaar).</td></tr>
-        <tr><td><code>publiceerFactuurBericht</code></td><td>Privé; zet een factuurbericht op de MQTT bus en geeft bij een fout een duidelijke foutmelding terug in plaats van een algemene 500.</td></tr>
+        <tr><td><code>publiceerFactuurBericht</code></td><td>Privé; zet een factuurbericht op de MQTT bus, met type <code>factuur_contributie</code> (<code>UploadFactuur</code>) of <code>factuur_ddwv</code> (<code>UploadTransactieFactuur</code>), en geeft bij een fout een duidelijke foutmelding terug in plaats van een algemene 500.</td></tr>
         </tbody>
     </table></div>
 
@@ -139,7 +139,7 @@
     <ul>
         <li>Een factuur met een <code>FACTUUR_NUMMER</code> is al geüpload naar de boekhouding en kan niet meer als verwijderd gemarkeerd worden.</li>
         <li>De upload endpoints wachten niet op de boekhouding: 202 betekent alleen dat het bericht op de MQTT bus staat.</li>
-        <li>Uploaden van DDWV-transacties neemt alleen transacties mee met een bedrag en zonder <code>EXT_REF</code>. Omdat helios-sync het factuurnummer in <code>EXT_REF</code> zet, wordt een transactie na een geslaagde upload niet nog eens gefactureerd (<a href="380-sync-eboekhouden-facturen.html#terug">10.1.9.4</a>).</li>
+        <li>Uploaden van DDWV-transacties neemt alleen transacties mee met een bedrag, zonder <code>EXT_REF</code> en die niet betwist zijn (<code>BETWIST</code>, zie <a href="560-ddwv-transacties.html#afhandelen">10.5.8.10</a>). Omdat helios-sync het factuurnummer in <code>EXT_REF</code> zet, wordt een transactie na een geslaagde upload niet nog eens gefactureerd (<a href="380-sync-eboekhouden-facturen.html#terug">10.1.9.4</a>).</li>
         <li>Een gecorrigeerde contributiefactuur opnieuw uploaden maakt geen nieuwe factuur in e-Boekhouden: de duplicaat check herkent hem aan de referentie (<a href="380-sync-eboekhouden-facturen.html#verwerking">10.1.9.3</a>). Verwijder of crediteer eerst de oude factuur in e-Boekhouden.</li>
         <li>Facturen zijn alleen voor de beheerder: de <a href="060-autorisatie.html#permissies">permissietabel</a> geeft geen enkel Facturen endpoint aan een andere rol, behalve <code>UploadTransactieFactuur</code> aan de beheerder DDWV.</li>
     </ul>

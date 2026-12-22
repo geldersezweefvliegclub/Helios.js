@@ -207,6 +207,14 @@ npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre
         <em>bezwaar ingediend</em>, staat het eerdere bezwaar in het tekstveld en staat naast Indienen de knop
         <strong>Intrekken bezwaar</strong>. De vinkjes kunnen dan ook weer uitgezet worden.
     </p>
+    <p>
+        <strong>Gefactureerd.</strong> Een regel met een factuurnummer (<code>EXT_REF</code>, gezet door helios-sync,
+        <a href="380-sync-eboekhouden-facturen.html#terug">10.1.9.4</a>) is gefactureerd: de factuur is verstuurd en
+        er kan geen bezwaar meer tegen gemaakt worden. Zo'n regel staat grijs op de pagina met het label
+        <em>gefactureerd</em>, en het vinkje kan niet aan of uit. Was er al bezwaar tegen gemaakt, dan blijft dat
+        staan: het lid kan het niet meer intrekken, de DDWV coördinator handelt het af. De knop Intrekken bezwaar staat
+        er alleen als er een betwiste regel is die nog niet gefactureerd is.
+    </p>
     <p>Een link die niet klopt geeft een berichtpagina in dezelfde stijl, zonder foutmail:</p>
     <div class="tabel-scroll">
         <table>
@@ -216,6 +224,7 @@ npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre
             <tr><td><code>LID_GUID</code> is geen GUID of <code>DATUM</code> geen geldige datum</td><td>400</td><td>Ongeldige link</td></tr>
             <tr><td>Geen lid met deze <code>GUID</code></td><td>404</td><td>Niet gevonden</td></tr>
             <tr><td>Geen transacties van het lid op die dag (bijv. verwijderd)</td><td>404</td><td>Geen kosten gevonden</td></tr>
+            <tr><td>Alle transacties van het lid op die dag zijn gefactureerd</td><td>409</td><td>Al gefactureerd, met het adres van de DDWV coördinator</td></tr>
             <tr><td>Helios.js geeft een fout</td><td>500</td><td>Er ging iets mis (en de foutmail van de <code>APIService</code>)</td></tr>
             </tbody>
         </table>
@@ -237,6 +246,7 @@ npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre
         <li>er is minimaal één regel aangevinkt (anders 400 <em>Geen regel gekozen</em>);</li>
         <li>iedere aangevinkte regel is een transactie van dit lid op deze dag (anders 400 <em>Onbekende regel</em>):
             met een aangepaste <code>GUID</code> kan geen transactie van een ander betwist worden;</li>
+        <li>geen aangevinkte regel is gefactureerd (anders 409 <em>Al gefactureerd</em>);</li>
         <li>het bezwaar heeft minimaal 10 woorden en maximaal 250 tekens (anders 400 <em>Bezwaar te kort</em> of
             <em>Bezwaar te lang</em>). Een formulier groter dan 16 KB geeft 413.</li>
     </ul>
@@ -263,8 +273,8 @@ npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre
         <table>
             <thead><tr><th>Actie</th><th>Wat er gebeurt</th><th>Pagina voor het lid</th></tr></thead>
             <tbody>
-            <tr><td><strong>Aanpassen en opnieuw indienen</strong>: regels aan- of uitvinken en/of de toelichting wijzigen, dan Indienen</td><td>Zoals bij indienen (<a href="#indienen">10.5.8.7</a>): de aangevinkte regels zijn betwist met het nieuwe bezwaar. Een regel die betwist was en nu uitgevinkt is, wordt ingetrokken: <code>BETWIST: false</code> en <code>BEZWAAR: null</code>. Minimaal één regel moet aangevinkt blijven; wie alles wil intrekken, gebruikt de knop Intrekken bezwaar.</td><td>Bezwaar ingediend, met <em>Je bezwaar tegen 1 regel is ingetrokken</em> als er regels zijn uitgevinkt</td></tr>
-            <tr><td><strong>Intrekken bezwaar</strong> (na een bevestiging op de pagina)</td><td><code>POST &lt;pad&gt;</code> met <code>ACTIE=intrekken</code>: alle betwiste transacties van het lid op die dag krijgen <code>BETWIST: false</code> en <code>BEZWAAR: null</code>. De vinkjes en de tekst op de pagina doen er dan niet toe. Is er niets betwist (bijv. al ingetrokken in een ander venster), dan 409 <em>Geen bezwaar</em>.</td><td>Bezwaar ingetrokken: <em>De kosten blijven staan zoals ze zijn berekend</em></td></tr>
+            <tr><td><strong>Aanpassen en opnieuw indienen</strong>: regels aan- of uitvinken en/of de toelichting wijzigen, dan Indienen</td><td>Zoals bij indienen (<a href="#indienen">10.5.8.7</a>): de aangevinkte regels zijn betwist met het nieuwe bezwaar. Een regel die betwist was en nu uitgevinkt is, wordt ingetrokken; een gefactureerde regel nooit: <code>BETWIST: false</code> en <code>BEZWAAR: null</code>. Minimaal één regel moet aangevinkt blijven; wie alles wil intrekken, gebruikt de knop Intrekken bezwaar.</td><td>Bezwaar ingediend, met <em>Je bezwaar tegen 1 regel is ingetrokken</em> als er regels zijn uitgevinkt</td></tr>
+            <tr><td><strong>Intrekken bezwaar</strong> (na een bevestiging op de pagina)</td><td><code>POST &lt;pad&gt;</code> met <code>ACTIE=intrekken</code>: alle betwiste transacties van het lid op die dag die nog niet gefactureerd zijn krijgen <code>BETWIST: false</code> en <code>BEZWAAR: null</code>. De vinkjes en de tekst op de pagina doen er dan niet toe. Is er niets (meer) in te trekken (bijv. al ingetrokken in een ander venster, of alleen gefactureerde regels betwist), dan 409 <em>Geen bezwaar</em>.</td><td>Bezwaar ingetrokken: <em>De kosten blijven staan zoals ze zijn berekend</em></td></tr>
             </tbody>
         </table>
     </div>
@@ -297,14 +307,17 @@ npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre
         helios_ddwv beslist niet over een bezwaar; dat doet de DDWV coördinator. In Pegasus, scherm Transacties, is een
         betwiste transactie rood (zoals een vliegtuig dat niet inzetbaar is), met de kolom Betwist; in de editor van
         de transactie staan Betwist en Bezwaar. De coördinator past zo nodig de startlijst of de transactie aan (bijv.
-        de transactie verwijderen en een juiste toevoegen) en zet Betwist uit als het bezwaar is afgehandeld.
+        de transactie verwijderen en een juiste toevoegen) en zet Betwist uit als het bezwaar is afgehandeld. Zolang
+        een transactie betwist is, wordt hij niet gefactureerd.
     </p>
     <div class="let-op">
         <strong>Wat helios_ddwv niet controleert.</strong> De termijn van 3 dagen uit de mail wordt niet afgedwongen: de
-        link blijft werken zolang de transacties bestaan, ook als ze al gefactureerd zijn (<code>EXT_REF</code>). En het
+        link blijft werken tot de transacties gefactureerd zijn (<code>EXT_REF</code>,
+        <a href="#pagina">10.5.8.6</a>). En het
         factureren (<code>Facturen/UploadTransactieFactuur</code>,
         <a href="270-module-facturen.html">paragraaf 9.19</a>) neemt alle transacties met een bedrag en zonder
-        <code>EXT_REF</code> mee, ook betwiste. Handel een bezwaar dus af voordat de DDWV facturen gemaakt worden.
+        <code>EXT_REF</code> mee die niet betwist zijn. Een betwiste transactie blijft dus staan tot de coördinator
+        Betwist uitzet; upload daarna de facturen van die dag opnieuw, dan komt hij alsnog op een factuur.
     </div>
 
     <h2 id="fouten">10.5.8.11 Foutmails</h2>

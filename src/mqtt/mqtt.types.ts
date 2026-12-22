@@ -1,6 +1,6 @@
 // topics op de MQTT broker
 export const HELIOS_EVENTS_TOPIC = 'gezc/helios';         // Helios.js publiceert hier alle database wijzigingen
-export const FACTUUR_QUEUE = 'helios/factuur';            // factuur_upload van FacturenService op gezc/helios/factuur, zodat
+export const FACTUUR_QUEUE = 'helios/factuur';            // factuurberichten van FacturenService op gezc/helios/factuur, zodat
                                                           // een koppeling met gezc/helios/# beide ontvangt
 export const HEARTBEAT_TOPIC = 'gezc/heartbeat';          // iedere applicatie verstuurt zijn heartbeat op
                                                           // gezc/heartbeat/<applicatie>/<INSTANCE>, retained
@@ -12,8 +12,13 @@ export const HEARTBEAT_ABONNEMENT = `${HEARTBEAT_TOPIC}/#`;  // Helios.js luiste
 //   verwijderd - DeleteObject (soft delete, VERWIJDERD van false naar true)
 //   herstel    - RestoreObject (VERWIJDERD van true naar false)
 //   elimineer  - RemoveObject (permanent verwijderd)
-// factuur_upload van FacturenService komt op gezc/helios/factuur (FACTUUR_QUEUE)
-export type HeliosMqttType = 'toevoegen' | 'aanpassen' | 'verwijderd' | 'herstel' | 'elimineer' | 'factuur_upload';
+// de factuurberichten van FacturenService komen op gezc/helios/factuur (FACTUUR_QUEUE), ieder met een eigen type:
+//   factuur_contributie - een contributiefactuur (ContributieFactuurBericht)
+//   factuur_ddwv        - een DDWV factuur uit transacties (DdwvFactuurBericht)
+export const FACTUUR_CONTRIBUTIE = 'factuur_contributie';
+export const FACTUUR_DDWV = 'factuur_ddwv';
+export type HeliosMqttType = 'toevoegen' | 'aanpassen' | 'verwijderd' | 'herstel' | 'elimineer' |
+   typeof FACTUUR_CONTRIBUTIE | typeof FACTUUR_DDWV;
 
 // de envelope van ieder bericht dat Helios.js publiceert
 export interface RawMqttMessage<T = unknown>

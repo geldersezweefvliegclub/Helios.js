@@ -403,7 +403,7 @@ const HOOFDSTUKKEN = [
         nr: '10.1.9', titel: "e-Boekhouden facturen", pagina: '380-sync-eboekhouden-facturen.html', blok: 'Koppelingen', koppeling: 'helios-sync',
         paragrafen: [
             {id: 'wat', titel: "Van Helios naar e-Boekhouden"},
-            {id: 'bericht', titel: "Het factuurbericht"},
+            {id: 'bericht', titel: "De factuurberichten"},
             {id: 'verwerking', titel: "Verwerking door helios-sync"},
             {id: 'terug', titel: "Factuurnummer terug naar Helios"},
             {id: 'configuratie', titel: "Configuratie en rechten"},

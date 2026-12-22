@@ -5,14 +5,14 @@ import {EventEmitter2} from "@nestjs/event-emitter";
 import {DatabaseEvents} from "../../core/helpers/Events";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
 import {MqttService} from "../../mqtt/mqtt.service";
-import {FACTUUR_QUEUE} from "../../mqtt/mqtt.types";
+import {FACTUUR_CONTRIBUTIE, FACTUUR_DDWV, FACTUUR_QUEUE, HeliosMqttType} from "../../mqtt/mqtt.types";
 
 import {Prisma, OperFactuur} from "@prisma/client";
 import {GetObjectsOperFacturenRequest} from "./GetObjectsOperFacturenRequest";
 import {GetObjectsOperFacturenResponse} from "./GetObjectsOperFacturenResponse";
 import {FactuurResponse} from "./FactuurResponse";
 import {NogTeFacturerenResponse} from "./NogTeFacturerenResponse";
-import {FactuurBericht} from "./FactuurBericht";
+import {ContributieFactuurBericht, DdwvFactuurBericht} from "./FactuurBericht";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {MaakGetObjectsRequest} from "../../core/helpers/MaakGetObjectsRequest";
 import {toDateOnly} from "../../core/helpers/TimeDate";
@@ -247,7 +247,7 @@ export class FacturenService extends IHeliosService
       this.logger.verbose(`FacturenService.UploadFactuur(${safeStringify({id})})`);
       const dbFactuur = await this.GetObject(id);
 
-      const bericht: FactuurBericht = {
+      const bericht: ContributieFactuurBericht = {
          FACTUUR_ID: dbFactuur.ID,
          FACTUUR_GUID: dbFactuur.GUID,
          LID_ID: dbFactuur.LID_ID,
@@ -257,8 +257,6 @@ export class FacturenService extends IHeliosService
          DATUM: toDateOnly(new Date()),
          OMSCHRIJVING: dbFactuur.OMSCHRIJVING,
          REGELS: [{
-            TRANSACTIE_ID: null,
-            TRANSACTIE_GUID: null,
             CODE: dbFactuur.CODE,
             OMSCHRIJVING: dbFactuur.OMSCHRIJVING,
             AANTAL: 1,
@@ -266,7 +264,7 @@ export class FacturenService extends IHeliosService
          }],
       };
 
-      await this.publiceerFactuurBericht('oper_facturen', bericht);
+      await this.publiceerFactuurBericht(FACTUUR_CONTRIBUTIE, 'oper_facturen', bericht);
       this.logger.verbose(`FacturenService.UploadFactuur() => gepubliceerd`);
    }
 
@@ -284,18 +282,15 @@ export class FacturenService extends IHeliosService
          throw new HttpException(`Geen transacties gevonden`, HttpStatus.NOT_FOUND);
 
       const lid = await this.ledenService.GetObject(lidId);
-      const teFactureren = transacties.filter((transactie) => transactie.BEDRAG != null && transactie.EXT_REF == null);
+      const teFactureren = transacties.filter((transactie) => transactie.BEDRAG != null && transactie.EXT_REF == null && !transactie.BETWIST);
       if (teFactureren.length === 0)
          throw new HttpException(`Geen transacties gevonden`, HttpStatus.NOT_FOUND);
 
       const vliegdag = toDateOnly(datum);
-      const bericht: FactuurBericht = {
-         FACTUUR_ID: null,
-         FACTUUR_GUID: null,
+      const bericht: DdwvFactuurBericht = {
          LID_ID: lidId,
          LIDNR: lid.LIDNR,
          NAAM: lid.NAAM,
-         JAAR: null,
          DATUM: vliegdag,
          OMSCHRIJVING: `DDWV ${vliegdag}`,
          REGELS: teFactureren.map((transactie) =>
@@ -312,7 +307,7 @@ export class FacturenService extends IHeliosService
          }),
       };
 
-      await this.publiceerFactuurBericht('oper_transacties', bericht);
+      await this.publiceerFactuurBericht(FACTUUR_DDWV, 'oper_transacties', bericht);
       this.logger.verbose(`FacturenService.UploadTransactieFactuur() => gepubliceerd`);
    }
 
@@ -346,14 +341,14 @@ export class FacturenService extends IHeliosService
       return leeftijd;
    }
 
-   // publiceert het FactuurBericht op de MQTT bus - vertaalt een publish-fout (bijv. MQTT_HOST
+   // publiceert een factuurbericht op de MQTT bus, met type FACTUUR_CONTRIBUTIE of FACTUUR_DDWV - vertaalt een publish-fout (bijv. MQTT_HOST
    // ontbreekt in .env, of er is geen verbinding met de broker) naar een dezelfde X-Error-Message afhandeling als de rest
    // van de applicatie, in plaats van de generieke 500 die MqttService's eigen Error anders zou opleveren
-   private async publiceerFactuurBericht(table: string, bericht: FactuurBericht): Promise<void>
+   private async publiceerFactuurBericht(type: HeliosMqttType, table: string, bericht: ContributieFactuurBericht | DdwvFactuurBericht): Promise<void>
    {
       try
       {
-         await this.mqttService.publish(FACTUUR_QUEUE, 'factuur_upload', table, bericht);
+         await this.mqttService.publish(FACTUUR_QUEUE, type, table, bericht);
       }
       catch (err)
       {
