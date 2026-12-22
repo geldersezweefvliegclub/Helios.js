@@ -1,4 +1,4 @@
-import {Body, Controller, HttpException, HttpStatus, Logger, Query} from '@nestjs/common';
+import {Body, Controller, Get, HttpException, HttpStatus, Logger, Query, UseGuards} from '@nestjs/common';
 import {TransactiesService} from "./transacties.service";
 import {PermissieService} from "../authorisatie/permissie.service";
 import {
@@ -13,13 +13,15 @@ import {OperTransactie, Prisma, RefLid} from "@prisma/client";
 import {GetObjectsOperTransactiesResponse} from "./GetObjectsOperTransactiesResponse";
 import {GetObjectsOperTransactiesRequest} from "./GetObjectsOperTransactiesRequest";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
-import {ApiTags} from "@nestjs/swagger";
+import {ApiBasicAuth, ApiOperation, ApiResponse, ApiTags} from "@nestjs/swagger";
+import {AuthGuard} from "@nestjs/passport";
 import {CreateOperTransactieDto} from "../../generated/nestjs-dto/create-operTransactie.dto";
 import {UpdateOperTransactieDto} from "../../generated/nestjs-dto/update-operTransactie.dto";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {bodyHeeftData} from "../../core/helpers/RequestGuards";
 import {parseDateOnly} from "../../core/helpers/TimeDate";
 import {TransactieResponse} from "./TransactieResponse";
+import {BetwisteDagenRequest} from "./BetwisteDagenRequest";
 
 import {LedenService} from "../leden/leden.service";
 @Controller('Transacties')
@@ -139,6 +141,26 @@ export class TransactiesController  extends HeliosController
       await this.TransactiesService.UpdateObject(id, data, currentUser.ID);
    }
 
+   @Get('BetwisteDagen')
+   @ApiBasicAuth()
+   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiOperation({summary: 'De vliegdagen (YYYY-MM-DD) in een jaar waarop betwiste transacties staan.'})
+   @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
+   @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
+   @ApiResponse({
+      status: HttpStatus.OK, description: 'Data opgehaald.',
+      schema: {type: 'array', items: {type: 'string', format: 'date'}}
+   })
+   async BetwisteDagen(
+      @CurrentUser() currentUser: RefLid,
+      @Query() queryParams: BetwisteDagenRequest): Promise<string[]>
+   {
+      this.logger.verbose(`TransactiesController.BetwisteDagen(${safeStringify({currentUser, queryParams})})`);
+      this.permissieService.heeftToegang(currentUser, 'Transacties.BetwisteDagen');
+      this.heeftDataToegangBetwisteDagen(currentUser);
+      return await this.TransactiesService.BetwisteDagen(queryParams.JAAR);
+   }
+
    // gedeelde verwerking van AddObject en UpdateObject: verwijdert de niet-instelbare velden en normaliseert VLIEGDAG
    private async normaliserenData(
       currentUser: RefLid,
@@ -255,5 +277,15 @@ export class TransactiesController  extends HeliosController
       // zelfde rechten als DeleteObject
       if (!this.heeftVolleToegang(currentUser))
          throw new HttpException("Geen rechten", HttpStatus.UNAUTHORIZED);
+   }
+
+   // controleer of de gebruiker toegang heeft tot de data van Transacties/BetwisteDagen
+   private heeftDataToegangBetwisteDagen(currentUser: RefLid): void
+   {
+      if (this.permissieService.heeftOnbeperkteDataToegang(currentUser))
+         return;
+      // de dagen gaan over de transacties van alle leden: alleen beheerder en beheerder DDWV
+      if (!this.heeftVolleToegang(currentUser))
+         throw new HttpException("Geen leesrechten", HttpStatus.UNAUTHORIZED);
    }
 }

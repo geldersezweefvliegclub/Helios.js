@@ -148,6 +148,28 @@ export class TransactiesService extends IHeliosService
       this.eventEmitter.emit(DatabaseEvents.Removed, this.constructor.name, id, db, actorId);
    }
 
+   // de vliegdagen (YYYY-MM-DD, oplopend) in een jaar waarop minstens één betwiste, niet verwijderde transactie staat
+   async BetwisteDagen(jaar: number): Promise<string[]>
+   {
+      this.logger.verbose(`TransactiesService.BetwisteDagen(${safeStringify({jaar})})`);
+      const dagen = await this.dbService.operTransactie.findMany({
+         where: {
+            BETWIST: true,
+            VERWIJDERD: false,
+            VLIEGDAG: {
+               gte: new Date(Date.UTC(jaar, 0, 1)),
+               lt: new Date(Date.UTC(jaar + 1, 0, 1)),
+            },
+         },
+         select: {VLIEGDAG: true},
+         distinct: ['VLIEGDAG'],
+         orderBy: {VLIEGDAG: 'asc'},
+      });
+      const result = dagen.map((dag) => toDateOnly(dag.VLIEGDAG)).filter((dag): dag is string => !!dag);
+      this.logger.verbose(`TransactiesService.BetwisteDagen() => ${safeStringify(result)}`);
+      return result;
+   }
+
    // zet een transactie om naar de API response: VLIEGDAG als kalenderdatum en BEDRAG, SALDO_VOOR en SALDO_NA als
    // getal in plaats van Prisma Decimal
    MaakTransactieResponse(obj: OperTransactie): TransactieResponse
