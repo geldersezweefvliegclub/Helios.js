@@ -62,7 +62,7 @@ model OperTransactie {
   /// @DtoCreateOptional
   /// @DtoUpdateOptional
   /// @description URL naar de betaalpagina van een extern systeem, bijv Mollie. Mag alleen gezet worden door een Systeem account (LIDTYPE_ID 613)
-  BETAAL_URL         String?   @db.VarChar(250)
+  BETAAL_URL         String?   @db.VarChar(500)
   /// @DtoCreateOptional
   /// @DtoUpdateOptional
   /// @description Is het record gemarkeerd als verwijderd
