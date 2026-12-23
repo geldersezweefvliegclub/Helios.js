@@ -22,9 +22,13 @@
     </p>
     <p>
         De beslissing wordt in helios_ddwv zelf genomen (<code>bepaalTypeBedrijf</code> in
-        <code>src/ddwv_beslissing/ddwv-beslissing-workflow.service.ts</code>). Helios.js heeft er geen eigen endpoint
-        voor: een endpoint <code>DDWV/ToetsingDDWV</code> bestaat in Helios.js niet. Tot augustus 2026 liet helios_ddwv
-        de beslissing aan de server over.
+        <code>src/ddwv_beslissing/ddwv-beslissing-workflow.service.ts</code>).
+    </p>
+    <p>
+        Dit zijn de mails vóór de vliegdag. Na de vliegdag volgen de transactiemail
+        (<a href="560-ddwv-transacties.html#mail">10.5.8.5</a>) en de factuurmails
+        (<a href="560-ddwv-transacties.html#factuurmail">10.5.8.11</a>). Alle mails op volgorde staan in
+        <a href="540-ddwv.html#workflow">paragraaf 10.5.1</a>.
     </p>
 
     <h2 id="toetsing">10.5.7.1 Hoe de beslissing tot stand komt</h2>
@@ -179,6 +183,8 @@
             <tr><td><code>ddwv-slepen.html</code></td><td>Vliegers, uitkomst slepen</td><td><code>{VOORNAAM}</code>, <code>{DATUM}</code></td></tr>
             <tr><td><code>ddwv-annuleren.html</code></td><td>Vliegers, uitkomst annuleren</td><td><code>{VOORNAAM}</code>, <code>{DATUM}</code></td></tr>
             <tr><td><code>ddwv-crew.html</code></td><td>Crew, bij lieren, slepen en annuleren</td><td><code>{VOORNAAM}</code>, <code>{DATUM}</code>, <code>{BERICHT}</code> (HTML)</td></tr>
+            <tr><td><code>ddwv-transacties.html</code></td><td>Transactiemail aan een lid (<a href="560-ddwv-transacties.html#mail">10.5.8.5</a>)</td><td><code>{VOORNAAM}</code>, <code>{DATUM}</code>, <code>{TRANSACTIE_REGELS}</code> (HTML), <code>{TOTAAL}</code>, <code>{LINK_BEZWAAR}</code>, <code>{BEZWAAR_TOT}</code></td></tr>
+            <tr><td><code>ddwv-bezwaar-melding.html</code></td><td>Mail over een bezwaar aan de coördinator (<a href="560-ddwv-transacties.html#melding">10.5.8.9</a>)</td><td><code>{INLEIDING}</code>, <code>{TRANSACTIE_REGELS}</code> (HTML), <code>{TOTAAL_LABEL}</code>, <code>{TOTAAL}</code>, <code>{BEZWAAR_KOP}</code>, <code>{BEZWAAR}</code></td></tr>
             <tr><td><code>error-email.html</code></td><td>Foutmail aan <code>DDWV_ERROR_EMAIL</code> (<a href="540-ddwv.html#fouten">10.5.5</a>)</td><td><code>{TITEL}</code>, <code>{INHOUD}</code></td></tr>
             </tbody>
         </table>
@@ -187,7 +193,8 @@
         <li><code>{DATUM}</code> is de dag met datum, bijv. <code>dinsdag 14-04-2026</code>.</li>
         <li><code>renderTemplate()</code> escapet iedere waarde (naam, datum, de tekst van de foutmail), zodat een naam
             met bijv. <code>&lt;</code> of <code>&amp;</code> geen HTML in de mail zet. Alleen <code>{BERICHT}</code>
-            van de crew mail is HTML die helios_ddwv zelf maakt en wordt niet ge-escaped.</li>
+            van de crew mail en <code>{TRANSACTIE_REGELS}</code> zijn HTML die helios_ddwv zelf maakt; die worden niet
+            nog eens ge-escaped.</li>
         <li>Een tekst aanpassen kan in de repository (dan een nieuwe image), of door een eigen map met templates en logo
             als volume te koppelen en <code>TEMPLATE_PATH</code> daarnaar te laten wijzen. Templates worden bij iedere
             mail opnieuw gelezen, dus een gewijzigd template geldt vanaf de volgende run.</li>

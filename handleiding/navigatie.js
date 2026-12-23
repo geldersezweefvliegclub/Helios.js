@@ -498,6 +498,7 @@ const HOOFDSTUKKEN = [
             {id: 'penningmeester', titel: "Vluchten niet-leden"},
             {id: 'ddwv', titel: "Startlijst DDWV"},
             {id: 'facturen', titel: "Facturen"},
+            {id: 'factuurbericht', titel: "Factuurbericht aan het lid"},
         ],
     },
     {
@@ -583,6 +584,7 @@ const HOOFDSTUKKEN = [
             {id: 'aanpassen', titel: "Bezwaar aanpassen en intrekken"},
             {id: 'melding', titel: "De mail aan de coördinator"},
             {id: 'afhandelen', titel: "Het bezwaar afhandelen"},
+            {id: 'factureren', titel: "De factuur en de factuurmails"},
             {id: 'fouten', titel: "Foutmails"},
         ],
     },

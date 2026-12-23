@@ -141,7 +141,7 @@
         <li>De upload endpoints wachten niet op de boekhouding: 202 betekent alleen dat het bericht op de MQTT bus staat.</li>
         <li>Uploaden van DDWV-transacties neemt alleen transacties mee met een bedrag, zonder <code>EXT_REF</code> en die niet betwist zijn (<code>BETWIST</code>, zie <a href="560-ddwv-transacties.html#afhandelen">10.5.8.10</a>). Omdat helios-sync het factuurnummer in <code>EXT_REF</code> zet, wordt een transactie na een geslaagde upload niet nog eens gefactureerd (<a href="380-sync-eboekhouden-facturen.html#terug">10.1.9.4</a>).</li>
         <li>Een gecorrigeerde contributiefactuur opnieuw uploaden maakt geen nieuwe factuur in e-Boekhouden: de duplicaat check herkent hem aan de referentie (<a href="380-sync-eboekhouden-facturen.html#verwerking">10.1.9.3</a>). Verwijder of crediteer eerst de oude factuur in e-Boekhouden.</li>
-        <li>Facturen zijn alleen voor de beheerder: de <a href="060-autorisatie.html#permissies">permissietabel</a> geeft geen enkel Facturen endpoint aan een andere rol, behalve <code>UploadTransactieFactuur</code> aan de beheerder DDWV.</li>
+        <li>Facturen zijn alleen voor de beheerder: de <a href="060-autorisatie.html#permissies">permissietabel</a> geeft geen enkel Facturen endpoint aan een andere rol, behalve <code>UploadTransactieFactuur</code> aan de beheerder DDWV en het systeem account (helios_ddwv, <a href="560-ddwv-transacties.html#factureren">10.5.8.11</a>). Een systeem account mag ook <code>UpdateObject</code> aanroepen, voor het factuurnummer.</li>
     </ul>
 
     <footer>Helios — GeZC</footer>

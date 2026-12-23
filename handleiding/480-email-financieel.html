@@ -74,12 +74,57 @@
         </table>
     </div>
     <p>
-        De mail toont de transacties (<a href="260-module-transacties.html">paragraaf 9.18</a>) waarbij vandaag een
+        De mail is een overzicht: de facturen zijn al aangemaakt, verwerkt en door e-Boekhouden naar de leden gemaild, de
+        penningmeester hoeft ze niet te versturen. De mail toont de transacties
+        (<a href="260-module-transacties.html">paragraaf 9.18</a>) waarbij vandaag een
         factuurnummer (<code>EXT_REF</code>) is gezet. Dat gebeurt als helios-sync een DDWV factuur in e-Boekhouden heeft
         aangemaakt (<a href="380-sync-eboekhouden-facturen.html">paragraaf 10.1.9</a>). Transacties met hetzelfde
         factuurnummer worden samengevoegd tot één regel met het opgetelde bedrag. Contributiefacturen
         (<code>oper_facturen</code>) staan niet in deze mail.
     </p>
+    <p>
+        De audit bewaart de naam van de service, niet die van de tabel: helios2email zoekt met
+        <code>TABEL=TransactiesService</code>. Een transactie telt alleen mee op het moment dat <code>EXT_REF</code>
+        gezet wordt (leeg in <code>VOOR</code>, gevuld in <code>RESULTAAT</code>); een latere wijziging van een
+        gefactureerde transactie niet (<code>facturenUitAudit</code> in <code>facturen-audit.ts</code>, ook gebruikt voor
+        het factuurbericht hieronder).
+    </p>
+
+    <h2 id="factuurbericht">10.3.11.4 Factuurbericht aan het lid</h2>
+    <p>
+        e-Boekhouden mailt een DDWV factuur zelf naar het lid (<a href="380-sync-eboekhouden-facturen.html#verwerking">10.1.9.3</a>),
+        maar die mail komt niet altijd aan. Daarom stuurt helios2email het lid de volgende ochtend een eigen bericht dat de
+        factuur is aangemaakt en verzonden, met een link naar de factuur. Komt de mail van e-Boekhouden wel aan, dan krijgt
+        het lid dus twee mails over dezelfde factuur; het bericht zegt dat erbij.
+    </p>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 09:00 (<code>CRON_FACTUUR_LID</code>), voor de facturen van gisteren.</td></tr>
+            <tr><td>Aan</td><td>Het lid, op zijn voorkeursadres (<a href="430-email.html">paragraaf 10.3</a>), vanaf <code>DDWV_EMAIL</code>. Eén bericht per factuur.</td></tr>
+            <tr><td>Onderwerp</td><td><code>Factuur &lt;factuurnummer&gt; DDWV vliegdag &lt;dd-mm-jjjj&gt;</code></td></tr>
+            <tr><td>Inhoud</td><td>Vliegdag, factuurnummer, totaalbedrag, de dag waarop e-Boekhouden de factuur mailde en de link naar de factuur.</td></tr>
+            <tr><td>Gegevens</td><td><code>Audit/GetObjects</code> (<code>TABEL=TransactiesService</code>), <code>Leden/GetObjects</code></td></tr>
+            <tr><td>Template</td><td><code>factuur-lid.html</code></td></tr>
+            <tr><td>Code</td><td><code>src/e-mail/factuur_lid</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li><strong>Uitzetten.</strong> Het bericht is tijdelijk. Komt de mail van e-Boekhouden betrouwbaar aan, zet dan
+            <code>FACTUUR_BERICHT_LID=false</code> in <code>.env</code> van helios2email en herstart. Het factureren en de
+            mail aan de penningmeester gaan gewoon door.</li>
+        <li><strong>De link</strong> staat in <code>BETAAL_URL</code> van de transactie; helios-sync zet hem samen met het
+            factuurnummer (<a href="380-sync-eboekhouden-facturen.html#terug">10.1.9.4</a>).</li>
+        <li><strong>Geen link, geen bericht.</strong> Een factuurnummer zonder link is met de hand ingevuld (dan heeft
+            e-Boekhouden niets verstuurd), of e-Boekhouden gaf geen bruikbare link. Het aantal staat als waarschuwing in
+            de log.</li>
+        <li><strong>Mislukt.</strong> Een lid zonder geldig e-mailadres of een mail die niet verstuurd kan worden houdt de
+            andere berichten niet tegen. Aan het eind gaat één foutmail
+            <code>helios2email: factuurbericht aan lid niet verstuurd</code> naar <code>ICT_EMAIL</code>.</li>
+        <li><strong>Geen tweede poging.</strong> Draait helios2email niet om 09:00, dan worden de berichten van die dag niet
+            alsnog verstuurd.</li>
+    </ul>
 
     <footer>Helios — GeZC</footer>
 </main>

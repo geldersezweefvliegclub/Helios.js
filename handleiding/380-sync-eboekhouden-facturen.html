@@ -18,14 +18,16 @@
     <p>
         Contributiefacturen (<a href="270-module-facturen.html">paragraaf 9.19</a>) en DDWV-transacties
         (<a href="260-module-transacties.html">paragraaf 9.18</a>) worden via helios-sync als factuur in e-Boekhouden
-        aangemaakt. Daarna zet helios-sync het factuurnummer terug in Helios. De code staat in
+        aangemaakt. Een DDWV factuur wordt daar ook verwerkt in de boekhouding en naar het lid gemaild. Daarna zet
+        helios-sync het factuurnummer terug in Helios. De code staat in
         <code>src/e-boekhouden/eboekhouden.worker.ts</code>. Zie <a href="350-sync.html">paragraaf 10.1</a> voor de algemene werking.
     </p>
 
     <h2 id="wat">10.1.9.1 Van Helios naar e-Boekhouden</h2>
     <ol>
         <li>In Pegasus wordt een factuur geüpload: <code>Facturen/UploadFactuur</code> (contributie) of
-            <code>Facturen/UploadTransactieFactuur</code> (DDWV, de nog niet gefactureerde transacties van een lid op een vliegdag).</li>
+            <code>Facturen/UploadTransactieFactuur</code> (DDWV, de nog niet gefactureerde transacties van een lid op een vliegdag). DDWV facturen uploadt
+            helios_ddwv ook zelf, iedere dag om 17:00 (<a href="560-ddwv-transacties.html#factureren">10.5.8.11</a>).</li>
         <li>Helios.js zet een factuurbericht (<code>factuur_contributie</code> of <code>factuur_ddwv</code>) op het topic <code>gezc/helios/factuur</code> en antwoordt direct met 202.</li>
         <li>helios-sync maakt de factuur aan in e-Boekhouden (10.1.9.3).</li>
         <li>helios-sync zet het factuurnummer terug in Helios (10.1.9.4).</li>
@@ -92,7 +94,7 @@
             <tr><td><code>FACTUUR_ID</code>, <code>FACTUUR_GUID</code></td><td>contributie</td><td>De factuur in <code>oper_facturen</code>.</td></tr>
             <tr><td><code>LID_ID</code>, <code>LIDNR</code>, <code>NAAM</code></td><td>beide</td><td>Het lid. <code>LIDNR</code> is de relatiecode in e-Boekhouden.</td></tr>
             <tr><td><code>JAAR</code></td><td>contributie</td><td>Jaar van het lidmaatschap.</td></tr>
-            <tr><td><code>DATUM</code></td><td>beide</td><td>Factuurdatum (<code>YYYY-MM-DD</code>): de dag van uploaden bij contributie, de vliegdag bij DDWV.</td></tr>
+            <tr><td><code>DATUM</code></td><td>beide</td><td><code>YYYY-MM-DD</code>. Contributie: de factuurdatum, de dag van uploaden. DDWV: de vliegdag (de factuurdatum is de dag van verwerken, zie 10.1.9.3).</td></tr>
             <tr><td><code>OMSCHRIJVING</code></td><td>beide</td><td>Omschrijving van de factuur.</td></tr>
             <tr><td><code>REGELS[].TRANSACTIE_ID</code>, <code>TRANSACTIE_GUID</code></td><td>DDWV</td><td>De transactie in <code>oper_transacties</code>.</td></tr>
             <tr><td><code>REGELS[].CODE</code></td><td>beide</td><td>Contributie: de lidmaatschapscode. DDWV: de <code>EXT_REF</code> van het transactietype, de grootboekrekening in e-Boekhouden.</td></tr>
@@ -117,18 +119,32 @@
             <code>Helios factuur &lt;FACTUUR_ID&gt;</code> bij contributie of
             <code>Helios transactie &lt;laagste TRANSACTIE_ID&gt;</code> bij DDWV (een transactie komt maar op één factuur).
             Heeft de relatie al een factuur met die referentie, dan wordt er geen nieuwe aangemaakt maar de bestaande gebruikt.</li>
-        <li>De factuur wordt aangemaakt, zonder btw, niet per e-mail verstuurd en niet in de boekhouding geplaatst:
+        <li>De factuur wordt aangemaakt, zonder btw. Mailen en verwerken gaan in dezelfde aanroep (<code>email</code> en
+            <code>mutation</code> van <code>POST /v1/invoice</code>), alleen bij DDWV:
             <div class="tabel-scroll"><table>
                 <thead><tr><th></th><th>Contributie</th><th>DDWV</th></tr></thead>
                 <tbody>
                 <tr><td>Factuursjabloon</td><td><code>Factuur Lidmaatschap</code></td><td><code>Factuur Lid</code></td></tr>
                 <tr><td>Grootboekrekening</td><td><code>1800</code></td><td><code>CODE</code> van de regel</td></tr>
                 <tr><td>Code van de regel</td><td><code>CODE</code></td><td><code>TRANSACTIE_ID</code></td></tr>
+                <tr><td>Factuurdatum</td><td>De dag van uploaden</td><td>De dag van verwerken, niet de vliegdag</td></tr>
                 <tr><td>Betaaltermijn</td><td colspan="2">14 dagen</td></tr>
+                <tr><td>Door e-Boekhouden naar het lid gemaild</td><td>Nee</td><td>Ja, direct, vanaf <code>EB_DDWV_EMAIL</code></td></tr>
+                <tr><td>Verwerkt in de boekhouding (mutatie)</td><td>Nee</td><td>Ja</td></tr>
                 </tbody>
             </table></div>
         </li>
     </ol>
+    <ul>
+        <li>De factuurdatum van een DDWV factuur is niet de vliegdag, omdat een factuur na een opgelost bezwaar weken later
+            kan komen: de betaaltermijn begint pas als het lid de factuur krijgt. De vliegdag staat in de tekst van de factuur.</li>
+        <li>e-Boekhouden mailt naar het adres van de relatie (het <code>EMAIL</code> van het lid). Volgens de API beschrijving
+            weigert e-Boekhouden de hele factuur als dat adres ontbreekt of ongeldig is; dan volgt een foutmail en wordt er
+            geen factuur gemaakt.</li>
+        <li>Een factuur die al bestaat wordt niet nog eens gemaild of verwerkt.</li>
+        <li>Omdat de mail van e-Boekhouden niet altijd aankomt, stuurt helios2email het lid de volgende ochtend een eigen
+            bericht (<a href="480-email-financieel.html#factuurbericht">10.3.11.4</a>).</li>
+    </ul>
 
     <h2 id="terug">10.1.9.4 Factuurnummer terug naar Helios</h2>
     <p>Na een geslaagde upload zet helios-sync het factuurnummer van e-Boekhouden terug, met de GUID uit het bericht:</p>
@@ -137,7 +153,7 @@
             <thead><tr><th>Soort</th><th>Veld</th><th>Endpoint</th></tr></thead>
             <tbody>
             <tr><td>Contributie</td><td><code>FACTUUR_NUMMER</code> van de factuur (<code>oper_facturen</code> heeft geen <code>EXT_REF</code>)</td><td><code>PUT Facturen/SaveObject</code></td></tr>
-            <tr><td>DDWV</td><td><code>EXT_REF</code> van iedere transactie op de factuur</td><td><code>PUT Transacties/SaveObject</code></td></tr>
+            <tr><td>DDWV</td><td><code>EXT_REF</code> van iedere transactie op de factuur, en in <code>BETAAL_URL</code> de link naar de factuur (<code>urlPdfFile</code> van e-Boekhouden)</td><td><code>PUT Transacties/SaveObject</code></td></tr>
             </tbody>
         </table>
     </div>
@@ -149,6 +165,11 @@
         <li>een factuur met <code>FACTUUR_NUMMER</code> kan niet meer als verwijderd gemarkeerd worden;</li>
         <li>een transactie met <code>EXT_REF</code> wordt niet nog eens gefactureerd.</li>
     </ul>
+    <p>
+        Geeft e-Boekhouden geen link, of is die langer dan 500 tekens (de grootte van <code>BETAAL_URL</code>, migratie <code>20261223130000_betaal_url_500</code>), dan wordt
+        alleen het factuurnummer opgeslagen en staat er een waarschuwing in de log. Alleen een systeem account mag
+        <code>BETAAL_URL</code> zetten.
+    </p>
 
     <h2 id="configuratie">10.1.9.5 Configuratie en rechten</h2>
     <div class="tabel-scroll">
@@ -158,6 +179,7 @@
             <tr><td><code>EB_ACCESS_TOKEN</code>, <code>EB_BASE_URL</code>, <code>EB_SOURCE</code></td><td>Toegang tot e-Boekhouden, zie <a href="370-sync-eboekhouden-leden.html#configuratie">10.1.8.4</a>.</td></tr>
             <tr><td><code>EB_SJABLOON_CONTRIBUTIE</code></td><td>Factuursjabloon voor contributie, standaard <code>Factuur Lidmaatschap</code>.</td></tr>
             <tr><td><code>EB_SJABLOON_DDWV</code></td><td>Factuursjabloon voor DDWV, standaard <code>Factuur Lid</code>.</td></tr>
+            <tr><td><code>EB_DDWV_EMAIL</code>, <code>EB_DDWV_EMAIL_NAAM</code></td><td>Afzender van de mail waarmee e-Boekhouden een DDWV factuur verstuurt, standaard <code>ddwv@gezc.org</code> en <code>DDWV GeZC</code>.</td></tr>
             <tr><td><code>EB_TEGENREKENING_CONTRIBUTIE</code></td><td>Grootboekrekening voor contributie, standaard <code>1800</code>.</td></tr>
             <tr><td><code>EB_BETAALTERMIJN</code></td><td>Betaaltermijn in dagen, standaard 14.</td></tr>
             </tbody>
@@ -181,7 +203,8 @@
         <li>Een gecorrigeerde contributiefactuur opnieuw uploaden maakt geen nieuwe factuur: de duplicaat check herkent hem
             aan de referentie. Verwijder of crediteer eerst de oude factuur in e-Boekhouden.</li>
         <li>Zonder MQTT verbinding geeft de upload in Helios.js een fout (500); het bericht wordt niet bewaard. Draait
-            helios-sync niet op het moment van uploaden, dan gaat het bericht verloren: upload de factuur dan opnieuw.</li>
+            helios-sync niet op het moment van uploaden, dan gaat het bericht verloren: upload de factuur dan opnieuw.
+            Voor DDWV doet helios_ddwv dat vanzelf de volgende dag.</li>
         <li>De relatie in e-Boekhouden moet bestaan met relatiecode <code>LIDNR</code>; leden worden aangemaakt door de
             ledensynchronisatie (<a href="370-sync-eboekhouden-leden.html">paragraaf 10.1.8</a>).</li>
     </ul>

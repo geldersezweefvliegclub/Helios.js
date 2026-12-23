@@ -43,6 +43,7 @@
             <tr><td>Vluchten niet-leden</td><td>Penningmeester</td><td>Dagelijks 23:30</td><td><a href="480-email-financieel.html#penningmeester">10.3.11.1</a></td></tr>
             <tr><td>Startlijst DDWV</td><td>DDWV beheerder</td><td>Dagelijks 21:55</td><td><a href="480-email-financieel.html#ddwv">10.3.11.2</a></td></tr>
             <tr><td>Facturen</td><td>Penningmeester</td><td>Dagelijks 23:55</td><td><a href="480-email-financieel.html#facturen">10.3.11.3</a></td></tr>
+            <tr><td>Factuurbericht DDWV</td><td>Leden met een DDWV factuur van gisteren</td><td>Dagelijks 09:00</td><td><a href="480-email-financieel.html#factuurbericht">10.3.11.4</a></td></tr>
             <tr><td>Welkom</td><td>Nieuw lid</td><td>Zodra een lid een inlognaam krijgt (MQTT)</td><td><a href="490-email-leden.html#welkom">10.3.12.1</a></td></tr>
             <tr><td>DTO vluchten overzicht</td><td>DTO, kopie bestuur</td><td>1e van de maand 05:30, april t/m oktober</td><td><a href="490-email-leden.html#dto">10.3.12.2</a></td></tr>
             <tr><td>DBO maandoverzicht</td><td>DTO, kopie bestuur</td><td>1e van de maand 03:50, april t/m november</td><td><a href="490-email-leden.html#dbo">10.3.12.3</a></td></tr>
@@ -117,7 +118,7 @@ HELIOS_PASSWORD=...</code></pre>
             <thead><tr><th>Endpoint</th><th>Waarvoor</th></tr></thead>
             <tbody>
             <tr><td><code>Leden.GetObjects</code></td><td>Bijna alle berichten: e-mailadres, mobiel, medical, lidtype van de leden</td></tr>
-            <tr><td><code>Audit.GetObjects</code></td><td>Gewijzigde dagrapporten (10.3.7) en transacties met een factuurnummer (10.3.11.3)</td></tr>
+            <tr><td><code>Audit.GetObjects</code></td><td>Gewijzigde dagrapporten (10.3.7) en transacties met een factuurnummer (10.3.11.3, 10.3.11.4)</td></tr>
             <tr><td><code>Daginfo.GetObjects</code>, <code>DagRapporten.GetObjects</code></td><td>Dagrapport (10.3.7.1)</td></tr>
             <tr><td><code>Rooster.GetObject</code>, <code>Rooster.GetObjects</code></td><td>Is het een clubdag of DDWV dag; clubdagen van een maand (10.3.12.3)</td></tr>
             <tr><td><code>Diensten.GetObjects</code></td><td>Herinneringen voor diensten en dagrapport (10.3.7.2, 10.3.10)</td></tr>
@@ -155,6 +156,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>VERZENDEN_EMAIL</code>, <code>VERZENDEN_SMS</code></td><td><code>false</code> = niets versturen, alleen loggen wat verstuurd zou worden (ontwikkeling).</td></tr>
             <tr><td><code>MESSAGEBIRD_API_KEY</code>, <code>MESSAGEBIRD_ORIGINATOR</code></td><td>SMS via MessageBird: API key en afzendernaam (standaard <code>GeZC</code>).</td></tr>
             <tr><td><code>CRON_...</code></td><td>Tijdstip per bericht, als cron expressie; zie de tabel hieronder.</td></tr>
+            <tr><td><code>FACTUUR_BERICHT_LID</code></td><td><code>false</code> = geen factuurbericht aan leden (<a href="480-email-financieel.html#factuurbericht">10.3.11.4</a>); standaard aan.</td></tr>
             <tr><td><code>CRON_TIMEZONE</code></td><td>Tijdzone van de cron jobs, standaard <code>Europe/Amsterdam</code>.</td></tr>
             <tr><td><code>DAGINFO_ALWAYS_TO</code></td><td>Extra ontvangers van het dagrapport, gescheiden door komma's.</td></tr>
             <tr><td><code>PENNINGMEESTER_EMAIL</code>, <code>STARTADMIN_EMAIL</code>, <code>CIMT_EMAIL</code>, <code>ROLLEND_EMAIL</code>, <code>VLIEGEND_EMAIL</code>, <code>VEILIGHEID_EMAIL</code>, <code>SVS_EMAIL</code>, <code>DDWV_EMAIL</code>, <code>BESTUUR_EMAIL</code>, <code>DTO_EMAIL</code>, <code>LEDEN_EMAIL</code>, <code>ICT_EMAIL</code></td><td>Adressen van de functionarissen. Elk heeft een standaardwaarde op <code>gezc.org</code>; zie de berichten. Foutmeldingen gaan naar <code>ICT_EMAIL</code>.</td></tr>
@@ -186,6 +188,7 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>CRON_PENNINGMEESTER</code></td><td><code>30 23 * * *</code></td><td>Vluchten niet-leden</td></tr>
             <tr><td><code>CRON_DDWV</code></td><td><code>55 21 * * *</code></td><td>Startlijst DDWV</td></tr>
             <tr><td><code>CRON_FACTUREN</code></td><td><code>55 23 * * *</code></td><td>Facturen</td></tr>
+            <tr><td><code>CRON_FACTUUR_LID</code></td><td><code>0 9 * * *</code></td><td>Factuurbericht DDWV aan leden</td></tr>
             <tr><td><code>CRON_DTO_VLUCHTEN</code></td><td><code>30 5 1 4-10 *</code></td><td>DTO vluchten overzicht</td></tr>
             <tr><td><code>CRON_DBO_MAANDOVERZICHT</code></td><td><code>50 3 1 4-11 *</code></td><td>DBO maandoverzicht</td></tr>
             <tr><td><code>CRON_AFLEVERING</code></td><td><code>*/10 * * * *</code></td><td>Controle op niet afgeleverde mail, opnieuw versturen naar het andere adres van het lid</td></tr>

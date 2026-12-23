@@ -20,8 +20,8 @@
         transacties in Helios (<a href="260-module-transacties.html">paragraaf 9.18</a>) en mailt ieder lid zijn kosten.
         Niemand controleert die transacties vooraf: de berekening gaat uit van de startlijst en de aanmeldingen zoals
         die in Helios staan. Klopt er iets niet, dan maakt het lid met de link in de mail bezwaar. Deze paragraaf
-        beschrijft het hele proces, van het berekenen van de transacties tot en met het indienen en intrekken van een
-        bezwaar. De werking van helios_ddwv in het algemeen (inloggen, configuratie, log) staat in
+        beschrijft het hele proces, van het berekenen van de transacties tot en met het bezwaar en
+        de factuur, met de mails die daarbij horen. De werking van helios_ddwv in het algemeen (inloggen, configuratie, log) staat in
         <a href="540-ddwv.html">paragraaf 10.5</a>.
     </p>
 
@@ -32,7 +32,7 @@
         <span>Mail met de kosten aan ieder lid</span><b>&rarr;</b>
         <span>Lid maakt bezwaar (of niet)</span><b>&rarr;</b>
         <span>Mail aan de coördinator, transactie rood in Pegasus</span><b>&rarr;</b>
-        <span>Factuur</span>
+        <span>3 dagen na de mail, 17:00: factuur</span>
     </div>
     <div class="tabel-scroll">
         <table>
@@ -44,7 +44,8 @@
             <tr><td>De dag na de vliegdag, 23:45</td><td>helios_ddwv bepaalt wie betaalt en wat, boekt de transacties en mailt ieder lid zijn kosten met een link om bezwaar te maken.</td><td><a href="#wanneer">10.5.8.2</a> t/m <a href="#mail">10.5.8.5</a></td></tr>
             <tr><td>Daarna, op elk moment</td><td>Het lid opent de link, vinkt de regels aan die niet kloppen en licht dat toe. De transacties worden betwist, de coördinator krijgt een mail. Het lid kan het bezwaar later aanpassen of intrekken.</td><td><a href="#pagina">10.5.8.6</a> t/m <a href="#melding">10.5.8.9</a></td></tr>
             <tr><td>Daarna</td><td>De coördinator handelt het bezwaar af in Pegasus; betwiste transacties zijn daar rood.</td><td><a href="#afhandelen">10.5.8.10</a></td></tr>
-            <tr><td>Later</td><td>De transacties worden gefactureerd via e-Boekhouden; helios-sync zet het factuurnummer in <code>EXT_REF</code>.</td><td><a href="380-sync-eboekhouden-facturen.html">10.1.9</a></td></tr>
+            <tr><td>3 dagen na de mail, 17:00</td><td>helios_ddwv laat de transacties die niet betwist zijn factureren. helios-sync maakt de factuur aan in e-Boekhouden, dat hem verwerkt en naar het lid mailt, en zet het factuurnummer in <code>EXT_REF</code>.</td><td><a href="#factureren">10.5.8.11</a>, <a href="380-sync-eboekhouden-facturen.html">10.1.9</a></td></tr>
+            <tr><td>De ochtend daarna, 09:00</td><td>helios2email stuurt het lid een bericht met een link naar de factuur.</td><td><a href="480-email-financieel.html#factuurbericht">10.3.11.4</a></td></tr>
             </tbody>
         </table>
     </div>
@@ -153,13 +154,17 @@ npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre
 
     <h2 id="mail">10.5.8.5 De mail met de kosten</h2>
     <div class="tabel-scroll">
-        <table>
+        <table class="functies twee">
             <tbody>
+            <tr><td>Wanneer</td><td>23:45 de dag na de vliegdag (<code>CRON_TRANSACTIES</code>), direct na het boeken van de transacties.</td></tr>
             <tr><td>Aan</td><td>Ieder lid met transacties, één mail per lid. Het adres komt uit <code>Leden/GetObjects</code>: <code>GMAIL_VOORKEUR</code> bepaalt of de mail naar <code>EMAIL</code> gaat of naar het Google Workspace adres (<code>GMAIL</code> + <code>@</code> + <code>GOOGLE_DOMAIN</code>), precies zoals helios2email (<a href="430-email.html">paragraaf 10.3</a>). Is het voorkeursadres leeg of ongeldig, dan het andere adres; geen geldig adres: geen mail.</td></tr>
             <tr><td>Afzender</td><td>De DDWV coördinator, <code>DDWV_EMAIL</code> (standaard <code>ddwv@gezc.org</code>). Dat adres moet een "verzenden als" adres van <code>GOOGLE_ADMIN_EMAIL</code> zijn.</td></tr>
             <tr><td>Onderwerp</td><td><code>DDWV kosten vliegdag zondag 20-12-2026</code></td></tr>
-            <tr><td>Template</td><td><code>ddwv-transacties.html</code>: de transacties als regels (omschrijving, aantal, bedrag) en het totaal, met de bezwaarlink.</td></tr>
+            <tr><td>Inhoud</td><td>De transacties als regels (omschrijving, aantal, bedrag) en het totaal, de link om bezwaar te maken en het moment tot wanneer dat kan. Zonder bezwaar volgt de factuur per mail (<a href="#factuurmail">10.5.8.11</a>).</td></tr>
             <tr><td>Bezwaarlink</td><td><code>BEZWAAR_URL</code> met de query parameters <code>LID_GUID</code> (de <code>GUID</code> van het lid) en <code>DATUM</code> (de vliegdag, <code>yyyy-MM-dd</code>), bijv. <code>https://helios.gezc.org/ddwv/bezwaar?LID_GUID=…&amp;DATUM=2026-06-17</code>.</td></tr>
+            <tr><td>Gegevens</td><td>De transacties die net geboekt zijn, en <code>Leden/GetObjects</code> (voornaam, e-mail, <code>GUID</code>)</td></tr>
+            <tr><td>Template</td><td><code>ddwv-transacties.html</code></td></tr>
+            <tr><td>Code</td><td><code>emailLeden</code> in <code>src/transacties/transacties-workflow.service.ts</code>; de HTML en de bezwaarlink in <code>transacties-mail.builder.ts</code>, het moment in <code>src/facturen/factuur-moment.ts</code></td></tr>
             </tbody>
         </table>
     </div>
@@ -174,9 +179,9 @@ npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre
             houdt de andere mails niet tegen. Aan het eind gaat één foutmail
             <code>helios_ddwv: transactie mail niet verstuurd</code> naar <code>DDWV_ERROR_EMAIL</code> met de
             mislukte ontvangers. De transacties zijn dan al geboekt.</li>
-        <li><strong>Tekst.</strong> De mail vraagt het lid om binnen 3 dagen bezwaar te maken, en zegt dat er geen
-            bezwaar meer mogelijk is als de factuur verstuurd is. helios_ddwv controleert die termijn niet
-            (<a href="#afhandelen">10.5.8.10</a>).</li>
+        <li><strong>Tekst.</strong> De mail noemt het moment tot wanneer het lid bezwaar kan maken, bijv.
+            <em>zaterdag 19-06-2027 om 17:00</em>. Dat is het moment waarop de transacties gefactureerd worden
+            (<a href="#factureren">10.5.8.11</a>); daarna is geen bezwaar meer mogelijk.</li>
     </ul>
 
     <h2 id="pagina">10.5.8.6 De bezwaarpagina</h2>
@@ -287,12 +292,14 @@ npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre
     <h2 id="melding">10.5.8.9 De mail aan de coördinator</h2>
     <p>Iedere keer dat een lid indient, aanpast of intrekt, gaat er een mail uit:</p>
     <div class="tabel-scroll">
-        <table>
+        <table class="functies twee">
             <tbody>
             <tr><td>Aan</td><td><code>GOOGLE_ADMIN_EMAIL</code></td></tr>
             <tr><td>Afzender</td><td><code>GOOGLE_ADMIN_EMAIL</code> (in Gmail dus van "ik" als dat dezelfde mailbox is)</td></tr>
             <tr><td>Onderwerp</td><td><code>DDWV bezwaar Jan Jansen zondag 20-12-2026</code>, bij intrekken <code>DDWV bezwaar ingetrokken Jan Jansen zondag 20-12-2026</code></td></tr>
-            <tr><td>Template</td><td><code>ddwv-bezwaar-melding.html</code>: wie (naam en e-mailadres), welke vliegdag, de betwiste regels met <em>Totaal betwist</em> en het bezwaar. Bij intrekken de ingetrokken regels met <em>Totaal ingetrokken</em> en het ingetrokken bezwaar. Zijn er bij het aanpassen regels uitgevinkt, dan staat dat in de inleiding.</td></tr>
+            <tr><td>Inhoud</td><td>Wie (naam en e-mailadres), welke vliegdag, de betwiste regels met <em>Totaal betwist</em> en het bezwaar. Bij intrekken de ingetrokken regels met <em>Totaal ingetrokken</em> en het ingetrokken bezwaar. Zijn er bij het aanpassen regels uitgevinkt, dan staat dat in de inleiding.</td></tr>
+            <tr><td>Template</td><td><code>ddwv-bezwaar-melding.html</code></td></tr>
+            <tr><td>Code</td><td><code>mailCoordinator</code> in <code>src/bezwaar/bezwaar.service.ts</code>; de HTML in <code>buildMelding</code> van <code>bezwaar-pagina.builder.ts</code></td></tr>
             </tbody>
         </table>
     </div>
@@ -311,16 +318,89 @@ npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre
         een transactie betwist is, wordt hij niet gefactureerd.
     </p>
     <div class="let-op">
-        <strong>Wat helios_ddwv niet controleert.</strong> De termijn van 3 dagen uit de mail wordt niet afgedwongen: de
+        <strong>Wat helios_ddwv niet controleert.</strong> Het moment uit de mail wordt niet apart afgedwongen: de
         link blijft werken tot de transacties gefactureerd zijn (<code>EXT_REF</code>,
         <a href="#pagina">10.5.8.6</a>). En het
         factureren (<code>Facturen/UploadTransactieFactuur</code>,
         <a href="270-module-facturen.html">paragraaf 9.19</a>) neemt alle transacties met een bedrag en zonder
         <code>EXT_REF</code> mee die niet betwist zijn. Een betwiste transactie blijft dus staan tot de coördinator
-        Betwist uitzet; upload daarna de facturen van die dag opnieuw, dan komt hij alsnog op een factuur.
+        Betwist uitzet; om de eerstvolgende 17:00 wordt hij dan vanzelf gefactureerd (<a href="#factureren">10.5.8.11</a>).
     </div>
 
-    <h2 id="fouten">10.5.8.11 Foutmails</h2>
+    <h2 id="factureren">10.5.8.11 De factuur en de factuurmails</h2>
+    <p>
+        Iedere dag om 17:00, het hele jaar (<code>FacturenScheduler</code>, <code>CRON_FACTUREN</code>), laat helios_ddwv de
+        DDWV transacties factureren, vanaf 3 dagen na de mail met de kosten. Het lid heeft tot dat moment om bezwaar te maken:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Vliegdag</th><th>Mail met de kosten (23:45)</th><th>Factuur (17:00)</th></tr></thead>
+            <tbody>
+            <tr><td>Maandag</td><td>Dinsdag</td><td>Vrijdag</td></tr>
+            <tr><td>Dinsdag</td><td>Woensdag</td><td>Zaterdag</td></tr>
+            <tr><td>Woensdag</td><td>Donderdag</td><td>Zondag</td></tr>
+            <tr><td>Donderdag</td><td>Vrijdag</td><td>Maandag</td></tr>
+            <tr><td>Vrijdag</td><td>Zaterdag</td><td>Dinsdag</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        helios_ddwv doet hetzelfde als de knop Uploaden in Pegasus: per lid en vliegdag
+        <code>POST Facturen/UploadTransactieFactuur</code> (<a href="270-module-facturen.html">paragraaf 9.19</a>). Anders dan
+        Pegasus kijkt het naar alle vliegdagen die nog open staan, niet naar één dag. Een lid en vliegdag wordt gefactureerd als:
+    </p>
+    <ul>
+        <li>de vliegdag op of na <code>FACTUREN_VANAF</code> (standaard <code>2027-01-01</code>) ligt. Zonder die grens zouden
+            ook alle oude transacties zonder factuurnummer gefactureerd worden;</li>
+        <li>de transacties minstens 3 dagen geleden geboekt zijn (<code>DATUM</code> van de oudste transactie van een DDWV
+            tarief; de mail gaat direct na het boeken weg);</li>
+        <li>er minstens één transactie is met een bedrag, zonder <code>EXT_REF</code> en niet betwist.</li>
+    </ul>
+    <ul>
+        <li><strong>Betwist.</strong> Een betwiste transactie gaat niet mee, de andere transacties van het lid wel. Zet de
+            coördinator Betwist uit, dan volgt om de eerstvolgende 17:00 een aparte factuur, hoe oud de vliegdag ook is.</li>
+        <li><strong>Mislukt.</strong> Een transactie zonder factuurnummer gaat de volgende dag opnieuw mee, ook als
+            helios-sync het bericht gemist heeft. helios-sync herkent een factuur die al bestaat
+            (<a href="380-sync-eboekhouden-facturen.html#verwerking">10.1.9.3</a>). Na 3 mislukte uploads achter elkaar stopt
+            de run.</li>
+    </ul>
+    <p>
+        Code: <code>src/facturen/facturen-workflow.service.ts</code> in helios_ddwv. helios_ddwv verstuurt zelf geen
+        factuurmail. Na de upload gaat het zo verder:
+    </p>
+    <ol>
+        <li>Helios.js zet een bericht <code>factuur_ddwv</code> op MQTT (<a href="380-sync-eboekhouden-facturen.html#bericht">10.1.9.2</a>).</li>
+        <li>helios-sync maakt de factuur aan in e-Boekhouden, dat hem verwerkt en naar het lid mailt
+            (<a href="380-sync-eboekhouden-facturen.html#verwerking">10.1.9.3</a>).</li>
+        <li>helios-sync zet het factuurnummer (<code>EXT_REF</code>) en de link naar de factuur (<code>BETAAL_URL</code>)
+            in de transacties (<a href="380-sync-eboekhouden-facturen.html#terug">10.1.9.4</a>).</li>
+        <li>helios2email leest die uit de audit en stuurt de penningmeester om 23:55 een overzicht
+            (<a href="480-email-financieel.html#facturen">10.3.11.3</a>), en het lid de volgende ochtend een factuurbericht
+            (<a href="480-email-financieel.html#factuurbericht">10.3.11.4</a>).</li>
+    </ol>
+    <h3 id="factuurmail">De twee mails aan het lid</h3>
+    <p>
+        Het lid krijgt twee mails over dezelfde factuur, omdat de mail van e-Boekhouden niet altijd aankomt. Het
+        factuurbericht is tijdelijk en kan uit met <code>FACTUUR_BERICHT_LID=false</code> in helios2email.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th></th><th>Factuur</th><th>Factuurbericht</th></tr></thead>
+            <tbody>
+            <tr><td>Verstuurd door</td><td>e-Boekhouden, in opdracht van helios-sync</td><td>helios2email</td></tr>
+            <tr><td>Wanneer</td><td>Direct bij het aanmaken van de factuur, dus kort na 17:00</td><td>De volgende ochtend om 09:00 (<code>CRON_FACTUUR_LID</code>)</td></tr>
+            <tr><td>Aan</td><td>Het e-mailadres van de relatie in e-Boekhouden (<code>EMAIL</code> van het lid)</td><td>Het voorkeursadres van het lid (<code>GMAIL_VOORKEUR</code>)</td></tr>
+            <tr><td>Afzender</td><td><code>EB_DDWV_EMAIL</code> (standaard <code>ddwv@gezc.org</code>)</td><td><code>DDWV_EMAIL</code> (standaard <code>ddwv@gezc.org</code>)</td></tr>
+            <tr><td>Onderwerp</td><td><code>Factuur DDWV vliegdag 14-06-2027</code></td><td><code>Factuur &lt;factuurnummer&gt; DDWV vliegdag 14-06-2027</code></td></tr>
+            <tr><td>Inhoud</td><td>Een korte begeleidende tekst bij de factuur</td><td>Vliegdag, factuurnummer, bedrag en een link naar de factuur</td></tr>
+            <tr><td>Template</td><td>Geen; de tekst staat in de code. De opmaak van de factuur zelf is een sjabloon in e-Boekhouden</td><td><code>factuur-lid.html</code></td></tr>
+            <tr><td>Code</td><td><code>ddwvEmail</code> in <code>src/e-boekhouden/eboekhouden.worker.ts</code> (helios-sync)</td><td><code>src/e-mail/factuur_lid</code> (helios2email)</td></tr>
+            <tr><td>Meer</td><td><a href="380-sync-eboekhouden-facturen.html#verwerking">10.1.9.3</a></td><td><a href="480-email-financieel.html#factuurbericht">10.3.11.4</a></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="fouten">10.5.8.12 Foutmails</h2>
     <p>Alle foutmails gaan naar <code>DDWV_ERROR_EMAIL</code> (standaard <code>ict@gezc.org</code>):</p>
     <div class="tabel-scroll">
         <table>
@@ -329,6 +409,7 @@ npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre
             <tr><td><code>helios_ddwv: geen rooster</code></td><td>Geen rooster voor de vliegdag</td><td>Nee</td></tr>
             <tr><td><code>helios_ddwv: transacties al aangemaakt</code></td><td>De vliegdag heeft al DDWV transacties</td><td>Nee (niets dubbel)</td></tr>
             <tr><td><code>helios_ddwv: DDWV tarief ontbreekt</code></td><td>Een tarief van groep 20 ontbreekt of heeft geen bedrag</td><td>Nee</td></tr>
+            <tr><td><code>helios_ddwv: DDWV transacties niet gefactureerd</code></td><td>Een lid met te factureren transacties staat niet in de ledenlijst</td><td>Ja, niet gefactureerd</td></tr>
             <tr><td><code>helios_ddwv API Error</code> / <code>API Exception</code></td><td>Een aanroep van Helios.js mislukt (<a href="540-ddwv.html#fouten">10.5.5</a>)</td><td>Wat al geboekt was blijft staan; de dag is dan half geboekt. Verwijder de transacties van die dag en boek opnieuw met <code>transacties.cli</code>.</td></tr>
             <tr><td><code>helios_ddwv: transactie mail niet verstuurd</code></td><td>Mails aan leden niet verstuurd, met de ontvangers</td><td>Ja</td></tr>
             <tr><td><code>helios_ddwv: bezwaar mail niet verstuurd</code></td><td>De mail aan de coördinator niet verstuurd, met het bezwaar</td><td>Ja, het bezwaar staat in Helios</td></tr>
