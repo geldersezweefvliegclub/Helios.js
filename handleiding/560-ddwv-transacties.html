@@ -94,7 +94,9 @@ npm run transacties -- --vergelijk 2026-01-01 2026-12-31 rapport.txt</code></pre
         <code>--vergelijk</code> boekt niets: per dag rekent het de transacties uit en zet de verschillen per lid en
         tarief naast de transacties die al in Helios staan (bijvoorbeeld de transacties die vroeger door Helios PHP,
         <code>DDWV.MaakTransacties</code>, zijn aangemaakt). De mails van <code>transacties.cli</code> worden niet
-        gecontroleerd op bounces (<a href="#mail">10.5.8.5</a>).
+        gecontroleerd op bounces (<a href="#mail">10.5.8.5</a>). Dat gebeurt wel met
+        <code>docker exec helios_ddwv cron run transacties</code> (<a href="040-configuratie.html#cron">4.7</a>); let op:
+        <code>--datum</code> is daar de dag na de vliegdag.
     </p>
 
     <h2 id="wie">10.5.8.3 Wie betaalt</h2>

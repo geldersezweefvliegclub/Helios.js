@@ -118,6 +118,11 @@ HELIOS_PASSWORD=...</code></pre>
         </table>
     </div>
 
+    <p>
+        <strong>Met de hand starten.</strong> Iedere cron job kan ook direct gestart worden, met
+        <code>docker exec helios-sync cron run &lt;naam&gt;</code>; alle opdrachten staan in <a href="040-configuratie.html#cron-helios-sync">4.7</a>.
+    </p>
+
     <h2 id="fouten">10.1.5 Fouten, log en heartbeat</h2>
     <ul>
         <li>Een fout bij het synchroniseren van één lid, factuur of vliegtuig wordt gelogd en per mail gemeld aan
@@ -136,6 +141,7 @@ HELIOS_PASSWORD=...</code></pre>
         <table>
             <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>
             <tbody>
+            <tr><td><code>src/cron</code></td><td>Cron jobs met de hand starten: <code>@Cronjob</code> (het schema en de naam), <code>CronService</code> (Unix socket) en <code>cron.cli.ts</code> (de opdracht <code>cron</code>).</td></tr>
             <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (verbinding, abonnement, berichten omzetten naar events), de events en types, de heartbeat en <code>HealthServer</code> (<code>GET /Health</code>).</td></tr>
             <tr><td><code>src/helios</code></td><td>De REST API van Helios.js: <code>ApiService</code>, <code>LoginService</code>, <code>LedenService</code>, <code>VliegtuigenService</code>, <code>FacturenService</code>.</td></tr>
             <tr><td><code>src/google</code></td><td><code>GoogleWorker</code> (de synchronisatie), <code>GoogleAccountService</code> (Directory API), <code>GoogleMailService</code> (Gmail API).</td></tr>

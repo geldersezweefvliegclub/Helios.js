@@ -369,6 +369,100 @@ MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
         Nginx Proxy Manager houdt zelf ook een access log bij, in een eigen formaat.
     </p>
 
+    <h2 id="cron">4.7 Cron jobs met de hand starten</h2>
+    <p>
+        De cron jobs van helios2email, helios_ddwv, helios-sync en gsheet2helios kunnen ook direct gestart worden,
+        bijvoorbeeld na een storing. Dat gaat op de server, met de opdracht <code>cron</code> in de container:
+    </p>
+    <pre><code>docker exec helios2email cron list                                   # alle jobs, met schema en volgende run
+docker exec helios2email cron run dagrapport                         # nu starten, voor vandaag
+docker exec helios2email cron run dagrapport --datum 2026-06-17      # voor een andere dag</code></pre>
+    <ul>
+        <li><strong>Uitvoer.</strong> <code>cron run</code> wacht tot de job klaar is en toont de meldingen van de job; die
+            staan ook in de gewone log. De exit code is 0 als er geen fout gemeld is en anders 1. Ctrl-C stopt alleen het
+            meekijken, de job loopt door.</li>
+        <li><strong>Datum.</strong> De job werkt alsof het <code>--datum</code> is; zonder <code>--datum</code> is dat
+            vandaag. Een job die over gisteren gaat, neemt dus de dag vóór de datum: voor de transacties van vliegdag 16
+            juni is het <code>--datum 2026-06-17</code>. In de tabellen staat per job wat de datum is. Een datum in de
+            toekomst wordt geweigerd. Jobs zonder datum (&ndash;) werken altijd met de gegevens van nu.</li>
+        <li><strong>Niet dubbel tegelijk.</strong> Een job die al bezig is, wordt geweigerd. Valt het tijdstip van het
+            schema tijdens een run met de hand, dan begint de geplande run direct daarna.</li>
+        <li><strong>Mail en SMS.</strong> Een bericht dat al verstuurd is, wordt bij een nieuwe run opnieuw verstuurd. Buiten
+            productie wordt de e-mail opgeslagen in plaats van verstuurd (<a href="#email-omgeving">4.5</a>).</li>
+        <li><strong>Transacties en facturen</strong> (helios_ddwv) worden nooit dubbel gemaakt: wat al geboekt of
+            gefactureerd is, wordt overgeslagen. Start <code>facturen</code> op de dag zelf niet vóór het tijdstip van
+            <code>CRON_FACTUREN</code>: tot dat moment kan het lid nog bezwaar maken.</li>
+        <li><strong>Opdrachten in de log.</strong> Bij het opstarten zet iedere applicatie al zijn opdrachten in de
+            log.</li>
+        <li><strong>Lokaal.</strong> Zonder Docker: <code>npm run cron -- list</code>, terwijl de applicatie draait.</li>
+    </ul>
+    <div class="let-op">
+        <strong>Niet via internet.</strong> De opdracht praat met de draaiende applicatie via een Unix socket, een bestand
+        in de container (<code>/tmp/&lt;applicatie&gt;-cron.sock</code>) dat alleen de eigen gebruiker kan openen. Er is
+        geen poort en geen url voor. Alleen wie op de server <code>docker</code> mag gebruiken, kan een job starten.
+    </div>
+    <p>De naam na <code>docker exec</code> is de naam van de container, hier die uit het compose voorbeeld.</p>
+    <h3 id="cron-helios2email">helios2email</h3>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Opdracht</th><th>Wat</th><th><code>--datum</code> is</th></tr></thead>
+            <tbody>
+            <tr><td><code>docker exec helios2email cron run bounces</code></td><td>Niet afgeleverde mail opnieuw versturen naar het andere adres van het lid</td><td>&ndash;</td></tr>
+            <tr><td><code>docker exec helios2email cron run dagrapport</code></td><td>Dagrapport aan instructeurs en beheerders</td><td>de dag waarop de dagrapporten ingevoerd of gewijzigd zijn</td></tr>
+            <tr><td><code>docker exec helios2email cron run dbo-maandoverzicht</code></td><td>DBO maandoverzicht</td><td>een dag in de maand na het overzicht</td></tr>
+            <tr><td><code>docker exec helios2email cron run ddwv</code></td><td>Startlijst DDWV</td><td>de vliegdag</td></tr>
+            <tr><td><code>docker exec helios2email cron run dto-vluchten</code></td><td>Overzicht vluchten DBO en solisten voor de DTO</td><td>een dag in het laatste jaar van het overzicht</td></tr>
+            <tr><td><code>docker exec helios2email cron run facturen</code></td><td>Overzicht van de aangemaakte facturen</td><td>de dag waarop de facturen aangemaakt zijn</td></tr>
+            <tr><td><code>docker exec helios2email cron run factuur-lid</code></td><td>Factuurbericht DDWV aan leden</td><td>de dag na het aanmaken van de facturen</td></tr>
+            <tr><td><code>docker exec helios2email cron run herinnering-dagrapport</code></td><td>Herinnering om het dagrapport in te vullen</td><td>de vliegdag</td></tr>
+            <tr><td><code>docker exec helios2email cron run herinnering-diensten</code></td><td>Herinnering dienst per e-mail</td><td>drie dagen voor de dienst</td></tr>
+            <tr><td><code>docker exec helios2email cron run herinnering-diensten-sms</code></td><td>Herinnering dienst per SMS</td><td>de dag voor de dienst</td></tr>
+            <tr><td><code>docker exec helios2email cron run logboek</code></td><td>Dagelijks logboek aan de vliegers</td><td>de vliegdag</td></tr>
+            <tr><td><code>docker exec helios2email cron run medical-verlopen</code></td><td>Medical verloopt binnenkort of is verlopen</td><td>de dag vanaf waar gerekend wordt</td></tr>
+            <tr><td><code>docker exec helios2email cron run penningmeester</code></td><td>Vluchten van niet-leden aan de penningmeester</td><td>de vliegdag</td></tr>
+            <tr><td><code>docker exec helios2email cron run rollend</code></td><td>Meldingen rollend materieel uit de dagrapporten</td><td>de dag waarop de dagrapporten ingevoerd of gewijzigd zijn</td></tr>
+            <tr><td><code>docker exec helios2email cron run svs</code></td><td>Startlijst sleepvluchten</td><td>de vliegdag</td></tr>
+            <tr><td><code>docker exec helios2email cron run veiligheid</code></td><td>Veiligheidsmeldingen uit de dagrapporten</td><td>de dag waarop de dagrapporten ingevoerd of gewijzigd zijn</td></tr>
+            <tr><td><code>docker exec helios2email cron run vliegend</code></td><td>Meldingen vliegend materieel uit de dagrapporten</td><td>de dag waarop de dagrapporten ingevoerd of gewijzigd zijn</td></tr>
+            <tr><td><code>docker exec helios2email cron run vlucht-bevoegdheid</code></td><td>Vlucht zonder bevoegdheid</td><td>de vliegdag</td></tr>
+            <tr><td><code>docker exec helios2email cron run vlucht-geen-medical</code></td><td>Vlucht zonder geldig medical</td><td>de vliegdag</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <h3 id="cron-helios-ddwv">helios_ddwv</h3>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Opdracht</th><th>Wat</th><th><code>--datum</code> is</th></tr></thead>
+            <tbody>
+            <tr><td><code>docker exec helios_ddwv cron run beslissing</code></td><td>Beslissen of de DDWV dag doorgaat, met mail aan vliegers en crew</td><td>de dag voor de vliegdag</td></tr>
+            <tr><td><code>docker exec helios_ddwv cron run bounces</code></td><td>Niet afgeleverde mail opnieuw versturen naar het andere adres van het lid</td><td>&ndash;</td></tr>
+            <tr><td><code>docker exec helios_ddwv cron run facturen</code></td><td>DDWV transacties factureren in e-Boekhouden</td><td>de peildatum: gefactureerd wordt wat dan drie dagen geleden gemaild is</td></tr>
+            <tr><td><code>docker exec helios_ddwv cron run transacties</code></td><td>DDWV transacties boeken, met mail aan de leden</td><td>de dag na de vliegdag</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <h3 id="cron-helios-sync">helios-sync</h3>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Opdracht</th><th>Wat</th><th><code>--datum</code> is</th></tr></thead>
+            <tbody>
+            <tr><td><code>docker exec helios-sync cron run eboekhouden</code></td><td>Alle leden bijwerken in e-Boekhouden</td><td>&ndash;</td></tr>
+            <tr><td><code>docker exec helios-sync cron run fotoboek</code></td><td>Gebruikers en albums van het fotoboek bijwerken</td><td>&ndash;</td></tr>
+            <tr><td><code>docker exec helios-sync cron run glidernet</code></td><td>FLARM codes ophalen bij GliderNet</td><td>&ndash;</td></tr>
+            <tr><td><code>docker exec helios-sync cron run google</code></td><td>Google accounts van alle leden bijwerken</td><td>&ndash;</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <h3 id="cron-gsheet2helios">gsheet2helios</h3>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Opdracht</th><th>Wat</th><th><code>--datum</code> is</th></tr></thead>
+            <tbody>
+            <tr><td><code>docker exec gsheet2helios cron run sheets</code></td><td>Alle sheets verwerken</td><td>&ndash;</td></tr>
+            </tbody>
+        </table>
+    </div>
+
     <footer>Helios — GeZC</footer>
 </main>
 </div>

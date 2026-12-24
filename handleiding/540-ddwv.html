@@ -237,6 +237,11 @@ HELIOS_PASSWORD=...</code></pre>
         helios_ddwv opnieuw gestart worden.
     </p>
 
+    <p>
+        <strong>Met de hand starten.</strong> Iedere cron job kan ook direct gestart worden, met
+        <code>docker exec helios_ddwv cron run &lt;naam&gt;</code>; alle opdrachten staan in <a href="040-configuratie.html#cron-helios-ddwv">4.7</a>.
+    </p>
+
     <h2 id="fouten">10.5.5 Fouten en log</h2>
     <ul>
         <li>Mislukt een aanroep van Helios.js (netwerkfout of een foutstatus), dan logt de <code>APIService</code> de fout
@@ -277,6 +282,7 @@ HELIOS_PASSWORD=...</code></pre>
         <table>
             <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>
             <tbody>
+            <tr><td><code>src/cron</code></td><td>Cron jobs met de hand starten: <code>@Cronjob</code> (het schema en de naam), <code>CronService</code> (Unix socket) en <code>cron.cli.ts</code> (de opdracht <code>cron</code>).</td></tr>
             <tr><td><code>src/ddwv_beslissing</code></td><td>De scheduler (<code>ddwv-beslissing.scheduler.ts</code>), de workflow met de beslissing, het vastleggen in Helios en de mails (<code>ddwv-beslissing-workflow.service.ts</code>), de mail builder (<code>ddwv-mail.builder.ts</code>), de uitkomsten (<code>UitkomstBeslissing</code>) en de module.</td></tr>
             <tr><td><code>src/transacties</code></td><td>De scheduler (<code>transacties.scheduler.ts</code>), de workflow met wie wat betaalt en de mail aan de leden (<code>transacties-workflow.service.ts</code>), de mail builder met de bezwaarlink (<code>transacties-mail.builder.ts</code>) en de vergelijking met de transacties in Helios (<code>transacties-vergelijk.service.ts</code>). <code>src/transacties.cli.ts</code> boekt of vergelijkt met de hand.</td></tr>
             <tr><td><code>src/facturen</code></td><td>De scheduler (<code>facturen.scheduler.ts</code>), de workflow die bepaalt welke leden en vliegdagen gefactureerd worden (<code>facturen-workflow.service.ts</code>) en het moment van factureren, dat ook in de transactiemail staat (<code>factuur-moment.ts</code>).</td></tr>

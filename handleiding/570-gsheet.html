@@ -233,6 +233,11 @@ HELIOS_PASSWORD=...</code></pre>
     - ./sheets.json:/usr/src/app/sheets.json:ro         # GOOGLE_SHEETS_CONFIG=sheets.json
   networks: [backend, proxy]</code></pre>
 
+    <p>
+        <strong>Met de hand starten.</strong> Iedere cron job kan ook direct gestart worden, met
+        <code>docker exec gsheet2helios cron run &lt;naam&gt;</code>; alle opdrachten staan in <a href="040-configuratie.html#cron-gsheet2helios">4.7</a>.
+    </p>
+
     <h2 id="fouten">10.6.6 Fouten en log</h2>
     <ul>
         <li>Mislukt het inloggen, dan staat de fout in de log (<code>Error during scheduled process</code>) en gebeurt er
@@ -269,6 +274,7 @@ HELIOS_PASSWORD=...</code></pre>
         <table>
             <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>
             <tbody>
+            <tr><td><code>src/cron</code></td><td>Cron jobs met de hand starten: <code>@Cronjob</code> (het schema en de naam), <code>CronService</code> (Unix socket) en <code>cron.cli.ts</code> (de opdracht <code>cron</code>).</td></tr>
             <tr><td><code>src/main.ts</code>, <code>src/env.ts</code>, <code>src/app.module.ts</code></td><td>Start als NestJS application context (geen webserver; alleen <code>HealthServer</code> voor <code>GET /Health</code>), met Winston als logger; <code>.env</code> inlezen vóór de rest; configuratie (Joi schema) en de cron module.</td></tr>
             <tr><td><code>src/verwerk</code></td><td><code>VerwerkScheduler</code>: leest <code>sheets.json</code> en start de verwerking met <code>@Cron</code>. <code>VerwerkService.sheet2Vinkje</code>: de verwerking van één sheet, regel voor regel (<a href="580-gsheet-sheets.html#regel">10.6.8.2</a>). <code>dto/verwerk.dto.ts</code>: de velden van een sheet en de controle van <code>sheets.json</code> (<code>leesSheets</code>).</td></tr>
             <tr><td><code>src/google</code></td><td><code>GoogleService</code>: tabbladen en cellen lezen, cellen schrijven (Sheets API) en e-mail versturen (Gmail API).</td></tr>

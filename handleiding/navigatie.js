@@ -52,6 +52,7 @@ const HOOFDSTUKKEN = [
             {id: 'voorbeelden', titel: 'Voorbeelden'},
             {id: 'logging', titel: 'Logging'},
             {id: 'accesslog', titel: 'Access log'},
+            {id: 'cron', titel: 'Cron jobs met de hand starten'},
         ],
     },
     {

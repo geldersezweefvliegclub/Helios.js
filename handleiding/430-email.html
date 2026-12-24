@@ -202,6 +202,11 @@ HELIOS_PASSWORD=...</code></pre>
         helios2email opnieuw gestart worden.
     </p>
 
+    <p>
+        <strong>Met de hand starten.</strong> Iedere cron job kan ook direct gestart worden, met
+        <code>docker exec helios2email cron run &lt;naam&gt;</code>; alle opdrachten staan in <a href="040-configuratie.html#cron-helios2email">4.7</a>.
+    </p>
+
     <h2 id="fouten">10.3.5 Fouten, log en heartbeat</h2>
     <ul>
         <li>Mislukt een aanroep van Helios.js, dan logt de <code>APIService</code> de fout en stuurt een foutmail naar
@@ -223,6 +228,7 @@ HELIOS_PASSWORD=...</code></pre>
         <table>
             <thead><tr><th>Map</th><th>Inhoud</th></tr></thead>
             <tbody>
+            <tr><td><code>src/cron</code></td><td>Cron jobs met de hand starten: <code>@Cronjob</code> (het schema en de naam), <code>CronService</code> (Unix socket) en <code>cron.cli.ts</code> (de opdracht <code>cron</code>).</td></tr>
             <tr><td><code>src/e-mail/&lt;bericht&gt;</code></td><td>Per e-mail de scheduler, workflow, mail builder en module (zie <a href="#werking">10.3.2</a>).</td></tr>
             <tr><td><code>src/sms</code></td><td><code>MessageBirdService</code> en de SMS herinnering voor diensten.</td></tr>
             <tr><td><code>src/helios/services</code></td><td>De REST API van Helios.js: <code>APIService</code>, <code>LoginService</code> en een service per module (<code>LedenService</code>, <code>StartlijstService</code>, <code>AuditService</code>, ...). <code>LedenService</code> houdt de ledenlijst 5 minuten in het geheugen en zoekt leden daarin op ID op.</td></tr>
