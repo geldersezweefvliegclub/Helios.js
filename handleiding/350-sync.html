@@ -108,7 +108,8 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (verplicht).</td></tr>
             <tr><td><code>GOOGLE_CREDENTIALS_PATH</code>, <code>GOOGLE_ADMIN_EMAIL</code></td><td>Google service account en afzender, voor de foutmails (en de Google accounts, <a href="360-sync-google.html#configuratie">10.1.7.5</a>).</td></tr>
             <tr><td><code>ICT_EMAIL</code></td><td>Ontvanger van de foutmails, standaard <code>ict@gezc.org</code>.</td></tr>
-            <tr><td><code>VERZENDEN_EMAIL</code></td><td><code>false</code> = geen mails versturen, alleen loggen (ontwikkeling).</td></tr>
+            <tr><td><code>NODE_ENV</code></td><td>Alleen met <code>production</code> of <code>productie</code> wordt er e-mail verstuurd; de Docker image zet <code>production</code>. Anders wordt iedere mail opgeslagen als HTML bestand in <code>MAIL_LOG_DIR</code> (<a href="040-configuratie.html#email-omgeving">4.5</a>). De synchronisatie zelf (e-Boekhouden, Google, fotoboek) gaat in iedere omgeving door.</td></tr>
+            <tr><td><code>MAIL_LOG_DIR</code></td><td>Map waarin een niet verstuurde mail als HTML bestand komt, standaard <code>./mail-log/</code>, wordt zo nodig aangemaakt (<a href="040-configuratie.html#email-omgeving">4.5</a>).</td></tr>
             <tr><td><code>CRON_TIMEZONE</code></td><td>Tijdzone van de cron jobs, standaard <code>Europe/Amsterdam</code>.</td></tr>
             <tr><td><code>LOGGER_LEVEL</code>, <code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logniveau en de Seq server (<a href="040-configuratie.html#logging">4.5</a>).</td></tr>
             <tr><td><code>INSTANCE</code></td><td>Naam van de installatie, bijv. <code>Productie</code>; in de log en de heartbeat.</td></tr>

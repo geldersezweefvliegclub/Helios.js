@@ -218,7 +218,7 @@
             naam van het lid ("Beste"). De teksten zijn die van de GeZC.</li>
         <li><strong>Aanpassen.</strong> De templates zitten in de image (<code>/usr/src/app/templates</code>). Pas ze aan
             in de repository en bouw een nieuwe image, of koppel een eigen map met een volume op die plek.</li>
-        <li><strong>Niet versturen.</strong> Met <code>VERZENDEN_EMAIL=false</code> gaat er geen e-mail uit; de sheet en
+        <li><strong>Niet versturen.</strong> Buiten productie (<code>NODE_ENV</code>) gaat er geen e-mail uit; de sheet en
             Helios worden wel bijgewerkt (<a href="570-gsheet.html#configuratie">10.6.5</a>).</li>
         <li><strong>Mislukt versturen.</strong> De fout staat in de log; de status is dan al geschreven, dus de e-mail
             wordt niet opnieuw geprobeerd.</li>

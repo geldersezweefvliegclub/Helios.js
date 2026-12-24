@@ -305,6 +305,35 @@ MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
         <a href="https://datalust.co/docs/api-keys">API keys</a>.
     </p>
 
+    <h3 id="email-omgeving">E-mail: alleen in productie</h3>
+    <p>
+        De koppelingen die e-mail versturen (helios-sync, helios2chat, helios2email, helios_ddwv en gsheet2helios) doen
+        dat alleen als <code>NODE_ENV</code> op <code>production</code> of <code>productie</code> staat (hoofdletters
+        maken niet uit). Bij iedere andere waarde, en ook als <code>NODE_ENV</code> ontbreekt, gaat er geen mail uit. Zo
+        krijgen leden nooit mail van een ontwikkelomgeving.
+    </p>
+    <ul>
+        <li><strong>Opgeslagen als HTML bestand.</strong> Een mail die niet verstuurd wordt, komt volledig (met logo) als
+            HTML bestand in de map <code>MAIL_LOG_DIR</code>, standaard <code>./mail-log/</code> in de map van de
+            koppeling. Bestaat de map niet, dan wordt hij aangemaakt. Dit staat los van <code>LOGGER_LEVEL</code>.</li>
+        <li><strong>Bekijken in de browser.</strong> In de log staat (niveau <code>info</code>) een regel met de link
+            naar het bestand, de afzender, de ontvangers en het onderwerp. Klik op de link in de console van WebStorm, of
+            plak hem in de adresbalk van de browser:
+            <pre><code>info: E-mail niet verstuurd (geen productie), opgeslagen als file:///home/gebruiker/helios2email/mail-log/2027-04-06T19-00-00-000Z-1a2b3c4d.html {"context":"GoogleService","mail":{"from":"ddwv@example.org","subject":"...","to":"lid@example.org"}}</code></pre></li>
+        <li><strong>Gegevens van leden.</strong> In de bestanden kunnen gegevens van leden staan. Ze worden niet vanzelf
+            opgeruimd; je kunt de map altijd weggooien. <code>mail-log</code> staat in <code>.gitignore</code> en
+            <code>.dockerignore</code>; kies je een andere map in het project, zet die daar dan ook in.</li>
+        <li><strong>Productie.</strong> De Docker images zetten zelf <code>NODE_ENV=production</code>. Staat
+            <code>NODE_ENV</code> ook in de <code>.env</code> of <code>docker-compose.yml</code>, dan geldt die waarde:
+            een andere waarde dan <code>production</code> of <code>productie</code> zet daar dus alle e-mail uit, ook de
+            foutmails.</li>
+        <li><strong>Controleren.</strong> Bij het opstarten staat in de log of er verstuurd wordt, bijv.
+            <code>NODE_ENV=production: e-mail wordt verstuurd</code>.</li>
+        <li><strong>Alleen e-mail.</strong> SMS (<code>VERZENDEN_SMS</code>) en Google Chat (<code>VERZENDEN_CHAT</code>)
+            hebben een eigen instelling. Het bijwerken van Helios, e-Boekhouden, Google en het fotoboek gaat in iedere
+            omgeving door. Laat <code>HELIOS_URL</code> bij het ontwikkelen dus niet naar productie wijzen.</li>
+    </ul>
+
     <h3>Minder of meer loggen</h3>
     <ul>
         <li><code>IGNORE_LOGGING</code> sluit functies uit die veel berichten geven, bijv. <code>*.GetObjects</code>.</li>

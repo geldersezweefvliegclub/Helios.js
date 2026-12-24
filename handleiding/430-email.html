@@ -153,7 +153,9 @@ HELIOS_PASSWORD=...</code></pre>
             <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Account waarnamens het service account mailt; de standaard afzender (verplicht).</td></tr>
             <tr><td><code>GOOGLE_DOMAIN</code></td><td>Domein van het <code>GMAIL</code> adres van een lid, standaard <code>gezc.org</code>.</td></tr>
             <tr><td><code>TEMPLATE_PATH</code></td><td>Map met de HTML templates en het logo, standaard <code>./templates</code>.</td></tr>
-            <tr><td><code>VERZENDEN_EMAIL</code>, <code>VERZENDEN_SMS</code></td><td><code>false</code> = niets versturen, alleen loggen wat verstuurd zou worden (ontwikkeling).</td></tr>
+            <tr><td><code>NODE_ENV</code></td><td>Alleen met <code>production</code> of <code>productie</code> wordt er e-mail verstuurd; de Docker image zet <code>production</code>. Anders wordt iedere mail opgeslagen als HTML bestand in <code>MAIL_LOG_DIR</code> (<a href="040-configuratie.html#email-omgeving">4.5</a>).</td></tr>
+            <tr><td><code>MAIL_LOG_DIR</code></td><td>Map waarin een niet verstuurde mail als HTML bestand komt, standaard <code>./mail-log/</code>, wordt zo nodig aangemaakt (<a href="040-configuratie.html#email-omgeving">4.5</a>).</td></tr>
+            <tr><td><code>VERZENDEN_SMS</code></td><td><code>false</code> = geen SMS versturen, alleen loggen. Staat los van <code>NODE_ENV</code>: zet hem bij het ontwikkelen zelf op <code>false</code>.</td></tr>
             <tr><td><code>MESSAGEBIRD_API_KEY</code>, <code>MESSAGEBIRD_ORIGINATOR</code></td><td>SMS via MessageBird: API key en afzendernaam (standaard <code>GeZC</code>).</td></tr>
             <tr><td><code>CRON_...</code></td><td>Tijdstip per bericht, als cron expressie; zie de tabel hieronder.</td></tr>
             <tr><td><code>FACTUUR_BERICHT_LID</code></td><td><code>false</code> = geen factuurbericht aan leden (<a href="480-email-financieel.html#factuurbericht">10.3.11.4</a>); standaard aan.</td></tr>

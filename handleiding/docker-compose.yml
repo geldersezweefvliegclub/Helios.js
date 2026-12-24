@@ -204,7 +204,6 @@ services:
   #     #DTO_EMAIL: "email adres DTO"
   #     #DBO_MAANDOVERZICHT_EMAIL: "email adres DBO maandoverzicht"
   #     #LEDEN_EMAIL: "email adres ledenadministratie"
-  #     VERZENDEN_EMAIL: "true"               # false: alleen loggen wat er verstuurd zou worden
   #
   #     # Logging sectie
   #     LOGGER_SERVER_URL: "http://seq:5341"
@@ -212,7 +211,7 @@ services:
   #
   #     # applicatie sectie
   #     INSTANCE: "productie"                 # iedere installatie een eigen INSTANCE (heartbeat)
-  #     NODE_ENV: "production"
+  #     NODE_ENV: "production"                # alleen dan wordt er e-mail verstuurd (handleiding 4.5)
   #     TZ: "Europe/Amsterdam"                # pas TZ alleen aan als er een goede reden is
   #   volumes:
   #     - ./helios2email/google-sa.json:/data/google-sa.json:ro
