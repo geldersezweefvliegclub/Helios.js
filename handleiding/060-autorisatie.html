@@ -49,13 +49,13 @@
     </p>
 
     <h2 id="inloggen">6.2 Inloggen: Google en lokaal</h2>
-    <p>Er zijn twee manieren om in te loggen. Welke iemand moet gebruiken, hangt af van het lidtype:</p>
+    <p>Voor mensen zijn er twee manieren om in te loggen; een koppeling logt in met een sleutel (<a href="345-koppelingen-sleutel.html">10.0</a>). Welke iemand moet gebruiken, hangt af van het lidtype:</p>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th></th><th>Google</th><th>Lokaal</th></tr></thead>
             <tbody>
-            <tr><td>Voor wie</td><td>Clubleden met een Google account van de club: lidtype Student, Erelid, Lid, Jeugdlid, Private owner, Veteraan, met een ingevuld GMail veld</td><td>Donateurs, DDWV'ers, cursisten, systeem accounts en koppelingen</td></tr>
-            <tr><td>Hoe</td><td>Pegasus stuurt naar <code>/Login/Google</code>, de gebruiker logt in bij Google (met tweede factor), Google stuurt terug naar <code>/Login/Google/callback</code></td><td><code>Login/Login</code> met inlognaam en wachtwoord, of Basic authentication bij ieder verzoek (koppelingen)</td></tr>
+            <tr><td>Voor wie</td><td>Clubleden met een Google account van de club: lidtype Student, Erelid, Lid, Jeugdlid, Private owner, Veteraan, met een ingevuld GMail veld</td><td>Donateurs, DDWV'ers, cursisten en de starttoren; niet voor een systeem account</td></tr>
+            <tr><td>Hoe</td><td>Pegasus stuurt naar <code>/Login/Google</code>, de gebruiker logt in bij Google (met tweede factor), Google stuurt terug naar <code>/Login/Google/callback</code></td><td><code>Login/Login</code> met inlognaam en wachtwoord, of Basic authentication bij ieder verzoek</td></tr>
             <tr><td>Controle</td><td>Geverifieerd e-mailadres van het club domein (<code>GOOGLE_DOMAIN</code>), actief lid met dat GMail adres en een Google lidtype</td><td>Wachtwoord (bcrypt), blokkade na 5 mislukte pogingen (15 minuten, per IP adres + inlognaam)</td></tr>
             <tr><td>Tweede factor</td><td>Via Google, af te dwingen in de Google Admin console</td><td>Geen; daarom strengere regels voor beheerrollen (zie onder)</td></tr>
             </tbody>
@@ -66,9 +66,10 @@
         <li>Helios.js geeft een <strong>access token</strong> (1 uur) en een <strong>refresh token</strong> (30 dagen, in een
             httpOnly cookie). Ieder verzoek stuurt het access token mee (<code>Authorization: Bearer …</code>); is het
             verlopen, dan haalt Pegasus met de cookie een nieuw op via <code>Login/refresh</code> (zie 6.9).</li>
-        <li>In het token staat <em>hoe</em> iemand ingelogd is (<code>google</code> of <code>lokaal</code>). Een clublid
+        <li>In het token staat <em>hoe</em> iemand ingelogd is (<code>google</code>, <code>lokaal</code> of <code>sleutel</code>). Een clublid
             met een Google account wordt geweigerd als zijn token van een lokale login komt.</li>
         <li>Een clublid met een Google account kan niet lokaal inloggen (403 "Clubleden loggen in met Google").</li>
+        <li>Een systeem account kan niet met een wachtwoord inloggen, ook niet met Basic authentication (403).</li>
         <li>Is <code>GOOGLE_CLIENT_ID</code> leeg, dan staat Google uit en logt iedereen lokaal in, handig voor testen
             (zie <a href="040-configuratie.html#helios">4.2</a>).</li>
     </ul>
@@ -80,7 +81,8 @@
             <tbody>
             <tr><td>Standaard</td><td>5</td><td>30 dagen</td></tr>
             <tr><td>Lokaal account met beheerrol</td><td>12</td><td>1 dag</td></tr>
-            <tr><td>Lidtype Systeem account (koppeling)</td><td>32</td><td>30 dagen</td></tr>
+            <tr><td>Starttoren</td><td>12</td><td>30 dagen</td></tr>
+            <tr><td>Lidtype Systeem account (koppeling)</td><td>32, maar inloggen met een wachtwoord wordt geweigerd</td><td>Geen; access token van 15 minuten</td></tr>
             </tbody>
         </table>
     </div>
@@ -123,11 +125,20 @@
             beperken een systeem account niet, net als de beheerder
             (<code>PermissieService.heeftOnbeperkteDataToegang()</code>).</li>
         <li>Een systeem account heeft daarom <strong>geen extra rol</strong> nodig (zoals DDWV Beheerder of Instructeur).
-            Het heeft ook geen beheerrol, dus het refresh token blijft 30 dagen geldig; wel geldt een wachtwoord van
-            minimaal 32 tekens.</li>
+            </li>
+        <li><strong>Inloggen</strong> kan alleen met een sleutel, niet met een wachtwoord (zie hieronder). Geef dit lidtype
+            daarom alleen aan koppelingen: een mens met dit lidtype kan niet inloggen in Pegasus. De starttoren heeft
+            een eigen lidtype (zie hieronder).</li>
         <li>Afscherming van velden (6.7): een systeem account krijgt alle gegevens van een lid, behalve wachtwoord en
             inlognaam.</li>
     </ul>
+    <h3 id="sleutel">Inloggen met een sleutel</h3>
+    <p>
+        Een koppeling heeft een privésleutel, waarmee hij bij iedere login een korte verklaring ondertekent
+        (<code>POST Login/Systeem</code>). Helios.js bewaart alleen de publieke sleutel. Waarom dat zo is, en hoe je
+        sleutels maakt, uitdeelt en intrekt, staat in <a href="345-koppelingen-sleutel.html">10.0</a>.
+    </p>
+
     <p>Welke functies iedere koppeling gebruikt, staat bij de koppeling in de paragraaf "Toegang tot Helios.js":</p>
     <div class="tabel-scroll">
         <table>
@@ -148,6 +159,28 @@
         (zoals <code>Diensten.AddObject</code>) zijn in die migratie als verwijderd gemarkeerd. Krijgt een koppeling een
         nieuwe functie, dan moet die er voor lidtype 613 bij. De Login endpoints doen geen <code>heeftToegang</code> en
         hebben geen regel nodig.
+    </p>
+
+    <h3 id="starttoren">Starttoren</h3>
+    <p>
+        De pc in de starttoren logt in Pegasus in met een eigen account met het lidtype <strong>Starttoren</strong> (614).
+        Voor dat account geldt:
+    </p>
+    <ul>
+        <li><strong>Inloggen</strong> gaat met inlognaam en wachtwoord (minimaal 12 tekens). Na 5 mislukte pogingen is de
+            inlognaam vanaf dat IP adres 15 minuten geblokkeerd. Het account heeft geen beheerrol: de pc blijft 30 dagen
+            ingelogd, en ieder gebruik verlengt dat (6.9). Kies dus een lang, willekeurig wachtwoord.</li>
+        <li><strong>Welke functies</strong> het mag gebruiken: alles van Iedereen en van de rol Starttoren (2711). Het
+            lidtype geeft die rol vanzelf; regels voor lidtype 614 zelf zijn niet nodig. Aanpassen doe je bij de rol
+            Starttoren op het scherm <em>Toegangsrechten</em>.</li>
+        <li><strong>Welke gegevens</strong>: starts en aanmeldingen van iedereen, maar alleen van <strong>vandaag</strong>;
+            daginfo invullen; reserveringen bekijken; de ledenlijst met telefoon, noodnummer en medical. Privévliegtuigen
+            aanpassen mag, clubvliegtuigen niet. Dagrapporten, logboeken en progressie van leden ziet het niet.</li>
+        <li>Het account is geen lid: je kunt het niet kiezen als vlieger, inzittende of voor een dienst.</li>
+    </ul>
+    <p>
+        Geef het account geen andere rollen. De migratie <code>20261225110000_lidtype_starttoren</code> maakt het lidtype
+        en zet het bestaande account van de starttoren (Systeem account met de rol Starttoren) om; de pc blijft ingelogd.
     </p>
 
     <h2 id="permissies">6.4 De permissietabel (ref_permissie)</h2>
@@ -338,8 +371,8 @@ private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data
         <li>Een herstart van Helios.js maakt niet uit: de refresh tokens staan in de database.</li>
         <li>Zolang de computer aan staat en Pegasus open is, blijft de gebruiker dus onbeperkt ingelogd, ook 's nachts.
             Staat de computer langer uit dan het refresh token geldig is (30 dagen, of 1 dag voor een lokaal account met
-            beheerrol), dan moet opnieuw ingelogd worden. Gebruik in de starttoren daarom een account met de rol
-            Starttoren en geen beheerrol.</li>
+            beheerrol), dan moet opnieuw ingelogd worden. Gebruik in de starttoren daarom het account met het
+            lidtype Starttoren (6.3) en geen beheerrol.</li>
         <li><strong>Lukt vernieuwen niet</strong> (het refresh token is ingetrokken of verlopen, het lid is verwijderd, of
             de <code>JWT_REFRESH_TOKEN_SECRET</code> is gewijzigd), dan logt de timer de gebruiker uit en toont de login
             pagina. Tot de volgende timer (hooguit 10 minuten) geeft een verzoek een foutmelding.</li>

@@ -292,7 +292,9 @@
             compose bestand en maak het bestand met instellingen (bijvoorbeeld <code>helios_ddwv.env</code>, een kopie van
             <code>.env.example</code> uit de repository, bij flarm.js <code>example.env</code>). Iedere koppeling heeft een eigen lokaal account in Helios met de
             lidtype <strong>Systeem account</strong> (<a href="060-autorisatie.html#systeemaccount">6.3</a>), zonder extra rol; zet dat in
-            <code>HELIOS_URL</code>, <code>HELIOS_USERNAME</code> en <code>HELIOS_PASSWORD</code>. Wat iedere koppeling
+            <code>HELIOS_URL</code> en <code>HELIOS_USERNAME</code>. Een koppeling heeft geen wachtwoord maar een privésleutel:
+            maak die met <code>docker exec helios sleutel maak &lt;inlognaam&gt; &gt; helios-sleutel.pem</code> en zet de plek
+            in <code>HELIOS_SLEUTEL_PATH</code> (<a href="345-koppelingen-sleutel.html">10.0</a>). Wat iedere koppeling
             verder nodig heeft staat in zijn paragraaf van <a href="350-sync.html">hoofdstuk 10</a>: helios-sync (<a href="350-sync.html">10.1</a>), helios2chat
             (<a href="400-chat.html">10.2</a>), helios2email (<a href="430-email.html">10.3</a>), flarm.js
             (<a href="500-flarm.html">10.4</a>), helios_ddwv (<a href="540-ddwv.html">10.5</a>) en gsheet2helios

@@ -96,19 +96,18 @@
 
     <h2 id="helios">10.6.3 Toegang tot Helios.js</h2>
     <p>
-        gsheet2helios gebruikt de REST API van Helios.js met een eigen lokaal account. De url, de inlognaam en het
-        wachtwoord staan in <code>.env</code>:
+        gsheet2helios gebruikt de REST API van Helios.js met een eigen lokaal account. De url, de inlognaam en de plek
+        van de privésleutel staan in <code>.env</code>:
     </p>
     <pre><code>HELIOS_URL=https://&lt;helios.js api&gt;/
 HELIOS_USERNAME=gsheet2helios
-HELIOS_PASSWORD=...</code></pre>
+HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
     <p>
-        De eerste verwerking na het opstarten logt in met <code>Login/Login</code> (Basic authentication); de volgende
-        verwerkingen gebruiken dezelfde sessie. Daarna blijft gsheet2helios ingelogd zoals de starttoren: iedere 10
-        minuten vernieuwt het het access token met de <code>Refresh</code> cookie (<code>Login/refresh</code>), ook als er
-        geen verwerking draait; bij een 401 vernieuwt het en probeert het verzoek één keer opnieuw, en alleen als vernieuwen
-        niet lukt logt het opnieuw in (<a href="330-module-login.html#bijzonderheden">9.25.6</a>). Mislukt inloggen, dan
-        staat dat in de log en probeert de volgende verwerking het opnieuw.
+        gsheet2helios logt in met een verklaring die het ondertekent met zijn privésleutel (<code>Login/Systeem</code>, <a href="345-koppelingen-sleutel.html">10.0</a>), niet met een
+        wachtwoord, en krijgt een access token van 15 minuten. Iedere 10 minuten logt het opnieuw in; krijgt een verzoek
+        toch een 401, dan logt het opnieuw in en probeert het verzoek één keer opnieuw
+        (<a href="330-module-login.html#bijzonderheden">9.25.6</a>). De eerste verwerking na het opstarten logt in, de volgende gebruiken dezelfde sessie. Mislukt inloggen, dan
+        staat dat in de log en probeert de koppeling het opnieuw.
     </p>
     <p>
         Het account heeft het lidtype <strong>Systeem account</strong>
@@ -189,7 +188,8 @@ HELIOS_PASSWORD=...</code></pre>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
             <tbody>
             <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api, bijv. <code>https://helios.example.org/api/</code> (verplicht).</td></tr>
-            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (<a href="#helios">10.6.3</a>) (verplicht).</td></tr>
+            <tr><td><code>HELIOS_SLEUTEL_PATH</code></td><td>Bestand met de privésleutel (PEM) van dat account (<a href="345-koppelingen-sleutel.html">10.0</a>), verplicht. Komt niet in git of in de image.</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code></td><td>Inlognaam van het account van de koppeling in Helios.js, met het lidtype Systeem account (<a href="#helios">10.6.3</a>) (verplicht).</td></tr>
             <tr><td><code>GOOGLE_SHEETS_CONFIG</code></td><td>Pad naar de lijst met sheets, bijv. <code>sheets.json</code> (verplicht). Wordt één keer gelezen bij het opstarten.</td></tr>
             <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Pad naar de JSON sleutel van het Google service account (verplicht). Bestaat het bestand niet, dan staat dat bij het opstarten in de log en geeft iedere sheet een fout.</td></tr>
             <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Account waarnamens het service account de sheets leest en schrijft en de e-mails verstuurt; ook de afzender (verplicht).</td></tr>

@@ -109,7 +109,7 @@
         <tr><td><code>isBeheerderDDWV</code></td><td>Heeft de gebruiker de rol beheerder DDWV?</td></tr>
         <tr><td><code>isInstructeur</code></td><td>Heeft de gebruiker de rol instructeur?</td></tr>
         <tr><td><code>isCIMT</code></td><td>Heeft de gebruiker de rol CIMT?</td></tr>
-        <tr><td><code>isStarttoren</code></td><td>Is de gebruiker de starttoren?</td></tr>
+        <tr><td><code>isStarttoren</code></td><td>Is de gebruiker de starttoren: het lidtype Starttoren of de rol Starttoren?</td></tr>
         <tr><td><code>isRooster</code></td><td>Heeft de gebruiker de rol roostermaker?</td></tr>
         <tr><td><code>isRapporteur</code></td><td>Heeft de gebruiker de rol rapporteur?</td></tr>
         <tr><td><code>isDDWVCrew</code></td><td>Hoort de gebruiker bij de DDWV crew?</td></tr>
@@ -126,7 +126,7 @@
         <tr><td><code>heeftOnbeperkteDataToegang</code></td><td>Beheerder of systeem account: de controles op de gegevens (<code>heeftDataToegang</code> en de filters in de controllers) beperken dit account niet. Welke endpoints het mag, blijft <code>heeftToegang</code> bepalen (<a href="060-autorisatie.html#systeemaccount">6.3</a>).</td></tr>
         <tr><td><code>ikBenHetZelf</code></td><td>Is het gevraagde lid de ingelogde gebruiker zelf?</td></tr>
         <tr><td><code>heeftBeheerRol</code></td><td>Heeft het account een rol waarmee het veel kan (beheerder, beheerder DDWV, CIMT, instructeur)? Gebruikt voor strengere wachtwoorden en kortere sessies.</td></tr>
-        <tr><td><code>minimaleWachtwoordLengte</code></td><td>De minimale lengte van een nieuw wachtwoord, afhankelijk van de rollen en het lidtype van het account (32 voor een systeem account).</td></tr>
+        <tr><td><code>minimaleWachtwoordLengte</code></td><td>De minimale lengte van een nieuw wachtwoord, afhankelijk van de rollen en het lidtype van het account (12 voor een beheerrol en de starttoren, 32 voor een systeem account).</td></tr>
         <tr><td><code>hasPrivacy</code></td><td>Geldt de privacy-instelling van de gebruiker? Niet voor beheerders, instructeurs, CIMT en starttoren.</td></tr>
         <tr><td><code>heeftRol</code></td><td>privé: staat de rol in de lijst <code>ROLLEN_ID</code> van het lid?</td></tr>
         <tr><td><code>zoekEndpoints</code></td><td>privé: zoekt bij het opstarten alle controller methodes met een route op en maakt daar de lijst met endpoints en wildcards van.</td></tr>

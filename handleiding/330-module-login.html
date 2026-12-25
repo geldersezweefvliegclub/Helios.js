@@ -16,11 +16,11 @@
 <main>
     <h1>9.25 Login</h1>
     <p>
-        De module Login regelt het inloggen: clubleden loggen in met Google, DDWV'ers, donateurs en systeem accounts
-        lokaal met inlognaam en wachtwoord. Na het inloggen krijgt de gebruiker een access token en een refresh token
+        De module Login regelt het inloggen: clubleden loggen in met Google, DDWV'ers en donateurs
+        lokaal met inlognaam en wachtwoord, koppelingen (systeem accounts) met een sleutel. Na het inloggen krijgt een gebruiker een access token en een refresh token
         (in een httpOnly cookie), waarmee de browser ingelogd blijft. De module controleert ook het token bij ieder
         verzoek aan de andere modules. Gebruikt door het inlogscherm van Pegasus en door koppelingen (bijv.
-        helios-sync, flarm.js) die met Basic authentication of een access token werken. De werking op hoofdlijnen
+        helios-sync, flarm.js) die met een sleutel inloggen. De werking op hoofdlijnen
         staat in <a href="060-autorisatie.html#inloggen">6.2 Inloggen</a>; deze paragraaf beschrijft de code.
     </p>
 
@@ -30,17 +30,22 @@
             <code>prisma/schema/Login.prisma</code>. Eén record per ingelogd apparaat: lid, token ID (jti), hash van
             het refresh token en het tijdstip waarop het verloopt. De leden zelf komen uit <code>ref_leden</code> via
             de <code>LedenService</code>.</li>
+        <li><strong>Tabel</strong> — <code>oper_login_sleutels</code>, model <code>AuthSleutel</code> in
+            <code>prisma/schema/LoginSleutel.prisma</code>. De publieke sleutels van de systeem accounts: lid, kenmerk
+            (<code>KID</code>, de sha256 van de sleutel), sleutel, omschrijving en laatst gebruikt.</li>
         <li><strong>Gegenereerde DTO's</strong> — <code>AuthUserDto</code> c.s. bestaan (zie
             <a href="080-opbouw.html#prisma">8.1</a>), maar worden door de module niet gebruikt.</li>
         <li><code>LoginDTO</code> (in <code>login.controller.ts</code>) — de body van <code>POST /Login/Login</code>:
             <code>Inlognaam</code> en <code>Wachtwoord</code>.</li>
+        <li><code>SysteemLoginDTO</code> (in <code>loginDTO.ts</code>) — de body van <code>POST /Login/Systeem</code>:
+            <code>Verklaring</code>.</li>
         <li><code>loginDTO.ts</code> — <code>LoginResponse</code> (access en refresh token met geldigheid, resultaat van de service),
             <code>LoginTokenResponse</code> (alleen het access token, het antwoord aan de client),
             <code>UserInfo</code> en <code>UserInfoRollen</code> (lid en zijn rollen, zoals <code>isBeheerder</code> en <code>isTechnicus</code>; antwoord van GetUserInfo),
             en <code>LoginMethoden</code> (welke manieren van inloggen aan staan).</li>
         <li><code>token-payload.interface.ts</code> — <code>TokenPayload</code> (inhoud van een token:
-            <code>LidID</code>, <code>jti</code>, <code>methode</code>) en <code>LoginMethode</code>
-            (<code>'google'</code> of <code>'lokaal'</code>).</li>
+            <code>LidID</code>, <code>jti</code>, <code>methode</code>, en bij een systeem account <code>kid</code>) en
+            <code>LoginMethode</code> (<code>'google'</code>, <code>'lokaal'</code> of <code>'sleutel'</code>).</li>
     </ul>
 
     <h2 id="swagger">9.25.2 Swagger</h2>
@@ -62,6 +67,7 @@
         <tbody>
         <tr><td><code>login</code></td><td><code>POST /<wbr>Login/<wbr>Login</code><br>guard <code>LocalAuthGuard</code></td><td>Lokaal inloggen met inlognaam en wachtwoord in de body; geeft de tokens terug en zet de refresh cookie.</td></tr>
         <tr><td><code>loginGet</code></td><td><code>GET /<wbr>Login/<wbr>Login</code><br>guard <code>basic-auth</code></td><td>Lokaal inloggen met Basic authentication, zoals Pegasus doet; verder gelijk aan <code>login</code>.</td></tr>
+        <tr><td><code>loginSysteem</code></td><td><code>POST /<wbr>Login/<wbr>Systeem</code><br>geen</td><td>Een koppeling ruilt een ondertekende verklaring in voor een access token van 15 minuten; geen refresh token en geen cookie.</td></tr>
         <tr><td><code>methoden</code></td><td><code>GET /<wbr>Login/<wbr>Methoden</code><br>geen</td><td>Vertelt welke manieren van inloggen aan staan, zodat Pegasus de juiste knoppen toont.</td></tr>
         <tr><td><code>google</code></td><td><code>GET /<wbr>Login/<wbr>Google</code><br>guard <code>GoogleAuthGuard</code></td><td>Start inloggen met Google; de guard stuurt de browser door naar Google, de methode zelf doet niets.</td></tr>
         <tr><td><code>googleCallback</code></td><td><code>GET /<wbr>Login/<wbr>Google/<wbr>callback</code><br>guard <code>GoogleAuthGuard</code></td><td>Hier komt de browser terug van Google. Bij succes wordt de refresh cookie gezet en gaat de browser naar Pegasus <code>/<wbr>login/<wbr>callback</code>; bij een fout naar <code>/<wbr>login?fout=</code>.</td></tr>
@@ -81,10 +87,13 @@
         <tbody>
         <tr><td><code>googleDomein</code></td><td>Geeft het Google Workspace domein van de club, of niets als inloggen met Google niet ingesteld is.</td></tr>
         <tr><td><code>isGoogleIngeschakeld</code></td><td>Zegt of inloggen met Google aan staat.</td></tr>
-        <tr><td><code>controleerLoginMethode</code></td><td>Weigert (401) een clublid dat met Google moet inloggen maar een token van een lokale login gebruikt.</td></tr>
+        <tr><td><code>controleerLoginMethode</code></td><td>Weigert (401) een clublid dat met Google moet inloggen maar een token van een lokale login gebruikt, en een systeem account met een token dat niet met een sleutel verkregen is.</td></tr>
         <tr><td><code>moetGoogleGebruiken</code></td><td>Zegt of dit lid met Google moet inloggen: Google aan, een lidtype met Google account en een ingevulde <code>GMAIL</code>.</td></tr>
         <tr><td><code>login</code></td><td>Maakt het access en refresh token voor een lid en slaat het refresh token op. Een lokaal account met een beheerrol krijgt een kortere sessie (1 dag).</td></tr>
-        <tr><td><code>verifyUser</code></td><td>Controleert inlognaam en wachtwoord bij lokaal inloggen en Basic authentication, inclusief de blokkade na te veel mislukte pogingen. Een clublid dat Google moet gebruiken krijgt 403.</td></tr>
+        <tr><td><code>verifyUser</code></td><td>Controleert inlognaam en wachtwoord bij lokaal inloggen en Basic authentication, inclusief de blokkade na te veel mislukte pogingen. Een clublid dat Google moet gebruiken en een systeem account krijgen 403.</td></tr>
+        <tr><td><code>loginSysteem</code></td><td>Controleert de verklaring van een koppeling en maakt het access token. De reden van een weigering staat alleen in de log.</td></tr>
+        <tr><td><code>controleerSleutel</code></td><td>Controleert bij ieder verzoek van een systeem account dat zijn sleutel en account nog geldig zijn, zodat intrekken direct werkt.</td></tr>
+        <tr><td><code>registreerVerklaring</code></td><td>Onthoudt gebruikte verklaringen tot ze verlopen zijn; een tweede keer wordt geweigerd.</td></tr>
         <tr><td><code>wachtwoordKlopt</code></td><td>Vergelijkt het wachtwoord met de opgeslagen hash, zowel de bcrypt hash als een oude sha1 hash.</td></tr>
         <tr><td><code>verifyGoogleUser</code></td><td>Controleert dat het Google account geverifieerd is, van het club domein komt en bij een actief clublid hoort.</td></tr>
         <tr><td><code>veryifyUserRefreshToken</code></td><td>Controleert het refresh token tegen de database en laat het oude token na een korte overgangstijd vervallen; geeft het lid terug.</td></tr>
@@ -128,7 +137,7 @@
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
-        <tr><td><code>validate</code></td><td>Laadt het lid uit het access token (Bearer header) en weigert een clublid met een token van een lokale login.</td></tr>
+        <tr><td><code>validate</code></td><td>Laadt het lid uit het access token (Bearer header) en weigert een clublid met een token van een lokale login en een systeem account waarvan de sleutel ingetrokken is.</td></tr>
         </tbody>
     </table></div>
 
@@ -193,29 +202,38 @@
         </tbody>
     </table></div>
 
+    <h3>systeem-sleutel.ts en sleutel.cli.ts</h3>
+    <div class="tabel-scroll"><table class="functies twee">
+        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
+        <tbody>
+        <tr><td><code>sleutelId</code></td><td>Het kenmerk van een publieke sleutel (sha256).</td></tr>
+        <tr><td><code>maakSleutelpaar</code></td><td>Maakt een nieuw Ed25519 sleutelpaar.</td></tr>
+        <tr><td><code>leesPubliekeSleutel</code></td><td>Controleert een aangeleverde publieke sleutel.</td></tr>
+        <tr><td><code>leesKid</code></td><td>Leest het kenmerk uit een nog niet gecontroleerde verklaring, om de sleutel op te zoeken.</td></tr>
+        <tr><td><code>controleerVerklaring</code></td><td>Controleert handtekening, algoritme, ontvanger en geldigheid van een verklaring.</td></tr>
+        <tr><td><code>sleutel.cli.ts</code></td><td>Het commando <code>sleutel</code> in de container: maak, toevoegen, lijst en intrekken (<a href="345-koppelingen-sleutel.html">10.0</a>).</td></tr>
+        </tbody>
+    </table></div>
+
     <h2 id="bijzonderheden">9.25.6 Bijzonderheden</h2>
     <ul>
         <li>Het refresh token staat nooit in de URL, in het antwoord of in javascript: alleen in de httpOnly cookie
             <code>Refresh</code>. Het antwoord van Login/Login en Login/refresh bevat alleen het access token
             (<code>Authentication</code>).</li>
-        <li><strong>Koppelingen blijven ingelogd.</strong> De starttoren en de koppelingen (helios-sync, helios2chat,
-            helios2email, flarm.js, helios_ddwv, gsheet2helios) hebben geen Google account; ze loggen lokaal in en blijven
-            op dezelfde manier ingelogd. Een koppeling heeft het lidtype Systeem account en geen extra rol
-            (<a href="060-autorisatie.html#systeemaccount">6.3</a>), dus geen beheerrol: het refresh token is 30 dagen
-            geldig, het wachtwoord moet minimaal 32 tekens zijn:
+        <li><strong>Koppelingen</strong> (helios-sync, helios2chat, helios2email, flarm.js, helios_ddwv, gsheet2helios)
+            hebben het lidtype Systeem account en loggen in met een sleutel
+            (<a href="345-koppelingen-sleutel.html">10.0</a>):
             <ol>
-                <li>Eén keer inloggen met inlognaam en wachtwoord (<code>GET Login/Login</code>, Basic authentication).
-                    Een koppeling bewaart de <code>Refresh</code> cookie uit het antwoord zelf, zoals een browser dat doet.</li>
-                <li>Iedere 10 minuten het access token vernieuwen met <code>POST Login/refresh</code> en de cookie
-                    (header <code>Cookie: Refresh=...</code>). Het antwoord bevat een nieuw access token en een nieuwe
-                    cookie, zodat de sessie steeds verlengd wordt.</li>
-                <li>Krijgt een verzoek toch een 401 (access token verlopen), dan eerst vernieuwen en het verzoek één keer
-                    opnieuw versturen.</li>
-                <li>Pas als vernieuwen niet lukt (refresh token verlopen of verwijderd) opnieuw inloggen met inlognaam en
-                    wachtwoord.</li>
-            </ol>
-            Zo maakt een koppeling niet bij iedere taak een nieuwe sessie (een nieuw record in de database dat 30 dagen
-            blijft staan).</li>
+                <li>De koppeling maakt een verklaring: een JWT met <code>alg: EdDSA</code> en <code>kid</code> = kenmerk van de
+                    sleutel in de header, en <code>iss</code> = <code>sub</code> = inlognaam, <code>aud: "helios"</code>,
+                    <code>iat</code>, <code>exp</code> (hooguit 60 seconden later) en een unieke <code>jti</code>.</li>
+                <li>Met <code>POST Login/Systeem</code> krijgt hij een access token van 15 minuten. Er is geen refresh token en
+                    dus geen record in <code>oper_login</code>.</li>
+                <li>Iedere 10 minuten logt hij opnieuw in, en iedere minuut zolang inloggen niet lukt.</li>
+                <li>Krijgt een verzoek toch een 401, dan logt hij opnieuw in en verstuurt hij het verzoek één keer opnieuw.</li>
+            </ol></li>
+        <li>De lijst met gebruikte verklaringen staat in het geheugen, per instantie, en is na een herstart leeg; een
+            verklaring is dan nog hooguit anderhalve minuut bruikbaar.</li>
         <li>Na een refresh blijft het oude refresh token nog 30 seconden geldig, zodat gelijktijdige verzoeken (meerdere
             tabbladen) elkaar niet uitloggen.</li>
         <li>De blokkade na te veel mislukte pogingen (5 binnen 15 minuten) wordt in het geheugen bijgehouden, per

@@ -2,7 +2,7 @@ import {ArgumentsHost, HttpStatus, Logger} from "@nestjs/common";
 import {Request} from "express";
 
 // Keys die nooit naar de logs geschreven mogen worden (plaintext/gehashte wachtwoorden, tokens).
-const SENSITIVE_KEYS = ['WACHTWOORD', 'Wachtwoord', 'wachtwoord', 'AccessToken', 'REFRESH_TOKEN', 'RefreshToken', 'refreshToken'];
+const SENSITIVE_KEYS = ['WACHTWOORD', 'Wachtwoord', 'wachtwoord', 'AccessToken', 'REFRESH_TOKEN', 'RefreshToken', 'refreshToken', 'Verklaring'];
 
 // JSON.stringify wrapper voor debug logging die gevoelige velden (wachtwoorden, tokens) maskeert.
 export function safeStringify(value: unknown): string {

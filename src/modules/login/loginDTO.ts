@@ -1,4 +1,5 @@
 import {ApiProperty} from "@nestjs/swagger";
+import {IsNotEmpty, IsString, MaxLength} from "class-validator";
 import {RefLid} from "@prisma/client";
 import {RefLidDto} from "../../generated/nestjs-dto/refLid.dto";
 
@@ -17,6 +18,20 @@ export interface LoginResponse {
 // Wat de client terugkrijgt: alleen het access token. Het refresh token staat alleen in de httpOnly cookie,
 // zodat javascript in de browser er niet bij kan.
 export type LoginTokenResponse = Pick<LoginResponse, 'Authentication'>;
+
+// Body van Login/Systeem
+export class SysteemLoginDTO {
+   @ApiProperty({
+      description: "Verklaring (JWT, EdDSA) die de koppeling met zijn privésleutel ondertekent: iss en sub = inlognaam, aud = helios, iat, exp (maximaal 60 seconden na iat) en jti. In de header kid = sha256 (hex) van de publieke sleutel. Eenmalig te gebruiken",
+      type: "string",
+      maxLength: 2000,
+      nullable: false
+   })
+   @IsString()
+   @IsNotEmpty()
+   @MaxLength(2000)
+   Verklaring: string;
+}
 
 export class UserInfoRollen {
    @ApiProperty({type: Boolean}) isBeheerderDDWV: boolean;
@@ -42,5 +57,5 @@ export class UserInfo {
 }
 export class LoginMethoden {
    @ApiProperty({type: Boolean, description: 'Inloggen met Google (clubleden) is ingeschakeld'}) Google: boolean;
-   @ApiProperty({type: Boolean, description: 'Lokaal inloggen met inlognaam en wachtwoord (DDWV, systeem accounts)'}) Lokaal: boolean;
+   @ApiProperty({type: Boolean, description: 'Lokaal inloggen met inlognaam en wachtwoord (DDWV, donateurs)'}) Lokaal: boolean;
 }

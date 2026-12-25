@@ -367,7 +367,20 @@ const HOOFDSTUKKEN = [
             {id: 'service', titel: "Service"},
         ],
     },
-    // hoofdstuk 10: de koppelingen (10.x), in de zijbalk onder het kopje Koppelingen
+    // hoofdstuk 10: de koppelingen (10.x), in de zijbalk onder het kopje Koppelingen. 10.0 geldt voor alle koppelingen
+    {
+        nr: '10.0', titel: "Inloggen met een sleutel", pagina: '345-koppelingen-sleutel.html', blok: 'Koppelingen',
+        paragrafen: [
+            {id: 'waarom', titel: "Waarom een sleutel"},
+            {id: 'werking', titel: "Hoe het werkt"},
+            {id: 'maken', titel: "Een sleutel maken"},
+            {id: 'uitdelen', titel: "De sleutel bij de koppeling krijgen"},
+            {id: 'inloggen', titel: "Hoe een koppeling inlogt"},
+            {id: 'intrekken', titel: "Een sleutel intrekken of vervangen"},
+            {id: 'problemen', titel: "Als inloggen niet lukt"},
+            {id: 'overstappen', titel: "Overstappen van een wachtwoord"},
+        ],
+    },
     {
         nr: '10.1', titel: "helios-sync", pagina: '350-sync.html', blok: 'Koppelingen', koppeling: 'helios-sync',
         paragrafen: [

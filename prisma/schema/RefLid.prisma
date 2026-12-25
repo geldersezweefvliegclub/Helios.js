@@ -254,6 +254,7 @@ model RefLid {
   /// @DtoReadOnly
   Winterwerk           OperWinterwerk[]  @relation("RefLid")
   Login                AuthUser[]
+  AuthSleutel          AuthSleutel[]
 
   @@index([INSTRUCTEUR], map: "INSTRUCTEUR")
   @@index([LIDTYPE_ID], map: "LIDTYPE_ID")

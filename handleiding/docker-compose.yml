@@ -155,7 +155,7 @@ services:
   #     # Helios sectie: API van Helios.js
   #     HELIOS_URL: "http://helios:3000/"
   #     HELIOS_USERNAME: "${HELIOS_USERNAME_HELIOS2EMAIL}"
-  #     HELIOS_PASSWORD: "${HELIOS_PASSWORD_HELIOS2EMAIL}"
+  #     HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"     # docker exec helios sleutel maak <inlognaam> (handleiding 10.0)
   #
   #     # Google sectie: service account met domain-wide delegation voor de Gmail API
   #     GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"     # downloaden via https://console.cloud.google.com/iam-admin/serviceaccounts
@@ -215,6 +215,7 @@ services:
   #     TZ: "Europe/Amsterdam"                # pas TZ alleen aan als er een goede reden is
   #   volumes:
   #     - ./helios2email/google-sa.json:/data/google-sa.json:ro
+  #     - ./helios2email/helios-sleutel.pem:/data/helios-sleutel.pem:ro
   #   networks: [backend, proxy]
   # flarm:
   #   image: gezc/flarm.js:latest
@@ -256,7 +257,6 @@ networks:
 # MQTT_USERNAME=<gebruiker van de MQTT broker>
 # MQTT_PASSWORD=<wachtwoord van de MQTT broker>
 # HELIOS_USERNAME_HELIOS2EMAIL=<account van helios2email in Helios.js>
-# HELIOS_PASSWORD_HELIOS2EMAIL=<wachtwoord van dat account>
 # MESSAGEBIRD_API_KEY=<API key van MessageBird>
 # EMAIL_STARTADMIN=<afzender van de e-mails>
 # EMAIL_ICT=<ontvanger van de foutmeldingen>

@@ -492,7 +492,7 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
     </p>
 
     <h3>Authenticatie</h3>
-    <p>Iedere aanroep moet ingelogd zijn. Dat kan op twee manieren:</p>
+    <p>Iedere aanroep moet ingelogd zijn. Dat kan op drie manieren:</p>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Manier</th><th>Hoe</th><th>Gebruikt door</th></tr></thead>
@@ -509,15 +509,19 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
                 Geen aparte login: stuur bij iedere aanroep de inlognaam en het wachtwoord mee in de header
                 <code>Authorization: Basic &lt;base64(inlognaam:wachtwoord)&gt;</code>. Iedere aanroep controleert het
                 wachtwoord opnieuw.</td>
-                <td>Koppelingen (helios-sync, helios2chat, flarm.js), Swagger en losse tests.</td></tr>
+                <td>Swagger en losse tests.</td></tr>
+            <tr><td><strong>Verklaring met sleutel</strong></td><td>
+                <code>POST /Login/Systeem</code> met de body <code>{"Verklaring": "&lt;ondertekende JWT&gt;"}</code>. Het antwoord
+                bevat een access token van 15 minuten, zie <a href="345-koppelingen-sleutel.html">10.0</a>.</td>
+                <td>Koppelingen (lidtype Systeem account).</td></tr>
             </tbody>
         </table>
     </div>
     <p>
-        Met een inlognaam en wachtwoord kan alleen een <strong>lokaal account</strong> inloggen (DDWV, donateur,
-        <em>Systeem account</em>); een clublid dat met Google inlogt krijgt <code>403</code>. Na 5 mislukte pogingen
+        Met een inlognaam en wachtwoord kan alleen een <strong>lokaal account</strong> inloggen (DDWV,
+        donateur); een clublid dat met Google inlogt en een <em>Systeem account</em> krijgen <code>403</code>. Na 5 mislukte pogingen
         is de inlognaam vanaf dat IP adres 15 minuten geblokkeerd (<code>429</code>). Na het inloggen zijn de rechten
-        voor beide manieren gelijk, zie <a href="060-autorisatie.html">hoofdstuk 6</a>.
+        voor alle manieren gelijk, zie <a href="060-autorisatie.html">hoofdstuk 6</a>.
     </p>
 
     <h3>Swagger</h3>

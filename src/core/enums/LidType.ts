@@ -15,6 +15,7 @@ export enum LidType
    Cursist = 611,
    Penningmeester = 612,
    SysteemAccount = 613,
+   Starttoren = 614,
    Wachtlijst = 620,
    DDWV = 625,
    SVSSleepvlieger = 4144,

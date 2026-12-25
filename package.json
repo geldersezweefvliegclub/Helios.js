@@ -17,6 +17,7 @@
     "test:e2e": "NODE_OPTIONS=--experimental-vm-modules jest --config ./test/jest-e2e.config.json",
     "prisma:generate": "prisma generate",
     "prisma:deploy": "prisma migrate deploy",
+    "sleutel": "ts-node src/modules/login/sleutel.cli.ts",
     "testdata:maak": "node prisma/testdata/maak-testdata.cjs",
     "handleiding:zoekindex": "node handleiding/maak-zoekindex.cjs"
   },

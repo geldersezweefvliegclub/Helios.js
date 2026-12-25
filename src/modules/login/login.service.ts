@@ -7,11 +7,12 @@ import {compare, hash} from "bcryptjs";
 import {createHash, randomUUID, timingSafeEqual} from "crypto";
 import {TokenPayload, LoginMethode} from "./token-payload.interface";
 import {DbService} from "../../database/db-service/db.service";
-import {LoginResponse, UserInfo} from "./loginDTO";
+import {LoginResponse, LoginTokenResponse, UserInfo} from "./loginDTO";
 import {PermissieService} from "../authorisatie/permissie.service";
 import {AanwezigLedenService} from "../aanwezig-leden/aanwezig-leden.service";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {LidType} from "../../core/enums/LidType";
+import {controleerVerklaring, leesKid, leesPubliekeSleutel, VerklaringClaims} from "./systeem-sleutel";
 
 // LidTypes die een Google Workspace account krijgen en daarom met Google moeten inloggen.
 // Gelijk houden met GOOGLE_LIDTYPE_GROEP in helios-sync (src/google/google.lidtypes.ts).
@@ -33,11 +34,17 @@ const REFRESH_GRACE_MS = 30 * 1000;
 // factor, daarom korter dan JWT_REFRESH_TOKEN_EXPIRATION_MS. Wordt bij iedere refresh verlengd
 const REFRESH_BEHEER_MS = 24 * 60 * 60 * 1000;     // 1 dag
 
+// geldigheid van het access token van een systeem account. Er is geen refresh token: de koppeling logt met zijn sleutel
+// opnieuw in (iedere 10 minuten)
+const ACCESS_SYSTEEM_MS = 15 * 60 * 1000;
+
 export const MELDING_GEBRUIK_GOOGLE = 'Clubleden loggen in met Google';
+export const MELDING_GEBRUIK_SLEUTEL = 'Systeem accounts loggen in met een sleutel (Login/Systeem)';
+export const MELDING_VERKLARING_ONGELDIG = 'Verklaring ongeldig';
 
 // Bescherming tegen het raden van wachtwoorden: na MAX_MISLUKT foute wachtwoorden binnen BLOKKADE_MS wordt de
-// combinatie IP adres + inlognaam BLOKKADE_MS geblokkeerd. Alleen mislukte pogingen tellen, systeem accounts die
-// bij ieder request Basic authentication gebruiken merken er dus niets van
+// combinatie IP adres + inlognaam BLOKKADE_MS geblokkeerd. Alleen mislukte pogingen tellen, wie bij ieder request
+// Basic authentication gebruikt merkt er dus niets van
 export const MAX_MISLUKT = 5;
 const BLOKKADE_MS = 15 * 60 * 1000;
 
@@ -57,6 +64,7 @@ export class LoginService
 {
    private readonly logger = new Logger(LoginService.name);
    private readonly mislukt = new Map<string, MisluktePogingen>();     // sleutel: <ip>|<inlognaam>
+   private readonly gebruikteVerklaringen = new Map<string, number>();  // <kid>|<jti> => tijdstip (ms) waarna hij toch verlopen is
 
    constructor(private readonly dbService: DbService,
                private readonly ledenService: LedenService,
@@ -77,11 +85,26 @@ export class LoginService
    }
 
    // Een clublid dat met Google moet inloggen mag niet verder met een token van een lokale login, bijv. van voordat
-   // Google ingeschakeld werd of voordat het lid een Google account kreeg. Geldt voor access en refresh tokens.
+   // Google ingeschakeld werd of voordat het lid een Google account kreeg. Een systeem account mag alleen verder met een
+   // token van Login/Systeem, en een ander account juist niet. Geldt voor access en refresh tokens.
    controleerLoginMethode(lid: RefLid, methode: LoginMethode | undefined): void {
       if (methode !== 'google' && this.moetGoogleGebruiken(lid)) {
          this.logger.warn(`LoginService.controleerLoginMethode(${lid.ID}) => clublid met lokaal token`);
          throw new UnauthorizedException(MELDING_GEBRUIK_GOOGLE);
+      }
+      if ((methode === 'sleutel') !== this.permissieService.isSysteemAccount(lid)) {
+         this.logger.warn(`LoginService.controleerLoginMethode(${lid.ID}) => methode ${methode} past niet bij het lidtype`);
+         throw new UnauthorizedException(MELDING_GEBRUIK_SLEUTEL);
+      }
+   }
+
+   // Is de sleutel waarmee dit access token verkregen is nog actief, en het account ook? Wordt bij ieder request van een
+   // systeem account gecontroleerd, zodat intrekken direct werkt en niet pas als het access token verloopt
+   async controleerSleutel(lid: RefLid, kid: string | undefined): Promise<void> {
+      const sleutel = kid ? await this.dbService.authSleutel.findUnique({where: {KID: kid}}) : null;
+      if (!sleutel || sleutel.VERWIJDERD || sleutel.LID_ID !== lid.ID || lid.VERWIJDERD) {
+         this.logger.warn(`LoginService.controleerSleutel(${lid.ID}) => sleutel ingetrokken of account verwijderd`);
+         throw new UnauthorizedException(MELDING_GEBRUIK_SLEUTEL);
       }
    }
 
@@ -134,7 +157,47 @@ export class LoginService
       return result;
    }
 
-   // Lokaal inloggen met inlognaam en wachtwoord. Voor DDWV, systeem accounts en andere leden zonder Google account.
+   // Inloggen van een systeem account (koppeling) met een ondertekende verklaring, zie systeem-sleutel.ts. Geeft alleen
+   // een access token: de koppeling logt gewoon opnieuw in. De reden van een weigering staat alleen in de log
+   async loginSysteem(verklaring: string): Promise<LoginTokenResponse> {
+      this.logger.verbose(`LoginService.loginSysteem()`);
+      let kid: string;
+      let claims: VerklaringClaims;
+      let lid: RefLid;
+      try {
+         kid = leesKid(verklaring);
+         const sleutel = await this.dbService.authSleutel.findUnique({where: {KID: kid}});
+         if (!sleutel || sleutel.VERWIJDERD)
+            throw new Error(`sleutel ${kid.slice(0, 12)} onbekend of ingetrokken`);
+
+         claims = controleerVerklaring(verklaring, leesPubliekeSleutel(sleutel.PUBLIEKE_SLEUTEL));
+         lid = await this.ledenService.GetObject(sleutel.LID_ID);
+         if (lid.VERWIJDERD || !this.permissieService.isSysteemAccount(lid))
+            throw new Error(`lid ${lid.ID} is geen actief systeem account`);
+         if (lid.INLOGNAAM?.toLowerCase() !== claims.inlognaam.toLowerCase())
+            throw new Error(`sleutel ${kid.slice(0, 12)} hoort niet bij inlognaam ${claims.inlognaam}`);
+         this.registreerVerklaring(kid, claims);
+      }
+      catch (e) {
+         this.logger.warn(`LoginService.loginSysteem() => geweigerd: ${(e as Error).message}`);
+         throw new UnauthorizedException(MELDING_VERKLARING_ONGELDIG);
+      }
+
+      await this.dbService.authSleutel.update({where: {KID: kid}, data: {LAATST_GEBRUIKT: new Date()}});
+
+      const tokenPayload: TokenPayload = {LidID: lid.ID.toString(), methode: 'sleutel', kid};
+      return {
+         Authentication: {
+            AccessToken: this.jwtService.sign(tokenPayload, {
+               secret: this.configService.getOrThrow('JWT.JWT_ACCESS_TOKEN_SECRET'),
+               expiresIn: `${ACCESS_SYSTEEM_MS}ms`,
+            }),
+            ExpiresInMs: ACCESS_SYSTEEM_MS,
+         }
+      };
+   }
+
+   // Lokaal inloggen met inlognaam en wachtwoord. Voor DDWV, donateurs en andere leden zonder Google account.
    // Ook Basic authentication op ieder endpoint komt hier langs. ip is het adres van de client, voor de blokkade na
    // te veel mislukte pogingen
    async verifyUser(inlognaam: string, wachtwoord: string, ip = ''): Promise<RefLid> {
@@ -163,6 +226,10 @@ export class LoginService
       if (this.moetGoogleGebruiken(lid)) {
          this.logger.warn(`LoginService.verifyUser(${inlognaam}) => clublid moet met Google inloggen`);
          throw new ForbiddenException(MELDING_GEBRUIK_GOOGLE);
+      }
+      if (this.permissieService.isSysteemAccount(lid)) {
+         this.logger.warn(`LoginService.verifyUser(${inlognaam}) => systeem account moet met een sleutel inloggen`);
+         throw new ForbiddenException(MELDING_GEBRUIK_SLEUTEL);
       }
 
       this.logger.verbose(`LoginService.verifyUser() => ${safeStringify(lid)}`);
@@ -307,6 +374,20 @@ export class LoginService
         this.logger.verbose(`LoginService.GetUserInfo() => ${safeStringify(result)}`);
         return result;
     }
+
+   // Een verklaring is eenmalig: weiger hem als hij al gebruikt is. Pas aanroepen na de controle van de handtekening,
+   // anders kan iedereen de Map vullen
+   private registreerVerklaring(kid: string, claims: VerklaringClaims): void {
+      const nu = Date.now();
+      for (const [s, tot] of this.gebruikteVerklaringen) {
+         if (tot <= nu)
+            this.gebruikteVerklaringen.delete(s);
+      }
+      const sleutel = `${kid}|${claims.jti}`;
+      if (this.gebruikteVerklaringen.has(sleutel))
+         throw new Error(`verklaring van ${claims.inlognaam} is al gebruikt`);
+      this.gebruikteVerklaringen.set(sleutel, claims.verlooptOp);
+   }
 
    // Te veel mislukte pogingen voor deze combinatie van IP adres en inlognaam: weigeren tot de blokkade afloopt.
    // Ook een goed wachtwoord wordt dan geweigerd, anders kan het raden gewoon doorgaan

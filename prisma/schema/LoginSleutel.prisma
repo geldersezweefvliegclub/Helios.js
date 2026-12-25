@@ -1,0 +1,34 @@
+model AuthSleutel {
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @description De primary ID van de sleutel, andere objecten refereren naar dit ID
+  ID                 Int       @id @default(autoincrement()) @db.UnsignedMediumInt
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @description Unieke, niet te raden sleutel van het record (v7 GUID: oplopend, met willekeurig deel). De API vraagt records op en wijzigt ze met de GUID, niet met het ID
+  GUID               String    @unique(map: "GUID") @default(dbgenerated("(uuid_v7())")) @db.Char(36)
+  /// @DtoRelationCanConnectOnCreate
+  /// @DtoReadOnly
+  RefLid             RefLid    @relation(fields: [LID_ID], references: [ID], onUpdate: Cascade, onDelete: NoAction)
+  /// @description Het systeem account dat met deze sleutel inlogt
+  /// @DtoRelationIncludeId
+  LID_ID             Int       @db.UnsignedMediumInt
+  /// @description Kenmerk van de sleutel: sha256 (hex) van de publieke sleutel (SPKI DER). Staat als kid in de verklaring
+  KID                String    @unique(map: "KID") @db.Char(64)
+  /// @description De publieke sleutel (Ed25519, PEM). De privésleutel staat alleen bij de koppeling
+  PUBLIEKE_SLEUTEL   String    @db.VarChar(255)
+  /// @description Vrije omschrijving, bijv. op welke server de sleutel staat
+  OMSCHRIJVING       String?   @db.VarChar(100)
+  /// @description Tijdstip waarop er voor het laatst met deze sleutel ingelogd is
+  LAATST_GEBRUIKT    DateTime? @db.DateTime(3)
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @description Is de sleutel ingetrokken
+  VERWIJDERD         Boolean   @default(false)
+  /// @description Tijdstempel met de laatste wijziging van het record
+  /// @DtoReadOnly
+  LAATSTE_AANPASSING DateTime  @default(now()) @updatedAt
+
+  @@index([LID_ID], name: "LID_ID")
+  @@map("oper_login_sleutels")
+}

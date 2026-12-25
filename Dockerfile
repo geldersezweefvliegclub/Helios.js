@@ -80,6 +80,9 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/node_modules/@prisma ./node_modules/@prisma
 
+# sleutels van systeem accounts beheren: docker exec <container> sleutel (src/modules/login/sleutel.cli.ts)
+RUN printf '#!/bin/sh\nexec node /app/dist/src/modules/login/sleutel.cli.js "$@"\n' > /usr/local/bin/sleutel && chmod +x /usr/local/bin/sleutel
+
 EXPOSE 3000
 # Docker healthcheck op GET /Health: gezond zolang de heartbeat STATUS_GOED is (src/mqtt/health.controller.ts)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

@@ -139,19 +139,17 @@
 
     <h2 id="helios">10.5.3 Toegang tot Helios.js</h2>
     <p>
-        helios_ddwv gebruikt de REST API van Helios.js met een eigen lokaal account. De url, de inlognaam en het
-        wachtwoord staan in <code>.env</code>:
+        helios_ddwv gebruikt de REST API van Helios.js met een eigen lokaal account. De url, de inlognaam en de plek
+        van de privésleutel staan in <code>.env</code>:
     </p>
     <pre><code>HELIOS_URL=https://&lt;helios.js api&gt;/
 HELIOS_USERNAME=helios_ddwv
-HELIOS_PASSWORD=...</code></pre>
+HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
     <p>
-        De eerste workflow na het opstarten logt in met <code>Login/Login</code> (Basic authentication); volgende
-        workflows gebruiken dezelfde sessie. Daarna blijft helios_ddwv ingelogd zoals de starttoren: iedere 10 minuten
-        vernieuwt het het access token met de <code>Refresh</code> cookie (<code>Login/refresh</code>), bij een 401
-        vernieuwt het en probeert het verzoek opnieuw, en alleen als vernieuwen niet lukt logt het opnieuw in
-        (<a href="330-module-login.html#bijzonderheden">9.25.6</a>). Omdat de workflow maar één keer per dag draait, houdt
-        dat vernieuwen de sessie de rest van de dag in leven. Het account heeft het lidtype <strong>Systeem
+        helios_ddwv logt in met een verklaring die het ondertekent met zijn privésleutel (<code>Login/Systeem</code>, <a href="345-koppelingen-sleutel.html">10.0</a>), niet met een
+        wachtwoord, en krijgt een access token van 15 minuten. Iedere 10 minuten logt het opnieuw in; krijgt een verzoek
+        toch een 401, dan logt het opnieuw in en probeert het verzoek één keer opnieuw
+        (<a href="330-module-login.html#bijzonderheden">9.25.6</a>). De eerste workflow na het opstarten logt in, de volgende gebruiken dezelfde sessie. Het account heeft het lidtype <strong>Systeem
         account</strong> (<a href="060-autorisatie.html#systeemaccount">6.3</a>) en geen extra rol: de controles op de
         gegevens (<a href="060-autorisatie.html#heeftdatatoegang">6.6</a>) beperken een systeem account niet. Het gebruikt
         deze endpoints; ze staan in de <a href="060-autorisatie.html#permissies">permissietabel</a> allemaal voor het lidtype Systeem account
@@ -190,7 +188,8 @@ HELIOS_PASSWORD=...</code></pre>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
             <tbody>
             <tr><td><code>HELIOS_URL</code></td><td>Url van de Helios.js api (verplicht).</td></tr>
-            <tr><td><code>HELIOS_USERNAME</code>, <code>HELIOS_PASSWORD</code></td><td>Lokaal account van de koppeling in Helios.js, met het lidtype Systeem account (verplicht, <a href="#helios">10.5.3</a>).</td></tr>
+            <tr><td><code>HELIOS_SLEUTEL_PATH</code></td><td>Bestand met de privésleutel (PEM) van dat account (<a href="345-koppelingen-sleutel.html">10.0</a>), verplicht. Komt niet in git of in de image.</td></tr>
+            <tr><td><code>HELIOS_USERNAME</code></td><td>Inlognaam van het account van de koppeling in Helios.js, met het lidtype Systeem account (verplicht, <a href="#helios">10.5.3</a>).</td></tr>
             <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Pad naar de JSON sleutel van het Google service account (verplicht). De sleutel wordt bij het opstarten gelezen; ontbreekt het bestand of is het geen geldige sleutel, dan start helios_ddwv niet en staat in de log <code>Google sleutelbestand ... niet gevonden</code> (met de werkmap). Buiten productie (<code>NODE_ENV</code>) is dat een waarschuwing.</td></tr>
             <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Account waarnamens het service account mailt, afzender van de foutmails en ontvanger van de mail over een bezwaar (verplicht). In de mailbox van dit account wordt naar bounces gezocht.</td></tr>
             <tr><td><code>DDWV_EMAIL</code></td><td>Afzender van alle mail aan leden: de DDWV coördinator, standaard <code>ddwv@gezc.org</code>. Moet een "verzenden als" adres van <code>GOOGLE_ADMIN_EMAIL</code> zijn.</td></tr>

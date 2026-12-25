@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Inloggen met een sleutel</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>10.0 Inloggen met een sleutel</h1>
+    <p>
+        Alle koppelingen (helios-sync, helios2chat, helios2email, flarm.js, helios_ddwv en gsheet2helios) loggen op dezelfde
+        manier in op Helios.js: met een eigen <strong>sleutel</strong> en niet met een wachtwoord. Deze paragraaf beschrijft waarom, hoe
+        het werkt en hoe je sleutels maakt, uitdeelt en intrekt. De paragrafen daarna beschrijven iedere koppeling apart.
+    </p>
+
+    <h2 id="waarom">10.0.1 Waarom een sleutel</h2>
+    <p>
+        Een koppeling kan veel: hij leest bijvoorbeeld de gegevens van alle leden, en de controles op de gegevens
+        (<a href="060-autorisatie.html#heeftdatatoegang">6.6</a>) beperken hem niet. Er zit geen mens achter, dus een tweede
+        factor zoals bij Google kan niet. Met alleen een inlognaam en wachtwoord was één gelekt wachtwoord genoeg om overal
+        vandaan bij die gegevens te komen. Een sleutel is op deze punten beter:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th></th><th>Wachtwoord</th><th>Sleutel</th></tr></thead>
+            <tbody>
+            <tr><td>Wat gaat over de lijn</td><td>Het wachtwoord zelf, bij iedere login</td><td>Alleen een ondertekende verklaring; de privésleutel verlaat de koppeling nooit</td></tr>
+            <tr><td>Iemand onderschept de login</td><td>Kan blijven inloggen tot het wachtwoord gewijzigd is</td><td>De verklaring werkt één keer en verloopt na een minuut</td></tr>
+            <tr><td>Iemand heeft een kopie van de database</td><td>Kan proberen het wachtwoord uit de hash te raden</td><td>Heeft er niets aan: er staat alleen een publieke sleutel in</td></tr>
+            <tr><td>Raden</td><td>Hangt af van het gekozen wachtwoord</td><td>Niet te doen</td></tr>
+            <tr><td>Vervangen</td><td>Op twee plekken tegelijk, met een onderbreking</td><td>Oude en nieuwe sleutel werken even naast elkaar</td></tr>
+            <tr><td>Intrekken</td><td>Een lopende sessie blijft nog geldig</td><td>Werkt direct, ook voor een lopende sessie</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Er is geen externe dienst voor nodig: Helios.js controleert alles zelf. Een sleutel lost niet alles op: wie het
+        bestand met de <strong>privésleutel</strong> in handen krijgt, kan inloggen als die koppeling. Bescherm dat bestand
+        dus als een wachtwoord, en geef iedere koppeling een eigen account en sleutel. Dan hoef je bij een lek maar één
+        sleutel in te trekken.
+    </p>
+
+    <h2 id="werking">10.0.2 Hoe het werkt</h2>
+    <p>
+        Een sleutel bestaat uit twee delen die bij elkaar horen. Met de <strong>privésleutel</strong> zet je een
+        handtekening, met de <strong>publieke sleutel</strong> kun je die handtekening alleen controleren. Uit de publieke
+        sleutel is de privésleutel niet af te leiden. Het soort sleutel is Ed25519.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Deel</th><th>Waar</th><th>Waarvoor</th></tr></thead>
+            <tbody>
+            <tr><td>Privésleutel (geheim)</td><td>Alleen bij de koppeling, in het bestand <code>helios-sleutel.pem</code></td><td>De verklaring ondertekenen</td></tr>
+            <tr><td>Publieke sleutel (niet geheim)</td><td>In de database van Helios.js, tabel <code>oper_login_sleutels</code>, bij het account van de koppeling</td><td>De handtekening controleren</td></tr>
+            <tr><td>Kenmerk</td><td>In de database en in iedere verklaring</td><td>De juiste publieke sleutel vinden; het is een sha256 van de publieke sleutel. <code>sleutel lijst</code> toont de eerste 12 tekens.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Het account van een koppeling is een gewoon lid in Helios met het lidtype <strong>Systeem account</strong> (613).
+        De sleutel bepaalt <em>wie</em> de koppeling is; <em>wat</em> hij mag, staat in de permissietabel
+        (<a href="060-autorisatie.html#systeemaccount">6.3</a>). Voor dit lidtype weigert Helios.js ieder wachtwoord met
+        een <code>403</code>, ook met Basic authentication.
+    </p>
+
+    <h3 id="standaard">Een bekende methode: private_key_jwt</h3>
+    <p>
+        Deze manier van inloggen is niet zelf bedacht. Hij heet <strong><code>private_key_jwt</code></strong>: inloggen met
+        een JWT die je met je eigen privésleutel ondertekent. De naam komt uit
+        <a href="https://openid.net/specs/openid-connect-core-1_0.html#ClientAuthentication">OpenID Connect</a>, de werking
+        staat in <a href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a>. Een service account van Google werkt vrijwel
+        hetzelfde.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Onderdeel</th><th>Standaard</th></tr></thead>
+            <tbody>
+            <tr><td>De verklaring, met een korte geldigheid (<code>exp</code>) en een uniek nummer (<code>jti</code>)</td><td>JWT, <a href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519</a></td></tr>
+            <tr><td>De handtekening</td><td>Ed25519 (EdDSA), <a href="https://www.rfc-editor.org/rfc/rfc8032">RFC 8032</a>, en het gebruik daarvan in een JWT, <a href="https://www.rfc-editor.org/rfc/rfc8037">RFC 8037</a></td></tr>
+            <tr><td>Het access token meesturen</td><td>Bearer token, <a href="https://www.rfc-editor.org/rfc/rfc6750">RFC 6750</a></td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        Helios.js volgt het patroon, maar is geen volledige OAuth server. Een standaard OAuth client werkt er dus niet zonder
+        aanpassing mee. De verschillen:
+    </p>
+    <ul>
+        <li><strong>Aanroep</strong> — een eigen endpoint en veldnaam: <code>POST Login/Systeem</code> met
+            <code>Verklaring</code>, in plaats van een token endpoint met <code>client_assertion</code>.</li>
+        <li><strong>Ontvanger</strong> — <code>aud</code> is de vaste tekst <code>helios</code>, waar meestal de url van de
+            server staat. Gebruik daarom per installatie van Helios.js andere sleutels.</li>
+        <li><strong>Kenmerk</strong> — de sha256 van de publieke sleutel (SPKI, DER), niet de vorm van
+            <a href="https://www.rfc-editor.org/rfc/rfc7638">RFC 7638</a>.</li>
+        <li><strong>Controle</strong> — de cryptografie komt uit Node.js (<code>node:crypto</code>); de velden controleert
+            Helios.js zelf in <code>systeem-sleutel.ts</code>, zonder JWT bibliotheek.</li>
+    </ul>
+
+    <h2 id="maken">10.0.3 Een sleutel maken</h2>
+    <p>
+        Sleutels beheer je op de server, met het commando <code>sleutel</code> in de container van Helios.js (hier
+        <code>helios</code>). Er is met opzet geen scherm of endpoint voor: wie een sleutel kan toevoegen, kan zich als
+        koppeling voordoen, en daar moet toegang tot de server voor nodig zijn.
+    </p>
+    <ol class="stappen">
+        <li>Zorg dat het account bestaat: een lid met een unieke inlognaam (bijvoorbeeld <code>helios-sync</code>) en het
+            lidtype Systeem account. Een wachtwoord is niet nodig.</li>
+        <li>Maak de sleutel, in de map van de koppeling op de server:
+            <pre><code>(umask 077; docker exec helios sleutel maak helios-sync "server 2027" &gt; helios-sleutel.pem)</code></pre>
+            Helios.js maakt het paar, bewaart de publieke sleutel en schrijft de privésleutel één keer naar het bestand.
+            De tekst tussen aanhalingstekens is een vrije omschrijving. Door <code>umask 077</code> kan alleen de eigenaar
+            het bestand lezen. Gebruik <code>docker exec</code> zonder <code>-t</code>, anders komen er ook meldingen in het
+            bestand.</li>
+        <li>Controleer het resultaat:
+            <pre><code>docker exec helios sleutel lijst
+
+e6d50193e273  helios-sync           actief       laatst gebruikt nooit  server 2027</code></pre></li>
+    </ol>
+    <p>
+        Helios.js bewaart de privésleutel niet. Ben je het bestand kwijt, maak dan een nieuwe sleutel en trek de oude in.
+    </p>
+    <p>
+        Draait een koppeling op een andere computer, dan kun je het paar daar maken. De privésleutel hoeft die computer dan
+        niet te verlaten; alleen de publieke sleutel gaat naar de server:
+    </p>
+    <pre><code># op de computer van de koppeling
+(umask 077; openssl genpkey -algorithm ed25519 -out helios-sleutel.pem)
+openssl pkey -in helios-sleutel.pem -pubout -out publiek.pem
+
+# op de server van Helios.js
+docker exec -i helios sleutel toevoegen helios-sync "andere computer" &lt; publiek.pem</code></pre>
+
+    <h2 id="uitdelen">10.0.4 De sleutel bij de koppeling krijgen</h2>
+    <p>
+        De koppeling haalt zijn sleutel niet zelf op. Je geeft het bestand mee aan de container, alleen-lezen, en vertelt met
+        een omgevingsvariabele waar het staat:
+    </p>
+    <pre><code>  helios-sync:
+    environment:
+      HELIOS_URL: "http://helios:3000/"
+      HELIOS_USERNAME: "helios-sync"
+      HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"
+    volumes:
+      - ./helios-sync/helios-sleutel.pem:/data/helios-sleutel.pem:ro</code></pre>
+    <ul>
+        <li>Maak het bestand <strong>voordat</strong> je de container start. Bestaat het nog niet, dan maakt Docker op die
+            plek een lege map en kan de koppeling niet inloggen.</li>
+        <li>Zonder <code>HELIOS_SLEUTEL_PATH</code> start de koppeling niet. <code>HELIOS_PASSWORD</code> bestaat niet
+            meer.</li>
+        <li>Zet de privésleutel nooit in git, in de image, in een e-mail of in een chat. In de repositories van de
+            koppelingen staat <code>*.pem</code> in <code>.gitignore</code> en <code>.dockerignore</code>.</li>
+        <li>Moet het bestand toch naar een andere computer, gebruik dan <code>scp</code>, of maak het paar daar (10.0.3).</li>
+        <li>Bij het ontwikkelen zet je het bestand in de map van de koppeling en
+            <code>HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code> in <code>.env</code>. Gebruik daar een eigen sleutel, niet
+            die van het operationele systeem.</li>
+    </ul>
+
+    <h2 id="inloggen">10.0.5 Hoe een koppeling inlogt</h2>
+    <ol class="stappen">
+        <li><strong>Verklaring maken.</strong> De koppeling leest zijn privésleutel en maakt een verklaring: "ik ben
+            helios-sync, dit is voor Helios, geldig tot over een minuut", met een uniek nummer. Die ondertekent hij.</li>
+        <li><strong>Versturen.</strong> De verklaring gaat naar Helios.js met <code>POST Login/Systeem</code>.</li>
+        <li><strong>Controleren.</strong> Helios.js zoekt met het kenmerk de publieke sleutel op en controleert de
+            handtekening, de geldigheid, of de sleutel bij dit account hoort en niet ingetrokken is, of het account nog
+            bestaat en het lidtype Systeem account heeft, en of de verklaring niet al gebruikt is.</li>
+        <li><strong>Access token.</strong> Klopt alles, dan krijgt de koppeling een access token van 15 minuten.</li>
+        <li><strong>Werken.</strong> De koppeling stuurt het token mee bij ieder verzoek
+            (<code>Authorization: Bearer …</code>). Helios.js controleert bij ieder verzoek opnieuw of de sleutel en het
+            account nog geldig zijn, en daarna in de permissietabel of het verzoek mag.</li>
+        <li><strong>Ingelogd blijven.</strong> Iedere 10 minuten logt de koppeling opnieuw in met een nieuwe verklaring, dus
+            voordat het token verloopt. Krijgt een verzoek toch een <code>401</code>, dan logt hij opnieuw in en probeert hij
+            het verzoek één keer opnieuw. Lukt inloggen niet, dan probeert hij het iedere minuut.</li>
+    </ol>
+    <p>
+        Een koppeling heeft geen refresh token en geen cookie, zoals Pegasus
+        (<a href="060-autorisatie.html#sessie">6.9</a>): met de sleutel kan hij altijd zelf een nieuw token halen. De
+        precieze inhoud van de verklaring en de code staan in
+        <a href="330-module-login.html#bijzonderheden">9.25.6</a>.
+    </p>
+
+    <h2 id="intrekken">10.0.6 Een sleutel intrekken of vervangen</h2>
+    <h3>Intrekken</h3>
+    <p>
+        Trek een sleutel in als hij gelekt kan zijn, als de server vervangen is of als de koppeling niet meer gebruikt wordt.
+        Zoek het kenmerk op en geef minimaal de eerste 8 tekens:
+    </p>
+    <pre><code>docker exec helios sleutel lijst
+docker exec helios sleutel intrekken e6d50193e273</code></pre>
+    <p>
+        Dit werkt direct: inloggen lukt niet meer en ook een al uitgegeven access token wordt geweigerd. Een ingetrokken
+        sleutel blijft in de lijst staan en kan niet weer actief worden. Een lopende koppeling geeft vanaf dat moment
+        foutmeldingen; stop hem of geef hem een nieuwe sleutel.
+    </p>
+    <h3>Vervangen zonder onderbreking</h3>
+    <p>Een account mag twee actieve sleutels tegelijk hebben, juist om te kunnen vervangen:</p>
+    <ol class="stappen">
+        <li>Maak een nieuwe sleutel in een <strong>ander</strong> bestand. Schrijf niet direct over het oude bestand: mislukt
+            het commando, dan is de oude sleutel weg.
+            <pre><code>(umask 077; docker exec helios sleutel maak helios-sync "nieuw" &gt; nieuw.pem)</code></pre></li>
+        <li>Zet de nieuwe sleutel op de plek van de oude:
+            <pre><code>cat nieuw.pem &gt; helios-sleutel.pem &amp;&amp; rm nieuw.pem</code></pre>
+            De koppeling leest het bestand bij iedere login en gebruikt de nieuwe sleutel dus binnen 10 minuten, zonder
+            herstart. Vervang je het bestand met <code>mv</code>, dan ziet de container het pas na een herstart.</li>
+        <li>Controleer met <code>sleutel lijst</code> dat bij de nieuwe sleutel <em>laatst gebruikt</em> gevuld is. De tijden
+            in de lijst zijn in UTC.</li>
+        <li>Trek de oude sleutel in.</li>
+    </ol>
+    <p>Is de sleutel gelekt, draai het dan om: trek eerst de oude in en maak daarna een nieuwe.</p>
+
+    <h2 id="problemen">10.0.7 Als inloggen niet lukt</h2>
+    <p>
+        De koppeling krijgt met opzet alleen "Verklaring ongeldig" (<code>401</code>), zodat een buitenstaander niets te weten
+        komt. De reden staat in de log van Helios.js, bij <code>LoginService.loginSysteem()</code>:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Wat je ziet</th><th>Oorzaak en oplossing</th></tr></thead>
+            <tbody>
+            <tr><td>Sleutel onbekend of ingetrokken</td><td>Verkeerd bestand, ingetrokken sleutel of een andere database (bijvoorbeeld na het terugzetten van een backup). Vergelijk met <code>sleutel lijst</code> en maak zo nodig een nieuwe.</td></tr>
+            <tr><td>Verlopen, of uitgegeven in de toekomst</td><td>De klok van de koppeling en die van Helios.js verschillen meer dan 30 seconden. Zet de tijd goed (NTP).</td></tr>
+            <tr><td><code>403</code> bij inloggen met een wachtwoord</td><td>Het account heeft het lidtype Systeem account. Een mens hoort een ander lidtype te hebben; voor de starttoren is dat <a href="060-autorisatie.html#starttoren">Starttoren</a>.</td></tr>
+            <tr><td>Inloggen lukt, maar een verzoek geeft steeds <code>401</code></td><td>Het recht ontbreekt voor lidtype 613 in de permissietabel (<a href="060-autorisatie.html#permissies">6.4</a>).</td></tr>
+            <tr><td>"heeft al 2 sleutels" bij het maken</td><td>Trek eerst een oude sleutel in.</td></tr>
+            <tr><td>De koppeling kan het bestand niet lezen</td><td>Klopt <code>HELIOS_SLEUTEL_PATH</code>, en is het een bestand en geen lege map (10.0.4)?</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="overstappen">10.0.8 Overstappen van een wachtwoord</h2>
+    <p>Zodra de versie van Helios.js met sleutels draait, werkt het wachtwoord van een koppeling niet meer. Doe daarom alles achter elkaar:</p>
+    <ol class="stappen">
+        <li>Controleer welke accounts het lidtype Systeem account hebben, en geef accounts die door mensen gebruikt worden
+            eerst een ander lidtype met de juiste rechten. De starttoren gaat vanzelf goed, zie
+            <a href="060-autorisatie.html#starttoren">6.3</a>.</li>
+        <li>Stop de koppelingen; anders sturen helios2email en helios_ddwv iedere minuut een foutmail.</li>
+        <li>Werk Helios.js bij, met de migratie van de database.</li>
+        <li>Maak voor iedere koppeling een sleutel (10.0.3) en vervang <code>HELIOS_PASSWORD</code> door
+            <code>HELIOS_SLEUTEL_PATH</code> (10.0.4).</li>
+        <li>Start de nieuwe versies van de koppelingen en controleer met <code>sleutel lijst</code> dat iedere sleutel
+            gebruikt is.</li>
+    </ol>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

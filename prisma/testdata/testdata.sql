@@ -2,7 +2,7 @@
 -- Testgegevens voor een lokale ontwikkelomgeving van Helios.js
 --
 -- Bevat:
---   * de referentiegegevens: typegroepen (26), types (390), toegangsrechten / ref_permissie (242) en
+--   * de referentiegegevens: typegroepen (26), types (391), toegangsrechten / ref_permissie (242) en
 --     competenties (306), overgenomen uit de database van de club (stand 2026-12-04)
 --     Gemaakt met prisma/testdata/maak-testdata.cjs (npm run testdata:maak)
 --   * dummy vliegtuigen: 5 clubvliegtuigen, 1 sleepvliegtuig en 2 privévliegtuigen (fictieve registraties)
@@ -237,6 +237,7 @@ VALUES
     (611, 6, '9', NULL, 'Cursist', 12, 0, NULL, NULL, 0, NOW(3)),
     (612, 6, NULL, NULL, 'Penningmeester', 13, 0, NULL, NULL, 0, NOW(3)),
     (613, 6, NULL, NULL, 'Systeem account', 14, 0, NULL, NULL, 0, NOW(3)),
+    (614, 6, NULL, NULL, 'Starttoren', 18, 0, NULL, NULL, 0, NOW(3)),
     (620, 6, '9', NULL, 'Wachtlijst', 15, 0, NULL, NULL, 0, NOW(3)),
     (625, 6, '9', NULL, 'DDWV vlieger', 16, 0, NULL, NULL, 0, NOW(3)),
     (4144, 6, NULL, NULL, 'SVS Sleepvlieger', 17, 0, NULL, NULL, 0, NOW(3)),

@@ -20,7 +20,7 @@ const EXTRA_FUNCTIES = ['Diensten.AddObject.AndersLid'];
 
 // minimale wachtwoordlengte, zie minimaleWachtwoordLengte()
 export const WACHTWOORD_LENGTE_STANDAARD = 5;
-export const WACHTWOORD_LENGTE_BEHEER = 12;      // beheerder, beheerder DDWV, CIMT, instructeur
+export const WACHTWOORD_LENGTE_BEHEER = 12;      // beheerder, beheerder DDWV, CIMT, instructeur, starttoren
 export const WACHTWOORD_LENGTE_SYSTEEM = 32;     // systeem account (lidtype)
 
 @Injectable()
@@ -187,6 +187,9 @@ export class PermissieService extends IHeliosService implements OnApplicationBoo
       Object.entries(RolKolom).filter(([, kolom]) => user[kolom]).forEach(([rol]) => rollen.add(Number(rol)));
       if (user.LIDTYPE_ID)
          rollen.add(user.LIDTYPE_ID);
+      // het lidtype Starttoren geeft de rechten van de rol Starttoren, ook als de rol niet toegekend is
+      if (this.isStarttoren(user))
+         rollen.add(Rol.Starttoren);
 
       const module = functie.split(".")[0];
       const toegestaan = [...(this.permissies.get(functie) ?? []), ...(this.permissies.get(`${module}.*`) ?? [])];
@@ -225,9 +228,10 @@ export class PermissieService extends IHeliosService implements OnApplicationBoo
       return result;
    }
 
+   // het account van de pc in de starttoren (lidtype Starttoren) of een lid met de rol Starttoren
    isStarttoren(user: Omit<RefLid, 'TEGOED'>): boolean
    {
-      const result = user.STARTTOREN || this.heeftRol(user, Rol.Starttoren);
+      const result = user.LIDTYPE_ID === LidType.Starttoren || user.STARTTOREN || this.heeftRol(user, Rol.Starttoren);
       this.logger.verbose(`PermissieService.isStarttoren(${safeStringify({NAAM: user.NAAM, STARTTOREN: user.STARTTOREN, ROLLEN_ID: user.ROLLEN_ID, result})})`);
       return result;
    }
@@ -371,7 +375,7 @@ export class PermissieService extends IHeliosService implements OnApplicationBoo
    {
       if (this.isSysteemAccount(user))
          return WACHTWOORD_LENGTE_SYSTEEM;
-      if (this.heeftBeheerRol(user))
+      if (this.heeftBeheerRol(user) || this.isStarttoren(user))
          return WACHTWOORD_LENGTE_BEHEER;
       return WACHTWOORD_LENGTE_STANDAARD;
    }

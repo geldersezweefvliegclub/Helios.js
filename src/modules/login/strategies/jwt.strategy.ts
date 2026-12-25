@@ -25,7 +25,9 @@ export class JwtStrategy extends PassportStrategy(Strategy)
 
   async validate(payload: TokenPayload) {
     const lid = await this.ledenService.GetObject(parseInt(payload.LidID));
-    this.loginService.controleerLoginMethode(lid, payload.methode);   // clublid met een token van een lokale login
+    this.loginService.controleerLoginMethode(lid, payload.methode);   // clublid met een token van een lokale login, systeem account zonder sleutel
+    if (payload.methode === 'sleutel')
+      await this.loginService.controleerSleutel(lid, payload.kid);     // sleutel ingetrokken of account verwijderd
     return lid;
   }
 }

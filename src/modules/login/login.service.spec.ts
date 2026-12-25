@@ -4,7 +4,7 @@ import {JwtService} from '@nestjs/jwt';
 import {RefLid} from '@prisma/client';
 import {hash} from 'bcryptjs';
 import {createHash} from 'crypto';
-import {LoginService, MAX_MISLUKT, MELDING_GEBRUIK_GOOGLE} from './login.service';
+import {LoginService, MAX_MISLUKT, MELDING_GEBRUIK_GOOGLE, MELDING_GEBRUIK_SLEUTEL} from './login.service';
 import {LedenService} from '../leden/leden.service';
 import {DbService} from '../../database/db-service/db.service';
 import {PermissieService} from '../authorisatie/permissie.service';
@@ -35,7 +35,10 @@ describe('LoginService', () =>
       VervangWachtwoordHash: jest.fn(async () => undefined),
    };
    // lid 2 (DDWVer) heeft in deze tests een beheerrol
-   const permissieService = {heeftBeheerRol: jest.fn((lid: RefLid) => lid.ID === 2)};
+   const permissieService = {
+      heeftBeheerRol: jest.fn((lid: RefLid) => lid.ID === 2),
+      isSysteemAccount: jest.fn((lid: RefLid) => lid.LIDTYPE_ID === LidType.SysteemAccount),
+   };
 
    let tokens: {ID: number, LID_ID: number, TOKEN_ID: string, REFRESH_TOKEN: string, VERLOOPT: Date}[] = [];
    const dbService = {
@@ -81,9 +84,10 @@ describe('LoginService', () =>
          expect((await maakService().verifyUser('DDWVer', 'welkom')).ID).toBe(2);
       });
 
-      it('systeem account met bcrypt wachtwoord mag lokaal inloggen', async () =>
+      it('systeem account mag niet met een wachtwoord inloggen, ook niet als Google uitgeschakeld is', async () =>
       {
-         expect((await maakService().verifyUser('sync', 'robot')).ID).toBe(3);
+         await expect(maakService().verifyUser('sync', 'robot')).rejects.toThrow(new ForbiddenException(MELDING_GEBRUIK_SLEUTEL));
+         await expect(maakService(false).verifyUser('sync', 'robot')).rejects.toThrow(new ForbiddenException(MELDING_GEBRUIK_SLEUTEL));
       });
 
       it('verkeerd wachtwoord of onbekende inlognaam geeft 401', async () =>
@@ -113,7 +117,7 @@ describe('LoginService', () =>
          expect(ledenService.VervangWachtwoordHash).toHaveBeenCalledWith(2, expect.stringMatching(/^\$2/));
 
          ledenService.VervangWachtwoordHash.mockClear();
-         await maakService().verifyUser('sync', 'robot');
+         await maakService().verifyUser('donateur', 'gift');
          expect(ledenService.VervangWachtwoordHash).not.toHaveBeenCalled();
       });
 
@@ -121,12 +125,12 @@ describe('LoginService', () =>
       {
          const service = maakService();
          for (let i = 0; i < MAX_MISLUKT; i++)
-            await expect(service.verifyUser('sync', 'fout', '1.2.3.4')).rejects.toBeInstanceOf(UnauthorizedException);
+            await expect(service.verifyUser('donateur', 'fout', '1.2.3.4')).rejects.toBeInstanceOf(UnauthorizedException);
 
-         const status = await service.verifyUser('sync', 'robot', '1.2.3.4').then(() => 200, e => e.getStatus());
+         const status = await service.verifyUser('donateur', 'gift', '1.2.3.4').then(() => 200, e => e.getStatus());
          expect(status).toBe(HttpStatus.TOO_MANY_REQUESTS);
          // vanaf een ander IP adres, of voor een andere inlognaam, gewoon inloggen
-         expect((await service.verifyUser('sync', 'robot', '5.6.7.8')).ID).toBe(3);
+         expect((await service.verifyUser('donateur', 'gift', '5.6.7.8')).ID).toBe(6);
          expect((await service.verifyUser('DDWVer', 'welkom', '1.2.3.4')).ID).toBe(2);
       });
 
@@ -134,10 +138,10 @@ describe('LoginService', () =>
       {
          const service = maakService();
          for (let i = 0; i < MAX_MISLUKT - 1; i++)
-            await expect(service.verifyUser('sync', 'fout', '1.2.3.4')).rejects.toBeInstanceOf(UnauthorizedException);
-         await service.verifyUser('sync', 'robot', '1.2.3.4');
-         await expect(service.verifyUser('sync', 'fout', '1.2.3.4')).rejects.toBeInstanceOf(UnauthorizedException);
-         expect((await service.verifyUser('sync', 'robot', '1.2.3.4')).ID).toBe(3);
+            await expect(service.verifyUser('donateur', 'fout', '1.2.3.4')).rejects.toBeInstanceOf(UnauthorizedException);
+         await service.verifyUser('donateur', 'gift', '1.2.3.4');
+         await expect(service.verifyUser('donateur', 'fout', '1.2.3.4')).rejects.toBeInstanceOf(UnauthorizedException);
+         expect((await service.verifyUser('donateur', 'gift', '1.2.3.4')).ID).toBe(6);
       });
 
       it('lokaal account met beheerrol krijgt een kortere sessie, via Google niet', async () =>
