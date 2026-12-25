@@ -320,7 +320,8 @@ MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
             naar het bestand, de afzender, de ontvangers en het onderwerp. Klik op de link in de console van WebStorm, of
             plak hem in de adresbalk van de browser:
             <pre><code>info: E-mail niet verstuurd (geen productie), opgeslagen als file:///home/gebruiker/helios2email/mail-log/2027-04-06T19-00-00-000Z-1a2b3c4d.html {"context":"GoogleService","mail":{"from":"ddwv@example.org","subject":"...","to":"lid@example.org"}}</code></pre></li>
-        <li><strong>Gegevens van leden.</strong> In de bestanden kunnen gegevens van leden staan. Ze worden niet vanzelf
+        <li><strong>Gegevens van leden.</strong> In de bestanden kunnen gegevens van leden staan. Ieder bestand is alleen-lezen
+            voor iedereen op de computer: iedereen kan het openen, niemand kan het wijzigen. Ze worden niet vanzelf
             opgeruimd; je kunt de map altijd weggooien. <code>mail-log</code> staat in <code>.gitignore</code> en
             <code>.dockerignore</code>; kies je een andere map in het project, zet die daar dan ook in.</li>
         <li><strong>Productie.</strong> De Docker images zetten zelf <code>NODE_ENV=production</code>. Staat
@@ -377,6 +378,14 @@ MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
     <pre><code>docker exec helios2email cron list                                   # alle jobs, met schema en volgende run
 docker exec helios2email cron run dagrapport                         # nu starten, voor vandaag
 docker exec helios2email cron run dagrapport --datum 2026-06-17      # voor een andere dag</code></pre>
+    <p>
+        Heb je al een prompt in de container (bijvoorbeeld met <code>docker exec -it helios2email sh</code>, of via de
+        console van Portainer of Docker Desktop), dan is het dezelfde opdracht zonder
+        <code>docker exec &lt;container&gt;</code>. De map waarin je staat maakt niet uit:
+    </p>
+    <pre><code>cron list
+cron run dagrapport
+cron run dagrapport --datum 2026-06-17</code></pre>
     <ul>
         <li><strong>Uitvoer.</strong> <code>cron run</code> wacht tot de job klaar is en toont de meldingen van de job; die
             staan ook in de gewone log. De exit code is 0 als er geen fout gemeld is en anders 1. Ctrl-C stopt alleen het
@@ -396,11 +405,6 @@ docker exec helios2email cron run dagrapport --datum 2026-06-17      # voor een 
             log.</li>
         <li><strong>Lokaal.</strong> Zonder Docker: <code>npm run cron -- list</code>, terwijl de applicatie draait.</li>
     </ul>
-    <div class="let-op">
-        <strong>Niet via internet.</strong> De opdracht praat met de draaiende applicatie via een Unix socket, een bestand
-        in de container (<code>/tmp/&lt;applicatie&gt;-cron.sock</code>) dat alleen de eigen gebruiker kan openen. Er is
-        geen poort en geen url voor. Alleen wie op de server <code>docker</code> mag gebruiken, kan een job starten.
-    </div>
     <p>De naam na <code>docker exec</code> is de naam van de container, hier die uit het compose voorbeeld.</p>
     <h3 id="cron-helios2email">helios2email</h3>
     <div class="tabel-scroll">
