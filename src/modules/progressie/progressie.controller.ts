@@ -16,7 +16,7 @@ import {GetObjectsOperProgressieRequest} from "./GetObjectsOperProgressieRequest
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
 import {CreateOperProgressieDto} from "../../generated/nestjs-dto/create-operProgressie.dto";
 import {UpdateOperProgressieDto} from "../../generated/nestjs-dto/update-operProgressie.dto";
-import {ApiBasicAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
 import {AuthGuard} from "@nestjs/passport";
 import {TypesService} from "../types/types.service";
 import {CompetentiesService} from "../competenties/competenties.service";
@@ -227,8 +227,8 @@ export class ProgressieController extends HeliosController
 
    @Get("ProgressieKaart")
    @ApiExtraModels(ProgressieKaartResponse)
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'Alle competenties met de progressie van een lid erop, per leerfase.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
    @ApiResponse({status: HttpStatus.OK, description: 'Data opgehaald.', schema: {type: 'array', items: {$ref: getSchemaPath(ProgressieKaartResponse)}}})
@@ -245,8 +245,8 @@ export class ProgressieController extends HeliosController
 
    @Get("ProgressieBoom")
    @ApiExtraModels(ProgressieKaartResponse)
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'Progressiekaart van een lid, gegroepeerd in een boomstructuur per leerfase.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
    @ApiResponse({status: HttpStatus.OK, description: 'Data opgehaald.', schema: {type: 'array', items: {$ref: getSchemaPath(ProgressieKaartResponse)}}})
@@ -284,8 +284,8 @@ export class ProgressieController extends HeliosController
    }
 
    @Get("HeeftCompetentie")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'Bepaal welke leden een progressie record hebben voor de opgegeven competentie.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
@@ -303,8 +303,8 @@ export class ProgressieController extends HeliosController
    }
 
    @Get("StartAantekeningen")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'Welke startmethodes (lieren/slepen/zelfstart) mag dit lid uitvoeren?'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})

@@ -17,7 +17,7 @@ import {GetObjectsOperAanwezigVliegtuigenRequest} from "./GetObjectsOperAanwezig
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
 import {CreateOperAanwezigVliegtuigDto} from "../../generated/nestjs-dto/create-operAanwezigVliegtuig.dto";
 import {UpdateOperAanwezigVliegtuigDto} from "../../generated/nestjs-dto/update-operAanwezigVliegtuig.dto";
-import {ApiBasicAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
 import {AuthGuard} from "@nestjs/passport";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {bodyHeeftData} from "../../core/helpers/RequestGuards";
@@ -156,8 +156,8 @@ export class AanwezigVliegtuigenController  extends HeliosController
    //------------- Specifieke endpoints staan hieronder --------------------//
 
    @Post("Aanmelden")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(OperAanwezigVliegtuigDto)
    @ApiOperation({summary: 'Aanmelden van een vliegtuig als aanwezig. Maakt een nieuw record aan, of past de bestaande aanmelding van dat vliegtuig op die dag aan.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
@@ -183,8 +183,8 @@ export class AanwezigVliegtuigenController  extends HeliosController
    }
 
    @Post("Afmelden")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(OperAanwezigVliegtuigDto)
    @ApiOperation({summary: 'Afmelden van een aangemeld vliegtuig.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})

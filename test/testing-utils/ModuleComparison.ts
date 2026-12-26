@@ -8,7 +8,7 @@
 import {AxiosBasicCredentials} from "axios";
 import {Logger} from "@nestjs/common";
 import {config} from "dotenv";
-import {Endpoint, RequestBuilder} from "./TestingClasses";
+import {Endpoint, RequestBuilder, nestjsToken} from "./TestingClasses";
 
 config();
 
@@ -22,17 +22,6 @@ function GetPhpAuth(): AxiosBasicCredentials | null {
     return {
         username: process.env.TESTING_PHP_USERNAME,
         password: process.env.TESTING_PHP_PASSWORD
-    };
-}
-
-function GetNestjsAuth(): AxiosBasicCredentials | null {
-    if (!process.env.TESTING_NESTJS_USERNAME || !process.env.TESTING_NESTJS_PASSWORD) {
-        return null;
-    }
-
-    return {
-        username: process.env.TESTING_NESTJS_USERNAME,
-        password: process.env.TESTING_NESTJS_PASSWORD
     };
 }
 
@@ -216,7 +205,7 @@ export function compareModule(testConfig: ModuleComparisonConfig): void {
         beforeAll(async () => {
             const builder = new RequestBuilder();
             const discoverEndpoint = new Endpoint("GetObjects (discover ID)", "GET", `/${className}/GetObjects`, {...getObjectsParams, MAX: 1, SORT: 'ID'});
-            const discoverResponse = await builder.makeRequest(NESTJS_API_URL, discoverEndpoint, GetNestjsAuth());
+            const discoverResponse = await builder.makeRequest(NESTJS_API_URL, discoverEndpoint, await nestjsToken());
             const dataset = discoverResponse.data?.dataset as { ID?: number }[] | undefined;
             discoveredId = dataset?.[0]?.ID;
 
@@ -227,12 +216,12 @@ export function compareModule(testConfig: ModuleComparisonConfig): void {
 
         async function compareEndpoint(endpoint: Endpoint): Promise<void> {
             if (knownPhpFailures.includes(endpoint.name)) {
-                const nestjsResponse = await requestBuilder.makeRequest(NESTJS_API_URL, endpoint, GetNestjsAuth());
+                const nestjsResponse = await requestBuilder.makeRequest(NESTJS_API_URL, endpoint, await nestjsToken());
                 expect(nestjsResponse.status).toEqual(200);
                 return;
             }
 
-            const nestjsResponse = await requestBuilder.makeRequest(NESTJS_API_URL, endpoint, GetNestjsAuth());
+            const nestjsResponse = await requestBuilder.makeRequest(NESTJS_API_URL, endpoint, await nestjsToken());
             const phpResponse = await requestBuilder.makeRequest(PHP_API_URL, endpoint, GetPhpAuth());
 
             const nestjsCompare = normalize(nestjsResponse.data);
@@ -307,7 +296,7 @@ export function compareModule(testConfig: ModuleComparisonConfig): void {
             it('AddObject / UpdateObject / DeleteObject / RestoreObject - Compare PHP API and NestJS API response', async () => {
                 const addEndpoint = new Endpoint("AddObject", "POST", `/${className}/SaveObject`);
 
-                const nestjsCreate = await requestBuilder.makeRequest(NESTJS_API_URL, addEndpoint, GetNestjsAuth(), crud.createPayload);
+                const nestjsCreate = await requestBuilder.makeRequest(NESTJS_API_URL, addEndpoint, await nestjsToken(), crud.createPayload);
                 const phpCreate = await requestBuilder.makeRequest(PHP_API_URL, addEndpoint, GetPhpAuth(), crud.phpCreatePayload ?? crud.createPayload);
 
                 expect(nestjsCreate.status).toEqual(201);
@@ -337,7 +326,7 @@ export function compareModule(testConfig: ModuleComparisonConfig): void {
 
                     const updateEndpoint = new Endpoint("UpdateObject", "PUT", `/${className}/SaveObject`);
 
-                    const nestjsUpdate = await requestBuilder.makeRequest(NESTJS_API_URL, updateEndpoint, GetNestjsAuth(), {...crud.updatePayload, ID: nestjsId});
+                    const nestjsUpdate = await requestBuilder.makeRequest(NESTJS_API_URL, updateEndpoint, await nestjsToken(), {...crud.updatePayload, ID: nestjsId});
                     expect(nestjsUpdate.status).toEqual(200);
 
                     // sommige modules ondersteunen UpdateObject helemaal niet in de legacy PHP API (bv.
@@ -354,12 +343,12 @@ export function compareModule(testConfig: ModuleComparisonConfig): void {
                         expect(nestjsUpdateShape).toEqual(phpUpdateShape);
                     }
 
-                    const nestjsDelete = await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("DeleteObject", "DELETE", `/${className}/DeleteObject`, {ID: nestjsId}), GetNestjsAuth());
+                    const nestjsDelete = await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("DeleteObject", "DELETE", `/${className}/DeleteObject`, {ID: nestjsId}), await nestjsToken());
                     const phpDelete = await requestBuilder.makeRequest(PHP_API_URL, new Endpoint("DeleteObject", "DELETE", `/${className}/DeleteObject`, {ID: phpId}), GetPhpAuth());
                     expect(nestjsDelete.status).toEqual(204);
                     expect(phpDelete.status).toEqual(204);
 
-                    const nestjsRestore = await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("RestoreObject", "PATCH", `/${className}/RestoreObject`, {ID: nestjsId}), GetNestjsAuth());
+                    const nestjsRestore = await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("RestoreObject", "PATCH", `/${className}/RestoreObject`, {ID: nestjsId}), await nestjsToken());
                     expect(nestjsRestore.status).toEqual(200);
 
                     // sommige modules hebben geen werkende RestoreObject in de legacy PHP API (bv. Facturen:
@@ -375,8 +364,8 @@ export function compareModule(testConfig: ModuleComparisonConfig): void {
                     // wél volledig verwijderd zodat er geen testdata blijft hangen. Best-effort: als de test
                     // hierboven al faalde, mag een mislukte cleanup dat niet overschrijven.
                     await requestBuilder.makeRequest(PHP_API_URL, new Endpoint("DeleteObject (cleanup)", "DELETE", `/${className}/DeleteObject`, {ID: phpId}), GetPhpAuth()).catch(() => undefined);
-                    await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("DeleteObject (cleanup)", "DELETE", `/${className}/DeleteObject`, {ID: nestjsId}), GetNestjsAuth()).catch(() => undefined);
-                    await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("RemoveObject (cleanup)", "DELETE", `/${className}/RemoveObject`, {ID: nestjsId}), GetNestjsAuth()).catch(() => undefined);
+                    await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("DeleteObject (cleanup)", "DELETE", `/${className}/DeleteObject`, {ID: nestjsId}), await nestjsToken()).catch(() => undefined);
+                    await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("RemoveObject (cleanup)", "DELETE", `/${className}/RemoveObject`, {ID: nestjsId}), await nestjsToken()).catch(() => undefined);
                 }
             }, 40000);
 
@@ -385,15 +374,15 @@ export function compareModule(testConfig: ModuleComparisonConfig): void {
             // verwijderen, en controleren dat het nadien echt weg is (404).
             it('RemoveObject (NestJS only, geen PHP-equivalent) - permanently deletes the record', async () => {
                 const addEndpoint = new Endpoint("AddObject", "POST", `/${className}/SaveObject`);
-                const nestjsCreate = await requestBuilder.makeRequest(NESTJS_API_URL, addEndpoint, GetNestjsAuth(), crud.createPayload);
+                const nestjsCreate = await requestBuilder.makeRequest(NESTJS_API_URL, addEndpoint, await nestjsToken(), crud.createPayload);
                 const nestjsId = (nestjsCreate.data as { ID?: number }).ID;
 
-                await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("DeleteObject", "DELETE", `/${className}/DeleteObject`, {ID: nestjsId}), GetNestjsAuth());
+                await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("DeleteObject", "DELETE", `/${className}/DeleteObject`, {ID: nestjsId}), await nestjsToken());
 
-                const nestjsRemove = await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("RemoveObject", "DELETE", `/${className}/RemoveObject`, {ID: nestjsId}), GetNestjsAuth());
+                const nestjsRemove = await requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("RemoveObject", "DELETE", `/${className}/RemoveObject`, {ID: nestjsId}), await nestjsToken());
                 expect(nestjsRemove.status).toBe(204);
 
-                await expect(requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("GetObject", "GET", `/${className}/GetObject`, {ID: nestjsId}), GetNestjsAuth()))
+                await expect(requestBuilder.makeRequest(NESTJS_API_URL, new Endpoint("GetObject", "GET", `/${className}/GetObject`, {ID: nestjsId}), await nestjsToken()))
                     .rejects.toMatchObject({response: {status: 404}});
             }, 40000);
         }

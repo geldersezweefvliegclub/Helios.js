@@ -108,6 +108,8 @@ node postman/generate.js
 1. Import `Helios.js.postman_collection.json` and `Helios.js.postman_environment.json`.
 2. Open the "Helios.js" environment and fill in `nestjsUsername`/`nestjsPassword` and
    `phpUsername`/`phpPassword` (same credentials as `TESTING_NESTJS_*`/`TESTING_PHP_*` in `.env`).
+   The collection logs in on Helios.js once (`POST Login/Login`, collection pre-request script) and uses the access
+   token for every request; only the PHP API still gets Basic authentication.
    Adjust `nestjsBaseUrl`/`phpBaseUrl` if your servers run elsewhere.
 3. Select the "Helios.js" environment, open the collection, and run it with the **Collection
    Runner** - requests must run in order (top to bottom), since later steps depend on the IDs

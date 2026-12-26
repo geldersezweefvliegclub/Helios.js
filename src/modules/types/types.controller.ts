@@ -15,7 +15,7 @@ import {
 } from "../../core/controllers/helios/helios.controller";
 import {CreateRefTypeDto} from "../../generated/nestjs-dto/create-refType.dto";
 import {UpdateRefTypeDto} from "../../generated/nestjs-dto/update-refType.dto";
-import {ApiBasicAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
 import {AuthGuard} from "@nestjs/passport";
 import {GetRefTypesResponse} from "./GetRefTypesResponse";
 import {CurrentUser} from "../login/current-user.decorator";
@@ -155,8 +155,8 @@ export class TypesController extends HeliosController
    //------------- Specifieke endpoints staan hieronder --------------------//
 
    @Get("GetClubVliegtuigenTypes")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(GetRefTypesResponse)
    @ApiOperation({summary: 'De vliegtuigtypes van de clubkisten, gesorteerd op SORTEER_VOLGORDE.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})

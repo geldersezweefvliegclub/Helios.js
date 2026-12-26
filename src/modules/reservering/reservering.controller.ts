@@ -16,7 +16,7 @@ import {GetObjectsOperReserveringRequest} from "./GetObjectsOperReserveringReque
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
 import {CreateOperReserveringDto} from "../../generated/nestjs-dto/create-operReservering.dto";
 import {UpdateOperReserveringDto} from "../../generated/nestjs-dto/update-operReservering.dto";
-import {ApiBasicAuth, ApiOperation, ApiResponse, ApiTags} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiOperation, ApiResponse, ApiTags} from "@nestjs/swagger";
 import {AuthGuard} from "@nestjs/passport";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {bodyHeeftData} from "../../core/helpers/RequestGuards";
@@ -177,8 +177,8 @@ export class ReserveringController extends HeliosController
    //------------- Specifieke endpoints staan hieronder --------------------//
 
    @Get("MagNogReserveren")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'Controleert of de ingelogde gebruiker dit jaar nog een vliegtuig mag reserveren.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
    @ApiResponse({status: HttpStatus.OK, description: 'True als de gebruiker nog mag reserveren.', schema: {type: 'boolean'}})

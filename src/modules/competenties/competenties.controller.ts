@@ -15,7 +15,7 @@ import {CompetentiesService} from "./competenties.service";
 import {RefCompetentieDto} from "../../generated/nestjs-dto/refCompetentie.dto";
 import {CreateRefCompetentieDto} from "../../generated/nestjs-dto/create-refCompetentie.dto";
 import {UpdateRefCompetentieDto} from "../../generated/nestjs-dto/update-refCompetentie.dto";
-import {ApiBasicAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
 import {CompetentiesBoomResponse} from "./CompetentiesBoomResponse";
 import {AuthGuard} from "@nestjs/passport";
 import {TypesService} from "../types/types.service";
@@ -141,8 +141,8 @@ export class CompetentiesController extends HeliosController
 
    @Get("CompetentiesBoom")
    @ApiExtraModels(CompetentiesBoomResponse)
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({ summary: 'Boom van alle competenties.' })
    @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.' })
    @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.' })

@@ -322,7 +322,7 @@ export class VliegtuigenModule {}</code></pre>
 
     <h3>De standaard endpoints</h3>
     <p>
-        Bijna iedere module heeft dezelfde endpoints. De route, de beveiliging (token of Basic authentication) en de
+        Bijna iedere module heeft dezelfde endpoints. De route, de beveiliging (access token) en de
         Swagger beschrijving staan één keer in <code>src/core/controllers/helios/helios.controller.ts</code> en worden
         met een decorator gebruikt, bijv. <code>@HeliosGetObjects(RefVliegtuigDto)</code>.
     </p>
@@ -492,24 +492,24 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
     </p>
 
     <h3>Authenticatie</h3>
-    <p>Iedere aanroep moet ingelogd zijn. Dat kan op drie manieren:</p>
+    <p>Iedere aanroep heeft een <strong>access token</strong> nodig, in de header
+        <code>Authorization: Bearer &lt;access token&gt;</code>. Zo'n token krijg je op drie manieren:</p>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Manier</th><th>Hoe</th><th>Gebruikt door</th></tr></thead>
             <tbody>
-            <tr><td><strong>Inloggen en bearer token</strong></td><td>
-                Eerst inloggen met <code>POST /Login/Login</code> en de body
+            <tr><td><strong>Inlognaam en wachtwoord</strong></td><td>
+                <code>POST /Login/Login</code> met de body
                 <code>{"Inlognaam": "…", "Wachtwoord": "…"}</code>. Het antwoord bevat het access token in
-                <code>Authentication.AccessToken</code>. Stuur dat daarna bij iedere aanroep mee in de header
-                <code>Authorization: Bearer &lt;access token&gt;</code>. Het token is 1 uur geldig
+                <code>Authentication.AccessToken</code>. Het token is 1 uur geldig
                 (<code>JWT_ACCESS_TOKEN_EXPIRATION_MS</code>); daarna opnieuw inloggen, of verlengen met
                 <code>POST /Login/refresh</code> en het refresh cookie (zo doet Pegasus dat).</td>
-                <td>Pegasus; clubleden die met Google inloggen krijgen het token via <code>/Login/Google</code>.</td></tr>
+                <td>Swagger, Postman en losse tests.</td></tr>
             <tr><td><strong>Basic authentication</strong></td><td>
-                Geen aparte login: stuur bij iedere aanroep de inlognaam en het wachtwoord mee in de header
-                <code>Authorization: Basic &lt;base64(inlognaam:wachtwoord)&gt;</code>. Iedere aanroep controleert het
-                wachtwoord opnieuw.</td>
-                <td>Swagger en losse tests.</td></tr>
+                <code>GET /Login/Login</code> met de header
+                <code>Authorization: Basic &lt;base64(inlognaam:wachtwoord)&gt;</code>. Het antwoord is gelijk aan dat van
+                <code>POST /Login/Login</code>.</td>
+                <td>Pegasus; clubleden die met Google inloggen krijgen het token via <code>/Login/Google</code>.</td></tr>
             <tr><td><strong>Verklaring met sleutel</strong></td><td>
                 <code>POST /Login/Systeem</code> met de body <code>{"Verklaring": "&lt;ondertekende JWT&gt;"}</code>. Het antwoord
                 bevat een access token van 15 minuten, zie <a href="345-koppelingen-sleutel.html">10.0</a>.</td>
@@ -517,6 +517,10 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
             </tbody>
         </table>
     </div>
+    <p>
+        Basic authentication werkt <strong>alleen</strong> op <code>GET /Login/Login</code>. Ieder ander endpoint geeft
+        <code>401</code> als je een inlognaam en wachtwoord meestuurt in plaats van een token.
+    </p>
     <p>
         Met een inlognaam en wachtwoord kan alleen een <strong>lokaal account</strong> inloggen (DDWV,
         donateur); een clublid dat met Google inlogt en een <em>Systeem account</em> krijgen <code>403</code>. Na 5 mislukte pogingen
@@ -550,9 +554,12 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
 
     <h3>Testen in Swagger</h3>
     <ol class="stappen">
-        <li>Open de Swagger pagina en klik rechtsboven op <strong>Authorize</strong>.</li>
-        <li>Vul bij <em>basic</em> de inlognaam en het wachtwoord in van een <strong>lokaal account</strong> en klik op
-            <strong>Authorize</strong>. Swagger stuurt deze gegevens daarna met iedere aanroep mee.</li>
+        <li>Open op de Swagger pagina <code>POST /Login/Login</code>, klik op <strong>Try it out</strong>, vul de inlognaam
+            en het wachtwoord in van een <strong>lokaal account</strong> en klik op <strong>Execute</strong>. Kopieer
+            <code>AccessToken</code> uit het antwoord.</li>
+        <li>Klik rechtsboven op <strong>Authorize</strong>, plak het token bij <em>bearer</em> en klik op
+            <strong>Authorize</strong>. Swagger stuurt het token daarna met iedere aanroep mee. Na een uur is het verlopen
+            en krijg je <code>401</code>: haal dan een nieuw token op.</li>
         <li>Open een endpoint, klik op <strong>Try it out</strong>, vul de parameters in en klik op
             <strong>Execute</strong>. Onder het endpoint staan de aanroep (ook als <code>curl</code> commando) en het
             antwoord.</li>
@@ -577,13 +584,9 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         <li><strong>Adres</strong> — zet in de collectie de variabele <code>baseUrl</code> op
             <code>http://localhost:3000</code> of <code>https://&lt;api domein&gt;</code>. Met een
             <em>environment</em> per omgeving wissel je snel tussen ontwikkeling en het operationele systeem.</li>
-        <li><strong>Inloggen</strong> — op de collectie, tabblad <em>Authorization</em>:
-            <ul>
-                <li><em>Basic Auth</em> met inlognaam en wachtwoord van een lokaal account; alle requests nemen dit over;
-                    of</li>
-                <li><em>Bearer Token</em>: voer eerst <code>POST /Login/Login</code> uit en plak
-                    <code>Authentication.AccessToken</code> uit het antwoord als token. Na een uur opnieuw.</li>
-            </ul>
+        <li><strong>Inloggen</strong> — voer eerst <code>POST /Login/Login</code> uit met een lokaal account. Kies daarna op de
+            collectie, tabblad <em>Authorization</em>, <em>Bearer Token</em> en plak <code>Authentication.AccessToken</code>
+            uit het antwoord als token; requests met <em>Inherit auth from parent</em> nemen dit over. Na een uur opnieuw.
             Zet wachtwoorden en tokens in een variabele van het type <em>secret</em> en niet in de collectie zelf, zeker
             als je de collectie deelt of in git zet.</li>
         <li><strong>Aanroepen</strong> — open een request, vul de parameters of de JSON body in en klik op

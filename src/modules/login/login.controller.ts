@@ -4,7 +4,7 @@ import {LocalAuthGuard} from "./guards/local-auth.guard";
 import {CurrentUser} from "./current-user.decorator";
 import {avatarUrl, BaseUrl} from "../../core/helpers/AvatarUrl";
 import {RefLid} from "@prisma/client";
-import {ApiBasicAuth, ApiBody, ApiExcludeEndpoint, ApiOkResponse, ApiProperty, ApiQuery, ApiResponse, ApiTags} from "@nestjs/swagger";
+import {ApiBasicAuth, ApiBearerAuth, ApiBody, ApiExcludeEndpoint, ApiOkResponse, ApiProperty, ApiQuery, ApiResponse, ApiTags} from "@nestjs/swagger";
 import {JwtRefreshAuthGuard} from "./guards/jwt-refresh-auth.guard";
 import {LoginMethoden, LoginTokenResponse, SysteemLoginDTO, UserInfo} from "./loginDTO";
 import {JwtAuthGuard} from "./guards/jwt-auth.guard";
@@ -59,7 +59,8 @@ export class LoginController
       return this.loginEnZetCookie(currentUser, 'lokaal', res);
    }
 
-   // Pegasus logt lokaal in met Basic authentication
+   // Pegasus logt lokaal in met Basic authentication. Dit is het enige endpoint dat Basic accepteert, de rest vraagt
+   // het access token (Bearer)
    @Get('Login')
    @ApiBasicAuth()
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Inlognaam of wachtwoord onjuist.'})
@@ -156,6 +157,7 @@ export class LoginController
    }
 
    @Get("GetUserInfo")
+   @ApiBearerAuth()
    @UseGuards(JwtAuthGuard)
    @ApiOkResponse({type: UserInfo, description: "Gegevens en rollen van het ingelogde lid"})
    async getUserInfo(@CurrentUser() currentUser: RefLid, @BaseUrl() basis: string): Promise<UserInfo>

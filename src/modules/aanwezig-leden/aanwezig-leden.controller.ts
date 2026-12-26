@@ -16,7 +16,7 @@ import {GetObjectsOperAanwezigLedenRequest} from "./GetObjectsOperAanwezigLedenR
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
 import {CreateOperAanwezigLidDto} from "../../generated/nestjs-dto/create-operAanwezigLid.dto";
 import {UpdateOperAanwezigLidDto} from "../../generated/nestjs-dto/update-operAanwezigLid.dto";
-import {ApiBasicAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
 import {AuthGuard} from "@nestjs/passport";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {bodyHeeftData} from "../../core/helpers/RequestGuards";
@@ -171,8 +171,8 @@ export class AanwezigLedenController  extends HeliosController
    //------------- Specifieke endpoints staan hieronder --------------------//
 
    @Post("Aanmelden")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(OperAanwezigLidDto)
    @ApiOperation({summary: 'Aanmelden van een lid als aanwezig. Maakt een nieuw record aan, of past de bestaande aanmelding van dat lid op die dag aan.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
@@ -198,8 +198,8 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    @Post("Afmelden")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(OperAanwezigLidDto)
    @ApiOperation({summary: 'Afmelden van een aangemeld lid.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
@@ -229,8 +229,8 @@ export class AanwezigLedenController  extends HeliosController
    }
 
    @Get("Samenvatting")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(AanwezigLedenSamenvattingResponse)
    @ApiOperation({summary: 'Samenvatting van de aanmeldingen van een vliegdag.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})

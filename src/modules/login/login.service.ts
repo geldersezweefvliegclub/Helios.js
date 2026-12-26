@@ -43,8 +43,7 @@ export const MELDING_GEBRUIK_SLEUTEL = 'Systeem accounts loggen in met een sleut
 export const MELDING_VERKLARING_ONGELDIG = 'Verklaring ongeldig';
 
 // Bescherming tegen het raden van wachtwoorden: na MAX_MISLUKT foute wachtwoorden binnen BLOKKADE_MS wordt de
-// combinatie IP adres + inlognaam BLOKKADE_MS geblokkeerd. Alleen mislukte pogingen tellen, wie bij ieder request
-// Basic authentication gebruikt merkt er dus niets van
+// combinatie IP adres + inlognaam BLOKKADE_MS geblokkeerd. Alleen mislukte pogingen tellen
 export const MAX_MISLUKT = 5;
 const BLOKKADE_MS = 15 * 60 * 1000;
 
@@ -198,8 +197,8 @@ export class LoginService
    }
 
    // Lokaal inloggen met inlognaam en wachtwoord. Voor DDWV, donateurs en andere leden zonder Google account.
-   // Ook Basic authentication op ieder endpoint komt hier langs. ip is het adres van de client, voor de blokkade na
-   // te veel mislukte pogingen
+   // Zowel POST Login/Login als GET Login/Login (Basic authentication) komt hier langs. ip is het adres van de client,
+   // voor de blokkade na te veel mislukte pogingen
    async verifyUser(inlognaam: string, wachtwoord: string, ip = ''): Promise<RefLid> {
       this.logger.verbose(`LoginService.verifyUser(${safeStringify({inlognaam, wachtwoord, ip})})`);
       const sleutel = `${ip}|${(inlognaam ?? '').trim().toLowerCase()}`;

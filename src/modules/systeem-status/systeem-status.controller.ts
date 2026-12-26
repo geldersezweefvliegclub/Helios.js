@@ -1,5 +1,5 @@
 import {Controller, Get, HttpCode, HttpException, HttpStatus, Logger, Post, Query, UseGuards} from '@nestjs/common';
-import {ApiBasicAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
 import {AuthGuard} from "@nestjs/passport";
 import {RefLid} from "@prisma/client";
 import {SysteemStatusService} from "./systeem-status.service";
@@ -22,8 +22,8 @@ export class SysteemStatusController
    }
 
    @Get("GetSystemStatus")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(GetSystemStatusResponse)
    @ApiOperation({summary: 'Status van de applicaties, op basis van hun laatste heartbeat op MQTT (gezc/heartbeat).'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
@@ -50,8 +50,8 @@ export class SysteemStatusController
    }
 
    @Get("GetBoolStatus")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'Is alles goed? false als een applicatie een fout meldt (STATUS_GOED = false) of al 3 minuten geen heartbeat stuurt.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
    @ApiResponse({status: HttpStatus.OK, description: 'Status opgehaald.', schema: {type: 'boolean'}})
@@ -66,8 +66,8 @@ export class SysteemStatusController
 
    @Post("ResetSystemStatus")
    @HttpCode(HttpStatus.NO_CONTENT)
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'Wist alle ontvangen heartbeats (ook de bewaarde op de MQTT broker), bijvoorbeeld nadat een applicatie bewust gestopt is.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang, alleen de beheerder.'})
    @ApiResponse({status: HttpStatus.NO_CONTENT, description: 'Heartbeats gewist.'})

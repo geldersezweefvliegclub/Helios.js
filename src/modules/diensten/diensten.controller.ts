@@ -19,7 +19,7 @@ import {GetObjectsOperDienstenRequest} from "./GetObjectsOperDienstenRequest";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
 import {CreateOperDienstDto} from "../../generated/nestjs-dto/create-operDienst.dto";
 import {UpdateOperDienstDto} from "../../generated/nestjs-dto/update-operDienst.dto";
-import {ApiBasicAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {bodyHeeftData} from "../../core/helpers/RequestGuards";
 import {parseDateOnly} from "../../core/helpers/TimeDate";
@@ -179,8 +179,8 @@ export class DienstenController  extends HeliosController
    //------------- Specifieke endpoints staan hieronder --------------------//
 
    @Get('TotaalDiensten')
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(TotaalDienstenResponse)
    @ApiOperation({summary: 'Aantal diensten per lid per maand in een bepaald jaar, enkel voor club-bedrijf dagen.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})

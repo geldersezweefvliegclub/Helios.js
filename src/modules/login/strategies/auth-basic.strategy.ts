@@ -4,7 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import {LoginService} from "../login.service";
 import {Request} from 'express';
 
-// Inloggen via Basic authentication (GET Login/Login), zo logt Pegasus lokaal in
+// Inloggen via Basic authentication, zo logt Pegasus lokaal in. Alleen voor GET Login/Login, zie basic-auth.spec.ts
 @Injectable()
 export class BasicStrategy extends PassportStrategy(Strategy, 'basic-auth') {
    constructor(private readonly loginService: LoginService)

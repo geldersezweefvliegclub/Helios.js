@@ -16,7 +16,7 @@ import {GetObjectsOperStartlijstRequest} from "./GetObjectsOperStartlijstRequest
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
 import {CreateOperStartlijstDto} from "../../generated/nestjs-dto/create-operStartlijst.dto";
 import {UpdateOperStartlijstDto} from "../../generated/nestjs-dto/update-operStartlijst.dto";
-import {ApiBasicAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
 import {AuthGuard} from "@nestjs/passport";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {bodyHeeftData} from "../../core/helpers/RequestGuards";
@@ -180,8 +180,8 @@ export class StartlijstController extends HeliosController
    //------------- Specifieke endpoints staan hieronder --------------------//
 
    @Get("GetRecency")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(RecencyResponse)
    @ApiOperation({summary: 'Vliegcurrency-statistieken van een lid.'})
    @ApiResponse({status: HttpStatus.NOT_ACCEPTABLE, description: 'VLIEGER_ID ontbreekt.'})
@@ -204,8 +204,8 @@ export class StartlijstController extends HeliosController
    }
 
    @Get("GetRecencyClubZonderInstructie")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(RecencyResponse)
    @ApiOperation({summary: 'Vliegcurrency-statistieken van een lid, alleen op clubkisten en zonder gegeven instructie.'})
    @ApiResponse({status: HttpStatus.NOT_ACCEPTABLE, description: 'VLIEGER_ID ontbreekt.'})
@@ -230,8 +230,8 @@ export class StartlijstController extends HeliosController
    }
 
    @Get("GetLogboek")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(GetLogboekResponse)
    @ApiOperation({summary: 'Logboek van een lid, standaard het ingelogde lid.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
@@ -260,8 +260,8 @@ export class StartlijstController extends HeliosController
    }
 
    @Get("GetVliegtuigLogboek")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(GetVliegtuigLogboekResponse)
    @ApiOperation({summary: 'Logboek van een vliegtuig: gevlogen dagen met aantal starts en vliegtijd per dag.'})
    @ApiResponse({status: HttpStatus.NOT_ACCEPTABLE, description: 'ID ontbreekt, of geen rechten om dit logboek te bekijken.'})
@@ -293,8 +293,8 @@ export class StartlijstController extends HeliosController
    }
 
    @Get("GetVliegtuigLogboekTotalen")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(GetVliegtuigLogboekTotalenResponse)
    @ApiOperation({summary: 'Logboek-totalen per maand van een vliegtuig, voor een heel jaar (standaard het huidige jaar).'})
    @ApiResponse({status: HttpStatus.NOT_ACCEPTABLE, description: 'ID ontbreekt, of geen rechten om dit logboek te bekijken.'})
@@ -317,8 +317,8 @@ export class StartlijstController extends HeliosController
    }
 
    @Get("GetLogboekTotalen")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(GetLogboekTotalenResponse)
    @ApiOperation({summary: 'Logboek-totalen van een lid voor een heel jaar (standaard het ingelogde lid en het huidige jaar).'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
@@ -339,8 +339,8 @@ export class StartlijstController extends HeliosController
    }
 
    @Get("GetVliegDagen")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(GetVliegDagenResponse)
    @ApiOperation({summary: 'Vliegdagen met per dag het aantal starts en de totale vliegtijd (standaard het huidige jaar).'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'SORT is onjuist.'})

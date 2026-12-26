@@ -13,7 +13,7 @@ import {OperTransactie, Prisma, RefLid} from "@prisma/client";
 import {GetObjectsOperTransactiesResponse} from "./GetObjectsOperTransactiesResponse";
 import {GetObjectsOperTransactiesRequest} from "./GetObjectsOperTransactiesRequest";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
-import {ApiBasicAuth, ApiOperation, ApiResponse, ApiTags} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiOperation, ApiResponse, ApiTags} from "@nestjs/swagger";
 import {AuthGuard} from "@nestjs/passport";
 import {CreateOperTransactieDto} from "../../generated/nestjs-dto/create-operTransactie.dto";
 import {UpdateOperTransactieDto} from "../../generated/nestjs-dto/update-operTransactie.dto";
@@ -142,8 +142,8 @@ export class TransactiesController  extends HeliosController
    }
 
    @Get('BetwisteDagen')
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'De vliegdagen (YYYY-MM-DD) in een jaar waarop betwiste transacties staan.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})

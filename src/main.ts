@@ -133,7 +133,8 @@ function setupSwagger(app: INestApplication, swaggerUrl: string)
       .setTitle('Helios API')
       .setDescription('De Helios API')
       .setVersion('1.0')
-      .addBasicAuth()
+      .addBearerAuth()     // access token uit Login/Login, voor alle endpoints
+      .addBasicAuth()      // alleen voor GET Login/Login
       .build();
 
    const document = SwaggerModule.createDocument(app, swaggerConfig);

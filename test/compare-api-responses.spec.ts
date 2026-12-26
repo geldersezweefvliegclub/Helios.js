@@ -10,7 +10,7 @@
 import {Test, TestingModule} from '@nestjs/testing';
 import {INestApplication, Logger} from '@nestjs/common';
 import {AppModule} from '../src/app.module';
-import {Endpoint, EndpointGroup, RequestBuilder} from "./testing-utils/TestingClasses";
+import {Endpoint, EndpointGroup, RequestBuilder, nestjsToken} from "./testing-utils/TestingClasses";
 import {config} from "dotenv";
 
 config();
@@ -25,17 +25,6 @@ function GetPhpAuth() {
     return {
         username: process.env.TESTING_PHP_USERNAME,
         password: process.env.TESTING_PHP_PASSWORD
-    };
-}
-
-function GetNestjsAuth() {
-    if (!process.env.TESTING_NESTJS_USERNAME || !process.env.TESTING_NESTJS_PASSWORD) {
-        return null;
-    }
-
-    return {
-        username: process.env.TESTING_NESTJS_USERNAME,
-        password: process.env.TESTING_NESTJS_PASSWORD
     };
 }
 
@@ -96,7 +85,7 @@ describe('API Response Comparison (e2e)', () => {
         describe(`${endpointGroup.name}`, () => {
             for (const endpoint of endpointGroup.endpoints) {
                 it(`${endpoint.name} - Compare PHP API and NestJS API response`, async () => {
-                    const nestjsResponse = await requestBuilder.makeRequest(NESTJS_API_URL, endpoint, GetNestjsAuth());
+                    const nestjsResponse = await requestBuilder.makeRequest(NESTJS_API_URL, endpoint, await nestjsToken());
                     const phpResponse = await requestBuilder.makeRequest(PHP_API_URL, endpoint, GetPhpAuth());
 
                     // The hash will always be different across the two APIs, so we remove it from the response to compare the rest of the data

@@ -55,7 +55,7 @@
             <thead><tr><th></th><th>Google</th><th>Lokaal</th></tr></thead>
             <tbody>
             <tr><td>Voor wie</td><td>Clubleden met een Google account van de club: lidtype Student, Erelid, Lid, Jeugdlid, Private owner, Veteraan, met een ingevuld GMail veld</td><td>Donateurs, DDWV'ers, cursisten en de starttoren; niet voor een systeem account</td></tr>
-            <tr><td>Hoe</td><td>Pegasus stuurt naar <code>/Login/Google</code>, de gebruiker logt in bij Google (met tweede factor), Google stuurt terug naar <code>/Login/Google/callback</code></td><td><code>Login/Login</code> met inlognaam en wachtwoord, of Basic authentication bij ieder verzoek</td></tr>
+            <tr><td>Hoe</td><td>Pegasus stuurt naar <code>/Login/Google</code>, de gebruiker logt in bij Google (met tweede factor), Google stuurt terug naar <code>/Login/Google/callback</code></td><td><code>Login/Login</code> met inlognaam en wachtwoord; dat geeft een access token voor de andere verzoeken</td></tr>
             <tr><td>Controle</td><td>Geverifieerd e-mailadres van het club domein (<code>GOOGLE_DOMAIN</code>), actief lid met dat GMail adres en een Google lidtype</td><td>Wachtwoord (bcrypt), blokkade na 5 mislukte pogingen (15 minuten, per IP adres + inlognaam)</td></tr>
             <tr><td>Tweede factor</td><td>Via Google, af te dwingen in de Google Admin console</td><td>Geen; daarom strengere regels voor beheerrollen (zie onder)</td></tr>
             </tbody>
@@ -69,7 +69,9 @@
         <li>In het token staat <em>hoe</em> iemand ingelogd is (<code>google</code>, <code>lokaal</code> of <code>sleutel</code>). Een clublid
             met een Google account wordt geweigerd als zijn token van een lokale login komt.</li>
         <li>Een clublid met een Google account kan niet lokaal inloggen (403 "Clubleden loggen in met Google").</li>
-        <li>Een systeem account kan niet met een wachtwoord inloggen, ook niet met Basic authentication (403).</li>
+        <li>Een systeem account kan niet met een wachtwoord inloggen (403).</li>
+        <li>Basic authentication (inlognaam en wachtwoord in de header) werkt alleen op <code>GET Login/Login</code>, zo logt Pegasus
+            lokaal in. Alle andere endpoints vragen het access token.</li>
         <li>Is <code>GOOGLE_CLIENT_ID</code> leeg, dan staat Google uit en logt iedereen lokaal in, handig voor testen
             (zie <a href="040-configuratie.html#helios">4.2</a>).</li>
     </ul>

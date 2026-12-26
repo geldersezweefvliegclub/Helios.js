@@ -542,13 +542,38 @@ function nestjsUrlFor(className, segment, query) {
     return {raw: u.raw, host: ["{{nestjsBaseUrl}}"], path: [className, segment], query: u.query};
 }
 
+// Helios.js accepteert alleen een access token; PHP nog wel Basic authentication (zie phpSendRequestSpec)
 const NESTJS_AUTH = {
-    type: "basic",
-    basic: [
-        {key: "username", value: "{{nestjsUsername}}", type: "string"},
-        {key: "password", value: "{{nestjsPassword}}", type: "string"},
-    ],
+    type: "bearer",
+    bearer: [{key: "token", value: "{{nestjsToken}}", type: "string"}],
 };
+
+// Pre-request van de hele collectie: inloggen op Helios.js als er nog geen (geldig) token is. Het token staat in een
+// collectie variabele en wordt een minuut voor het verloopt vernieuwd. Bij een ander adres of account opnieuw inloggen
+const NESTJS_LOGIN = `
+const account = pm.environment.get('nestjsBaseUrl') + '|' + pm.environment.get('nestjsUsername');
+const geldig = pm.collectionVariables.get('nestjsToken')
+    && pm.collectionVariables.get('nestjsTokenAccount') === account
+    && Number(pm.collectionVariables.get('nestjsTokenTot')) > Date.now() + 60000;
+if (!geldig) {
+    pm.collectionVariables.unset('nestjsToken');
+    pm.sendRequest({
+        url: pm.environment.get('nestjsBaseUrl') + '/Login/Login',
+        method: 'POST',
+        header: {'Content-Type': 'application/json'},
+        body: {mode: 'raw', raw: JSON.stringify({Inlognaam: pm.environment.get('nestjsUsername'), Wachtwoord: pm.environment.get('nestjsPassword')})},
+    }, function (err, res) {
+        if (err || (res.code !== 200 && res.code !== 201)) {
+            console.error('Inloggen op Helios.js mislukt: ' + (err || res.code));
+            return;
+        }
+        const auth = res.json().Authentication;
+        pm.collectionVariables.set('nestjsToken', auth.AccessToken);
+        pm.collectionVariables.set('nestjsTokenTot', String(Date.now() + Number(auth.ExpiresInMs)));
+        pm.collectionVariables.set('nestjsTokenAccount', account);
+    });
+}
+`.trim();
 
 function request(name, method, url, {prerequest, test, body} = {}) {
     const item = {
@@ -1063,7 +1088,7 @@ const collection = {
             "opruimen.",
         schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    event: [],
+    event: [{listen: "prerequest", script: {type: "text/javascript", exec: NESTJS_LOGIN.split("\n")}}],
     variable: modules.flatMap(mod => {
         const base = mod.key.replace(/-/g, "_");
         return [{key: `${base}_nestjs_id`, value: ""}, {key: `${base}_php_id`, value: ""}];

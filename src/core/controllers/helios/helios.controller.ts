@@ -9,7 +9,7 @@ import {
    Put,
    Type, UseGuards
 } from '@nestjs/common';
-import {ApiBasicAuth, ApiExtraModels, ApiOperation, ApiQuery, ApiResponse, getSchemaPath} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiExtraModels, ApiOperation, ApiQuery, ApiResponse, getSchemaPath} from "@nestjs/swagger";
 import {AuthGuard} from "@nestjs/passport";
 
 @Controller('helios')
@@ -26,8 +26,8 @@ export class HeliosController {
 export const HeliosGetObject = <DataDto extends Type<unknown>>(dataDto: DataDto) =>
     applyDecorators(
       Get("GetObject"),
-      ApiBasicAuth(),
-      UseGuards(AuthGuard(['jwt', 'basic-auth'])),
+      ApiBearerAuth(),
+      UseGuards(AuthGuard('jwt')),
       ApiExtraModels(dataDto),
       ApiQuery({name: 'GUID', required: true, type: String, description: 'GUID van het record'}),
       ApiOperation({ summary: 'Ophalen enkel record op basis van de GUID.' }),
@@ -47,8 +47,8 @@ export const HeliosGetObject = <DataDto extends Type<unknown>>(dataDto: DataDto)
 export const HeliosGetObjects = <DataDto extends Type<unknown>>(dataDto: DataDto) =>
     applyDecorators(
       Get("GetObjects"),
-      ApiBasicAuth,
-      UseGuards(AuthGuard(['jwt', 'basic-auth'])),
+      ApiBearerAuth(),
+      UseGuards(AuthGuard('jwt')),
        ApiExtraModels(dataDto),
       ApiOperation({ summary: 'Ophalen records uit de database.' }),
       ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.' }),
@@ -77,8 +77,8 @@ export const HeliosGetObjects = <DataDto extends Type<unknown>>(dataDto: DataDto
 export const HeliosCreateObject = <InputDto extends Type<unknown>, OutputDto extends Type<unknown>>(inputDto: InputDto, outputDto: OutputDto, ) =>
    applyDecorators(
       Post("SaveObject"),
-      ApiBasicAuth(),
-      UseGuards(AuthGuard(['jwt', 'basic-auth'])),
+      ApiBearerAuth(),
+      UseGuards(AuthGuard('jwt')),
       ApiExtraModels(inputDto),
       ApiOperation({ summary: 'Aanmaken nieuw record.' }),
       ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.' }),
@@ -95,8 +95,8 @@ export const HeliosCreateObject = <InputDto extends Type<unknown>, OutputDto ext
 export const HeliosUpdateObject = <InputDto extends Type<unknown>, OutputDto extends Type<unknown>>(inputDto: InputDto, outputDto: OutputDto, ) =>
     applyDecorators(
       Put("SaveObject"),
-      ApiBasicAuth(),
-      UseGuards(AuthGuard(['jwt', 'basic-auth'])),
+      ApiBearerAuth(),
+      UseGuards(AuthGuard('jwt')),
       ApiExtraModels(inputDto),
       ApiQuery({name: 'GUID', required: false, type: String, description: 'GUID van het record; mag ook als GUID in de body'}),
       ApiOperation({ summary: 'Update van bestaand record, aangewezen met de GUID.' }),
@@ -116,8 +116,8 @@ export const HeliosUpdateObject = <InputDto extends Type<unknown>, OutputDto ext
 export const HeliosDeleteObject = () =>
     applyDecorators(
       Delete("DeleteObject"),
-      ApiBasicAuth(),
-      UseGuards(AuthGuard(['jwt', 'basic-auth'])),
+      ApiBearerAuth(),
+      UseGuards(AuthGuard('jwt')),
       ApiQuery({name: 'GUID', required: true, type: String, description: 'GUID van het record'}),
       HttpCode(HttpStatus.NO_CONTENT),
       ApiOperation({ summary: 'Markeer record als verwijderd door VERWIJDERD op true te zetten.' }),
@@ -133,8 +133,8 @@ export const HeliosDeleteObject = () =>
 export const HeliosRemoveObject = () =>
     applyDecorators(
       Delete("RemoveObject"),
-      ApiBasicAuth(),
-      UseGuards(AuthGuard(['jwt', 'basic-auth'])),
+      ApiBearerAuth(),
+      UseGuards(AuthGuard('jwt')),
       ApiQuery({name: 'GUID', required: true, type: String, description: 'GUID van het record'}),
       HttpCode(HttpStatus.NO_CONTENT),
       ApiOperation({ summary: 'Verwijderen record uit de database, herstel niet mogelijk.' }),
@@ -152,8 +152,8 @@ export const HeliosRemoveObject = () =>
 export const HeliosRestoreObject = () =>
     applyDecorators(
       Patch("RestoreObject"),
-      ApiBasicAuth(),
-      UseGuards(AuthGuard(['jwt', 'basic-auth'])),
+      ApiBearerAuth(),
+      UseGuards(AuthGuard('jwt')),
       ApiQuery({name: 'GUID', required: true, type: String, description: 'GUID van het record'}),
       ApiOperation({ summary: 'Maak de verwijdering ongedaan door VERWIJDERD op false te zetten.' }),
       ApiResponse({ status: HttpStatus.OK, description: 'Het record is succesvol hersteld.' }),

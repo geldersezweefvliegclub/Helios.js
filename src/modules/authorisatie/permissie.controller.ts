@@ -14,7 +14,7 @@ import {
 import {RefPermissieDto} from "../../generated/nestjs-dto/refPermissie.dto";
 import {CreateRefPermissieDto} from "../../generated/nestjs-dto/create-refPermissie.dto";
 import {UpdateRefPermissieDto} from "../../generated/nestjs-dto/update-refPermissie.dto";
-import {ApiBasicAuth, ApiOperation, ApiResponse, ApiTags} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiOperation, ApiResponse, ApiTags} from "@nestjs/swagger";
 import {AuthGuard} from "@nestjs/passport";
 import {CurrentUser} from "../login/current-user.decorator";
 import {PermissieService} from "./permissie.service";
@@ -148,8 +148,8 @@ export class PermissieController extends HeliosController
    //------------- Specifieke endpoints staan hieronder --------------------//
 
    @Get("GetEndpoints")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'Alle endpoints van de applicatie (bijv Leden.UpdateObject) en per module een wildcard (bijv Leden.*), de geldige waarden voor ENDPOINT.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
    @ApiResponse({status: HttpStatus.OK, description: 'Endpoints opgehaald.', schema: {type: 'array', items: {type: 'string'}}})

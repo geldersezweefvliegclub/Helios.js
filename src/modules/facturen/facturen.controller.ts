@@ -17,7 +17,7 @@ import {GetObjectsOperFacturenRequest} from "./GetObjectsOperFacturenRequest";
 import {IHeliosGetObjectsResponse} from "../../core/DTO/IHeliosGetObjectsResponse";
 import {CreateOperFactuurDto} from "../../generated/nestjs-dto/create-operFactuur.dto";
 import {UpdateOperFactuurDto} from "../../generated/nestjs-dto/update-operFactuur.dto";
-import {ApiBasicAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
 import {AuthGuard} from "@nestjs/passport";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {bodyHeeftData} from "../../core/helpers/RequestGuards";
@@ -149,8 +149,8 @@ export class FacturenController  extends HeliosController
    }
 
    @Get('NogTeFactureren')
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(NogTeFacturerenResponse)
    @ApiOperation({summary: 'Leden die nog geen factuur hebben voor het opgegeven jaar.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
@@ -181,8 +181,8 @@ export class FacturenController  extends HeliosController
    }
 
    @Post('AanmakenFacturen')
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiExtraModels(FactuurResponse)
    @ApiOperation({summary: 'Maak voor elk opgegeven lid een contributiefactuur aan op basis van het lidmaatschapstype.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
@@ -207,8 +207,8 @@ export class FacturenController  extends HeliosController
 
    @Post('UploadFactuur')
    @HttpCode(HttpStatus.ACCEPTED)
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'Publiceert een MQTT bericht met de factuurgegevens van een bestaande factuur, voor verwerking door het externe interface-proces.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
@@ -228,8 +228,8 @@ export class FacturenController  extends HeliosController
 
    @Post('UploadTransactieFactuur')
    @HttpCode(HttpStatus.ACCEPTED)
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'Publiceert een MQTT bericht met de niet-gefactureerde DDWV-transacties van een lid op een vliegdag, voor verwerking door het externe interface-proces.'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})

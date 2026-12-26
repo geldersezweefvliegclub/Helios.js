@@ -11,16 +11,32 @@ export class EndpointGroup {
     }
 }
 
+// Helios.js accepteert alleen een access token. Eén keer inloggen met TESTING_NESTJS_*, daarna hetzelfde token (1 uur
+// geldig) voor alle aanroepen
+let token: Promise<string> | null = null;
+
+export async function nestjsToken(): Promise<string | null> {
+    const {TESTING_NESTJS_URL, TESTING_NESTJS_USERNAME, TESTING_NESTJS_PASSWORD} = process.env;
+    if (!TESTING_NESTJS_USERNAME || !TESTING_NESTJS_PASSWORD) {
+        return null;
+    }
+
+    token ??= axios.post(`${TESTING_NESTJS_URL}/Login/Login`, {Inlognaam: TESTING_NESTJS_USERNAME, Wachtwoord: TESTING_NESTJS_PASSWORD}, {timeout: 30000})
+        .then(response => response.data.Authentication.AccessToken as string);
+    return token;
+}
+
 export class RequestBuilder {
     private readonly logger = new Logger(RequestBuilder.name);
 
-    async makeRequest(baseurl: string, endpoint: Endpoint, auth: AxiosBasicCredentials | null, body?: unknown): Promise<AxiosResponse> {
+    async makeRequest(baseurl: string, endpoint: Endpoint, auth: AxiosBasicCredentials | string | null, body?: unknown): Promise<AxiosResponse> {
         let request: Promise<AxiosResponse>;
 
         const url = baseurl + endpoint.path;
         const config = {
             params: endpoint.queryParams,
-            auth: auth,
+            // PHP: Basic authentication (inlognaam en wachtwoord). Helios.js: access token, zie nestjsToken()
+            ...(typeof auth === 'string' ? {headers: {Authorization: `Bearer ${auth}`}} : {auth: auth ?? undefined}),
             timeout: 30000,
         };
 

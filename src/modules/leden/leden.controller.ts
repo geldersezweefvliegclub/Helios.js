@@ -20,7 +20,7 @@ import { GetObjectsRefLedenRequest} from "./GetObjectsRefLedenRequest";
 import {CreateRefLidDto} from "../../generated/nestjs-dto/create-refLid.dto";
 import {UpdateRefLidDto} from "../../generated/nestjs-dto/update-refLid.dto";
 import {GetObjectsRefLedenResponse} from "./GetObjectsRefLedenResponse";
-import {ApiBasicAuth, ApiConsumes, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiConsumes, ApiExtraModels, ApiOperation, ApiResponse, ApiTags, getSchemaPath} from "@nestjs/swagger";
 import {CurrentUser} from "../login/current-user.decorator";
 import {avatarBestandsnaam, avatarUrl, BaseUrl} from "../../core/helpers/AvatarUrl";
 import {PermissieService} from "../authorisatie/permissie.service";
@@ -289,8 +289,8 @@ export class LedenController extends HeliosController
 
    @Get("GetVerjaardagen")
    @ApiExtraModels(VerjaardagenResponse)
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({ summary: 'Komende verjaardagen.' })
    @ApiResponse({ status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.' })
    @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.' })
@@ -336,8 +336,8 @@ export class LedenController extends HeliosController
    }
 
    @Get("NieuwLidNummer")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    @ApiOperation({summary: 'Genereer een nieuw, uniek lidnummer (jaar + 2-cijferig volgnummer).'})
    @ApiResponse({status: HttpStatus.BAD_REQUEST, description: 'Verkeerde input data.'})
    @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Geen toegang.'})
@@ -355,8 +355,8 @@ export class LedenController extends HeliosController
    }
 
    @Post("UploadAvatar")
-   @ApiBasicAuth()
-   @UseGuards(AuthGuard(['jwt', 'basic-auth']))
+   @ApiBearerAuth()
+   @UseGuards(AuthGuard('jwt'))
    // Pegasus stuurt ID en FILE (data-URI) als multipart/form-data velden. NoFilesInterceptor leest
    // die tekstvelden in @Body() in; zonder interceptor blijft de body leeg. fieldSize omhoog: een 512x512 PNG als
    // base64 data-URI is al snel groter dan de standaard limiet van 1 MB
