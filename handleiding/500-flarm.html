@@ -158,12 +158,14 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
         in <code>VLIEGVELD_GEOJSON</code> staat. De websocket voor Pegasus luistert op poort 3000; het adres staat in
         Pegasus als <code>flarm_url</code> (<a href="040-configuratie.html#pegasus">4.3</a>).
     </p>
-    <pre><code>flarm:
-  image: gezc/flarm.js:latest
-  env_file: flarm.env
+    <p>De volledige instellingen staan in het compose voorbeeld (<a href="020-beginnen.html#compose">2.5</a>). De bestanden worden zo gekoppeld:</p>
+    <pre><code>dev-flarm:
+  environment:
+    HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"
+    VLIEGVELD_GEOJSON: "/data/EHTL.geojson"
   volumes:
-    - ./EHTL.geojson:/app/EHTL.geojson:ro    # VLIEGVELD_GEOJSON=./EHTL.geojson
-  networks: [backend, proxy]</code></pre>
+    - ${BASE_DIR}/flarm/helios-sleutel.pem:/data/helios-sleutel.pem:ro
+    - ${BASE_DIR}/flarm/EHTL.geojson:/data/EHTL.geojson:ro</code></pre>
     <p>De instellingen worden gelezen als de applicatie start; na een wijziging moet flarm.js opnieuw gestart worden.</p>
 
     <h2 id="fouten">10.4.5 Fouten, log en heartbeat</h2>

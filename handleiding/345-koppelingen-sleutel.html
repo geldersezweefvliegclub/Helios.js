@@ -107,7 +107,7 @@
     <h2 id="maken">10.0.3 Een sleutel maken</h2>
     <p>
         Sleutels beheer je op de server, met het commando <code>sleutel</code> in de container van Helios.js (hier
-        <code>helios</code>). Er is met opzet geen scherm of endpoint voor: wie een sleutel kan toevoegen, kan zich als
+        <code>helios</code>, in het compose voorbeeld <code>dev-helios</code>). Er is met opzet geen scherm of endpoint voor: wie een sleutel kan toevoegen, kan zich als
         koppeling voordoen, en daar moet toegang tot de server voor nodig zijn.
     </p>
     <ol class="stappen">
@@ -124,8 +124,16 @@
 
 e6d50193e273  helios-sync           actief       laatst gebruikt nooit  server 2027</code></pre></li>
     </ol>
+    <h3 id="opslag">Waar komt de sleutel terecht?</h3>
     <p>
-        Helios.js bewaart de privésleutel niet. Ben je het bestand kwijt, maak dan een nieuwe sleutel en trek de oude in.
+        De privésleutel bewaart Helios.js niet. <code>sleutel maak</code> toont hem één keer, en met <code>&gt;</code> schrijf je
+        hem naar een bestand op de server. Met de namen uit het <a href="020-beginnen.html#compose">compose voorbeeld</a> (2.5):
+    </p>
+    <pre><code>(umask 077; docker exec dev-helios sleutel maak &lt;inlognaam&gt; "dev server" &gt; &lt;BASE_DIR&gt;/helios-sync/helios-sleutel.pem)</code></pre>
+    <p>
+        Het deel na <code>&gt;</code> wordt op de server zelf uitgevoerd, niet in de container. De container van Helios.js heeft
+        daarom geen volume voor de sleutels nodig. De publieke sleutel staat in de database. Ben je het bestand kwijt, maak dan
+        een nieuwe sleutel en trek de oude in.
     </p>
     <p>
         Draait een koppeling op een andere computer, dan kun je het paar daar maken. De privésleutel hoeft die computer dan
@@ -143,13 +151,14 @@ docker exec -i helios sleutel toevoegen helios-sync "andere computer" &lt; publi
         De koppeling haalt zijn sleutel niet zelf op. Je geeft het bestand mee aan de container, alleen-lezen, en vertelt met
         een omgevingsvariabele waar het staat:
     </p>
-    <pre><code>  helios-sync:
+    <pre><code>  dev-helios-sync:
     environment:
-      HELIOS_URL: "http://helios:3000/"
-      HELIOS_USERNAME: "helios-sync"
+      HELIOS_URL: "http://dev-helios:3000/"
+      HELIOS_USERNAME: "${HELIOS_USERNAME_SYNC}"
       HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"
     volumes:
-      - ./helios-sync/helios-sleutel.pem:/data/helios-sleutel.pem:ro</code></pre>
+      - ${BASE_DIR}/helios-sync/helios-sleutel.pem:/data/helios-sleutel.pem:ro</code></pre>
+    <p>Zo staat het voor alle zes de koppelingen in het <a href="020-beginnen.html#compose">compose voorbeeld</a> (2.5).</p>
     <ul>
         <li>Maak het bestand <strong>voordat</strong> je de container start. Bestaat het nog niet, dan maakt Docker op die
             plek een lege map en kan de koppeling niet inloggen.</li>
@@ -159,7 +168,9 @@ docker exec -i helios sleutel toevoegen helios-sync "andere computer" &lt; publi
             koppelingen staat <code>*.pem</code> in <code>.gitignore</code> en <code>.dockerignore</code>.</li>
         <li>Moet het bestand toch naar een andere computer, gebruik dan <code>scp</code>, of maak het paar daar (10.0.3).</li>
         <li>Bij het ontwikkelen zet je het bestand in de map van de koppeling en
-            <code>HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code> in <code>.env</code>. Gebruik daar een eigen sleutel, niet
+            <code>HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code> in <code>.env</code>. Zonder container maak je de sleutel in
+            de map van Helios.js met <code>npm run -s sleutel -- maak &lt;inlognaam&gt; "mijn computer" &gt;
+            ../&lt;koppeling&gt;/helios-sleutel.pem</code>; de README van iedere koppeling beschrijft alle stappen. Gebruik daar een eigen sleutel, niet
             die van het operationele systeem.</li>
     </ul>
 
@@ -196,8 +207,20 @@ docker exec -i helios sleutel toevoegen helios-sync "andere computer" &lt; publi
 docker exec helios sleutel intrekken e6d50193e273</code></pre>
     <p>
         Dit werkt direct: inloggen lukt niet meer en ook een al uitgegeven access token wordt geweigerd. Een ingetrokken
-        sleutel blijft in de lijst staan en kan niet weer actief worden. Een lopende koppeling geeft vanaf dat moment
+        sleutel blijft in de lijst staan tot je hem opruimt, en kan niet weer actief worden. Een lopende koppeling geeft vanaf dat moment
         foutmeldingen; stop hem of geef hem een nieuwe sleutel.
+    </p>
+    <h3 id="opruimen">Lijst en opruimen</h3>
+    <p>
+        <code>sleutel lijst</code> toont eerst de ingetrokken sleutels, dan een lege regel en daarna de actieve sleutels.
+        Ingetrokken sleutels blijven staan tot je ze opruimt:
+    </p>
+    <pre><code>docker exec helios sleutel opruimen</code></pre>
+    <p>
+        Dit verwijdert <strong>alle</strong> ingetrokken sleutels definitief uit de database, van alle koppelingen. Actieve
+        sleutels blijven staan. Een verwijderde sleutel wordt net zo geweigerd als een ingetrokken sleutel, maar je kunt niet
+        meer zien wanneer hij voor het laatst gebruikt is. Ruim dus pas op als je dat niet meer nodig hebt, bijvoorbeeld na het
+        onderzoeken van een lek.
     </p>
     <h3>Vervangen zonder onderbreking</h3>
     <p>Een account mag twee actieve sleutels tegelijk hebben, juist om te kunnen vervangen:</p>
@@ -229,24 +252,89 @@ docker exec helios sleutel intrekken e6d50193e273</code></pre>
             <tr><td><code>403</code> bij inloggen met een wachtwoord</td><td>Het account heeft het lidtype Systeem account. Een mens hoort een ander lidtype te hebben; voor de starttoren is dat <a href="060-autorisatie.html#starttoren">Starttoren</a>.</td></tr>
             <tr><td>Inloggen lukt, maar een verzoek geeft steeds <code>401</code></td><td>Het recht ontbreekt voor lidtype 613 in de permissietabel (<a href="060-autorisatie.html#permissies">6.4</a>).</td></tr>
             <tr><td>"heeft al 2 sleutels" bij het maken</td><td>Trek eerst een oude sleutel in.</td></tr>
+            <tr><td>"is al ingetrokken" bij het intrekken</td><td>De sleutel werkt al niet meer, er hoeft niets te gebeuren. Ingetrokken sleutels blijven in <code>sleutel lijst</code> staan tot je ze opruimt (<a href="#opruimen">10.0.6</a>).</td></tr>
             <tr><td>De koppeling kan het bestand niet lezen</td><td>Klopt <code>HELIOS_SLEUTEL_PATH</code>, en is het een bestand en geen lege map (10.0.4)?</td></tr>
             </tbody>
         </table>
     </div>
 
-    <h2 id="overstappen">10.0.8 Overstappen van een wachtwoord</h2>
-    <p>Zodra de versie van Helios.js met sleutels draait, werkt het wachtwoord van een koppeling niet meer. Doe daarom alles achter elkaar:</p>
+    <h2 id="overstappen">10.0.8 De sleutels uitrollen op de server</h2>
+    <p>
+        Een sleutel maak je met het commando <code>sleutel</code> in de container van Helios.js. Daarom start je <strong>eerst Helios.js, dan maak
+        je de sleutels en pas daarna start je de koppelingen</strong>. De namen hieronder zijn die van het
+        <a href="020-beginnen.html#compose">compose voorbeeld</a> (2.5); voer de opdrachten uit in de map van het compose bestand
+        en vul voor <code>&lt;BASE_DIR&gt;</code> de map uit <code>.env</code> in.
+    </p>
+
+    <h3 id="uitrollen-stappen">Stappen</h3>
     <ol class="stappen">
-        <li>Controleer welke accounts het lidtype Systeem account hebben, en geef accounts die door mensen gebruikt worden
-            eerst een ander lidtype met de juiste rechten. De starttoren gaat vanzelf goed, zie
-            <a href="060-autorisatie.html#starttoren">6.3</a>.</li>
-        <li>Stop de koppelingen; anders sturen helios2email en helios_ddwv iedere minuut een foutmail.</li>
-        <li>Werk Helios.js bij, met de migratie van de database.</li>
-        <li>Maak voor iedere koppeling een sleutel (10.0.3) en vervang <code>HELIOS_PASSWORD</code> door
-            <code>HELIOS_SLEUTEL_PATH</code> (10.0.4).</li>
-        <li>Start de nieuwe versies van de koppelingen en controleer met <code>sleutel lijst</code> dat iedere sleutel
-            gebruikt is.</li>
+        <li><strong>Voorbereiden.</strong> Vervang in het compose bestand <code>HELIOS_PASSWORD</code> door
+            <code>HELIOS_SLEUTEL_PATH</code> en voeg het volume toe (10.0.4). Gebruiken mensen een account met het lidtype
+            Systeem account, geef dat dan eerst een ander lidtype. De starttoren gaat vanzelf goed
+            (<a href="060-autorisatie.html#starttoren">6.3</a>). Stop daarna de koppelingen:
+            <pre><code>docker compose stop dev-helios-sync dev-helios2chat dev-helios2email dev-helios_ddwv dev-gsheet2helios dev-flarm</code></pre></li>
+        <li><strong>Nieuwe images ophalen en alleen Helios.js starten.</strong> De migratie van de database draait dan vanzelf
+            mee:
+            <pre><code>docker compose pull
+docker compose up -d dev-helios</code></pre></li>
+        <li><strong>Per koppeling een sleutel maken</strong>, voordat je die start. Bestaat het bestand nog niet als de koppeling
+            start, dan maakt Docker op die plek een lege map. Voor helios-sync:
+            <pre><code>(umask 077; docker exec dev-helios sleutel maak &lt;inlognaam&gt; "dev server" &gt; &lt;BASE_DIR&gt;/helios-sync/helios-sleutel.pem)</code></pre>
+            Doe dit voor iedere koppeling, met de eigen inlognaam en de eigen map:
+            <div class="tabel-scroll">
+                <table>
+                    <thead><tr><th>Koppeling</th><th>Inlognaam: de waarde in <code>.env</code> van</th><th>Map in <code>BASE_DIR</code></th></tr></thead>
+                    <tbody>
+                    <tr><td><code>dev-helios-sync</code></td><td><code>HELIOS_USERNAME_SYNC</code></td><td><code>helios-sync</code></td></tr>
+                    <tr><td><code>dev-helios2chat</code></td><td><code>HELIOS_USERNAME_HELIOS2CHAT</code></td><td><code>helios2chat</code></td></tr>
+                    <tr><td><code>dev-helios2email</code></td><td><code>HELIOS_USERNAME_HELIOS2EMAIL</code></td><td><code>helios2email</code></td></tr>
+                    <tr><td><code>dev-helios_ddwv</code></td><td><code>HELIOS_USERNAME_DDWV</code></td><td><code>helios_ddwv</code></td></tr>
+                    <tr><td><code>dev-gsheet2helios</code></td><td><code>HELIOS_USERNAME_SHEET2VINKJES</code></td><td><code>gsheet2helios</code></td></tr>
+                    <tr><td><code>dev-flarm</code></td><td><code>HELIOS_USERNAME_FLARM</code></td><td><code>flarm</code></td></tr>
+                    </tbody>
+                </table>
+            </div></li>
+        <li><strong>De rest starten en controleren.</strong> Bij iedere sleutel hoort na een minuut <em>laatst gebruikt</em>
+            gevuld te zijn:
+            <pre><code>docker compose up -d
+docker exec dev-helios sleutel lijst</code></pre></li>
     </ol>
+
+    <h3 id="toch-gestart">Toch alles in één keer gestart?</h3>
+    <p>
+        Dat is te herstellen en er gaan geen gegevens verloren. Docker heeft op de plek van ieder ontbrekend sleutelbestand een
+        lege map <code>helios-sleutel.pem</code> gemaakt. De koppelingen draaien wel, maar kunnen niet inloggen en worden
+        <em>unhealthy</em>; in hun log staat iedere minuut dat inloggen bij Helios mislukt. Helios.js zelf werkt gewoon en kan
+        blijven draaien.
+    </p>
+    <p>Herstel het per koppeling, hier voor helios-sync:</p>
+    <ol class="stappen">
+        <li>Stop de koppeling:
+            <pre><code>docker compose stop dev-helios-sync</code></pre></li>
+        <li>Kijk of er een map staat (de regel begint met een <code>d</code>) en verwijder die:
+            <pre><code>ls -ld &lt;BASE_DIR&gt;/helios-sync/helios-sleutel.pem
+rmdir &lt;BASE_DIR&gt;/helios-sync/helios-sleutel.pem</code></pre>
+            <code>rmdir</code> verwijdert alleen een lege map, dus een echte sleutel kun je er niet mee kwijtraken. Bij
+            "Permission denied" is de map van root: gebruik <code>sudo rmdir</code>.</li>
+        <li>Maak de sleutel, zoals in stap 3 hierboven.</li>
+        <li>Maak de container opnieuw aan:
+            <pre><code>docker compose up -d --force-recreate dev-helios-sync</code></pre>
+            <code>--force-recreate</code> is nodig. De oude container verwacht op die plek een map; met
+            <code>docker compose restart</code> of een gewone <code>up -d</code> krijg je de fout
+            <code>not a directory: Are you trying to mount a directory onto a file</code>.</li>
+        <li>Controleer met <code>docker exec dev-helios sleutel lijst</code> dat de sleutel gebruikt is.</li>
+    </ol>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Wat je ziet</th><th>Oorzaak en oplossing</th></tr></thead>
+            <tbody>
+            <tr><td><code>Is a directory</code> bij het maken van de sleutel</td><td>De lege map staat er nog: voer eerst stap 1 en 2 uit. Er is dan nog geen sleutel gemaakt.</td></tr>
+            <tr><td><code>sleutel</code> wordt niet gevonden (<code>executable file not found</code>)</td><td>De oude versie van Helios.js draait nog. Voer <code>docker compose pull</code> en <code>docker compose up -d dev-helios</code> uit en maak de sleutel daarna opnieuw.</td></tr>
+            <tr><td>Het bestand is leeg</td><td>Het maken is mislukt, bijvoorbeeld door een verkeerde inlognaam. Los de melding op en maak de sleutel opnieuw in hetzelfde bestand. De koppeling leest het bij de volgende poging, binnen een minuut; opnieuw aanmaken is niet nodig.</td></tr>
+            <tr><td>"heeft al 2 sleutels"</td><td>Er zijn door herhaald proberen sleutels blijven staan. Trek de sleutels in die nooit gebruikt zijn (10.0.6).</td></tr>
+            </tbody>
+        </table>
+    </div>
 
     <footer>Helios — GeZC</footer>
 </main>

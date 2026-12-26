@@ -115,9 +115,8 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
         </table>
     </div>
     <p>
-        In <code>docker-compose.yml</code> worden het service account en
-        <code>chat-koppelingen.json</code> alleen-lezen in de container gezet (map <code>/data</code>); de paden in de
-        <code>.env</code> worden daar overschreven. Poort 3001 moet voor Google bereikbaar zijn via https (meestal via een
+        In het compose voorbeeld (<a href="020-beginnen.html#compose">2.5</a>) worden de privésleutel voor Helios, het service
+        account en <code>chat-koppelingen.json</code> alleen-lezen in de container gezet (map <code>/data</code>). Poort 3001 moet voor Google bereikbaar zijn via https (meestal via een
         reverse proxy).
     </p>
 

@@ -45,14 +45,18 @@ describe('Login/Systeem', () =>
 
    const authSleutel = {
       findUnique: async ({where}: {where: {KID: string}}) => sleutels.find(s => s.KID === where.KID) ?? null,
-      findMany: async ({where}: {where?: {KID: {startsWith: string}}}) => sleutels
-         .filter(s => !where || (s.KID.startsWith(where.KID.startsWith) && !s.VERWIJDERD))
+      findMany: async ({where}: {where?: {KID: {startsWith: string}, VERWIJDERD?: boolean}}) => sleutels
+         .filter(s => !where || (s.KID.startsWith(where.KID.startsWith) && s.VERWIJDERD === (where.VERWIJDERD ?? s.VERWIJDERD)))
          .map(s => ({...s, RefLid: {INLOGNAAM: leden.find(l => l.ID === s.LID_ID)?.INLOGNAAM}})),
       count: async ({where}: {where: {LID_ID: number}}) => sleutels.filter(s => s.LID_ID === where.LID_ID && !s.VERWIJDERD).length,
       create: async ({data}: {data: Partial<Sleutel>}) =>
          sleutels.push({ID: sleutels.length + 1, VERWIJDERD: false, LAATST_GEBRUIKT: null, ...data} as Sleutel),
       update: async ({where, data}: {where: Partial<Sleutel>, data: Partial<Sleutel>}) =>
          Object.assign(sleutels.find(s => s.ID === where.ID || s.KID === where.KID)!, data),
+      deleteMany: async ({where}: {where: {VERWIJDERD: boolean}}) => {
+         const over = sleutels.filter(s => s.VERWIJDERD !== where.VERWIJDERD);
+         return {count: sleutels.splice(0, sleutels.length, ...over).length - over.length};
+      },
    };
 
    beforeEach(async () =>
@@ -206,9 +210,76 @@ describe('Login/Systeem', () =>
          await cli(['maak', 'sync']);
          uit = '';
          await cli(['lijst']);
-         expect(uit.trim().split('\n')).toHaveLength(3);
-         expect(uit).toContain('ingetrokken');
+         expect(uit.trim().split('\n').filter(r => r)).toHaveLength(3);
          await expect(cli([])).rejects.toThrow('Gebruik');
+      });
+
+      it('lijst: eerst de ingetrokken sleutels, dan een lege regel, dan de actieve', async () =>
+      {
+         const status = () => uit.split('\n').map(r => r.match(/ (actief|ingetrokken) /)?.[1] ?? r);
+         await cli(['maak', 'chat']);
+         uit = '';
+         await cli(['lijst']);
+         expect(status()).toEqual(['actief', 'actief', '']);            // niets ingetrokken: geen lege regel vooraf
+
+         sleutels[1].VERWIJDERD = true;                                 // de laatste in de database, de eerste in de lijst
+         uit = '';
+         await cli(['lijst']);
+         expect(status()).toEqual(['ingetrokken', '', 'actief', '']);
+
+         sleutels[0].VERWIJDERD = true;
+         uit = '';
+         await cli(['lijst']);
+         expect(status()).toEqual(['ingetrokken', 'ingetrokken', '']);
+
+         sleutels.length = 0;
+         uit = '';
+         await cli(['lijst']);
+         expect(uit).toBe('Geen sleutels\n');
+      });
+
+      it('opruimen: verwijdert alleen ingetrokken sleutels, en die blijven geweigerd', async () =>
+      {
+         await cli(['opruimen']);
+         expect(meldingen).toEqual(['Geen ingetrokken sleutels']);
+         expect(sleutels).toHaveLength(1);
+
+         const payload = await inloggen();
+         await cli(['maak', 'chat']);
+         await cli(['intrekken', sleutels[0].KID.slice(0, 12)]);
+         await expect(cli(['opruimen', 'chat'])).rejects.toThrow('Gebruik');
+         meldingen = [];
+         await cli(['opruimen']);
+         expect(meldingen).toEqual(['1 ingetrokken sleutel verwijderd']);
+         expect(sleutels.map(s => s.LID_ID)).toEqual([4]);              // de actieve sleutel van chat blijft
+
+         await geweigerd(verklaring(paar.prive));
+         await expect(strategie.validate(payload)).rejects.toBeInstanceOf(UnauthorizedException);
+      });
+
+      it('intrekken: duidelijke melding bij al ingetrokken, onbekend of niet uniek', async () =>
+      {
+         const kenmerk = sleutels[0].KID.slice(0, 12);
+         await cli(['intrekken', kenmerk]);
+         expect(meldingen).toEqual([`Sleutel ${kenmerk} ingetrokken`]);
+         await expect(cli(['intrekken', kenmerk])).rejects.toThrow(`Sleutel ${kenmerk} is al ingetrokken`);
+
+         const onbekend = (kenmerk[0] === '0' ? '1' : '0') + kenmerk.slice(1);
+         await expect(cli(['intrekken', onbekend])).rejects.toThrow(`Sleutel ${onbekend} niet gevonden`);
+
+         // twee actieve sleutels met hetzelfde begin: niets intrekken
+         await cli(['maak', 'chat']);
+         await cli(['maak', 'chat']);
+         const [a, b] = sleutels.slice(-2);
+         a.KID = 'abcdef12' + a.KID.slice(8);
+         b.KID = 'abcdef12' + b.KID.slice(8);
+         await expect(cli(['intrekken', 'abcdef12'])).rejects.toThrow('2 actieve sleutels');
+         expect([a.VERWIJDERD, b.VERWIJDERD]).toEqual([false, false]);
+
+         // is er nog maar een actief, dan is het kenmerk wel duidelijk genoeg
+         a.VERWIJDERD = true;
+         await cli(['intrekken', 'abcdef12']);
+         expect(b.VERWIJDERD).toBe(true);
       });
    });
 });

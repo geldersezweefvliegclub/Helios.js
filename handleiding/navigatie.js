@@ -378,7 +378,7 @@ const HOOFDSTUKKEN = [
             {id: 'inloggen', titel: "Hoe een koppeling inlogt"},
             {id: 'intrekken', titel: "Een sleutel intrekken of vervangen"},
             {id: 'problemen', titel: "Als inloggen niet lukt"},
-            {id: 'overstappen', titel: "Overstappen van een wachtwoord"},
+            {id: 'overstappen', titel: "De sleutels uitrollen op de server"},
         ],
     },
     {

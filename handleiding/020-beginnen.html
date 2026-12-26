@@ -273,43 +273,65 @@
     <ol class="stappen">
         <li><strong>Docker compose bestand</strong> — download het <a href="#compose">voorbeeld</a> en zet het in een
             lege map op de server.</li>
-        <li><strong>Wachtwoorden database</strong> — maak naast het compose bestand een <code>.env</code> met
-            <code>MARIADB_PASSWORD</code>, <code>MARIADB_ROOT_PASSWORD</code> en <code>SEQ_ADMIN_PASSWORD</code> (lange willekeurige teksten).</li>
-        <li><strong>Instellingen Helios.js</strong> — kopieer <code>.env-template</code> uit de Helios.js repository
-            naar <code>helios.env</code> en vul in. Verplicht: <code>JWT_ACCESS_TOKEN_SECRET</code> en
-            <code>JWT_REFRESH_TOKEN_SECRET</code>. Verder <code>PEGASUS_URL</code> (https adres van Pegasus) en, voor
-            inloggen met Google, <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code>,
-            <code>GOOGLE_CALLBACK_URL</code> en <code>GOOGLE_DOMAIN</code>. Alle instellingen en een voorbeeld staan in
-            <a href="040-configuratie.html">hoofdstuk 4</a>.</li>
+        <li><strong>Wachtwoorden en instellingen</strong> — maak naast het compose bestand een <code>.env</code>. Onderaan
+            het voorbeeld staat welke waarden erin moeten. <code>BASE_DIR</code> is de map waarin alle containers hun
+            gegevens en configuratie bewaren. Verplicht zijn de wachtwoorden van de database en
+            <code>JWT_ACCESS_TOKEN_SECRET</code> en <code>JWT_REFRESH_TOKEN_SECRET</code> (lange willekeurige teksten).
+            Instellingen die niet geheim zijn, zoals <code>PEGASUS_URL</code> en <code>GOOGLE_DOMAIN</code>, staan in het
+            compose bestand zelf. Alle instellingen staan in <a href="040-configuratie.html">hoofdstuk 4</a>.</li>
+        <li><strong>Netwerken</strong> — het voorbeeld gebruikt twee bestaande netwerken, zodat ook de proxy eraan kan
+            meedoen: <code>docker network create dev-backend</code> en <code>docker network create dev-proxy</code>.</li>
         <li><strong>Pegasus</strong> — het image <code>gezc/pegasus</code> bevat de gebouwde app en nginx. Kopieer
-            <code>src/assets/pegasus.config.json</code> uit de Pegasus repository naar <code>pegasus.config.json</code>
-            naast het compose bestand en zet bij <code>"url"</code> het https adres van Helios.js (en bij
-            <code>"flarm_url"</code> dat van flarm.js). Het bestand wordt met een volume in de container gezet.</li>
-        <li><strong>MQTT</strong> — maak <code>mosquitto/mosquitto.conf</code>, bijvoorbeeld met
-            <code>listener 1883</code> en, voor een beveiligde broker, een wachtwoordbestand
-            (zet dan ook <code>MQTT_USERNAME</code> en <code>MQTT_PASSWORD</code> in <code>helios.env</code>).</li>
-        <li><strong>Koppelingen</strong> (optioneel) — haal per koppeling die je gebruikt het commentaar weg in het
-            compose bestand en maak het bestand met instellingen (bijvoorbeeld <code>helios_ddwv.env</code>, een kopie van
-            <code>.env.example</code> uit de repository, bij flarm.js <code>example.env</code>). Iedere koppeling heeft een eigen lokaal account in Helios met de
-            lidtype <strong>Systeem account</strong> (<a href="060-autorisatie.html#systeemaccount">6.3</a>), zonder extra rol; zet dat in
-            <code>HELIOS_URL</code> en <code>HELIOS_USERNAME</code>. Een koppeling heeft geen wachtwoord maar een privésleutel:
-            maak die met <code>docker exec helios sleutel maak &lt;inlognaam&gt; &gt; helios-sleutel.pem</code> en zet de plek
-            in <code>HELIOS_SLEUTEL_PATH</code> (<a href="345-koppelingen-sleutel.html">10.0</a>). Wat iedere koppeling
-            verder nodig heeft staat in zijn paragraaf van <a href="350-sync.html">hoofdstuk 10</a>: helios-sync (<a href="350-sync.html">10.1</a>), helios2chat
+            <code>src/assets/pegasus.config.json</code> uit de Pegasus repository naar
+            <code>&lt;BASE_DIR&gt;/pegasus/pegasus.config.json</code> en zet bij <code>"url"</code> het https adres van
+            Helios.js (en bij <code>"flarm_url"</code> dat van flarm.js).</li>
+        <li><strong>MQTT</strong> — maak <code>&lt;BASE_DIR&gt;/mqtt/mosquitto.conf</code>, bijvoorbeeld met
+            <code>listener 1883</code> en, voor een beveiligde broker, een wachtwoordbestand in
+            <code>&lt;BASE_DIR&gt;/mqtt/etc</code> (in de container <code>/etc/mosquitto</code>). Zet dan ook
+            <code>MQTT_USERNAME</code> en <code>MQTT_PASSWORD</code> in <code>.env</code>.</li>
+        <li><strong>Helios.js starten</strong> — <code>docker compose up -d dev-helios dev-pegasus</code>. Eerst start de
+            database, dan zet <code>dev-helios-migrate</code> de database klaar, daarna start Helios.js.</li>
+        <li><strong>Proxy</strong> — Nginx Proxy Manager staat niet in het voorbeeld, omdat het vaak ook voor andere
+            websites gebruikt wordt. Heb je het nog niet, start het dan met een eigen compose bestand:
+            <pre><code>services:
+  proxy:
+    image: jc21/nginx-proxy-manager:latest
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "81:81"]
+    volumes:
+      - ./data:/data
+      - ./letsencrypt:/etc/letsencrypt
+    networks: [dev-proxy]
+
+networks:
+  dev-proxy:
+    external: true</code></pre>
+            Open het beheer op poort 81 en maak twee proxy hosts met een Let's Encrypt certificaat: het Pegasus domein naar
+            <code>http://dev-pegasus:80</code> en het API domein naar <code>http://dev-helios:3000</code>.</li>
+        <li><strong>Google</strong> — zet in de Google Cloud Console bij de OAuth client het adres
+            <code>https://&lt;api domein&gt;/Login/Google/callback</code> als <em>Authorized redirect URI</em>.</li>
+        <li><strong>Koppelingen</strong> (optioneel) — haal koppelingen die je niet gebruikt uit het compose bestand. Voor
+            iedere andere koppeling:
+            <ul>
+                <li>Maak in Helios een eigen account met het lidtype <strong>Systeem account</strong>
+                    (<a href="060-autorisatie.html#systeemaccount">6.3</a>), zonder extra rol, en zet de inlognaam in
+                    <code>.env</code> (<code>HELIOS_USERNAME_…</code>).</li>
+                <li>Een koppeling heeft geen wachtwoord maar een privésleutel. Maak die voordat de koppeling start
+                    (<a href="345-koppelingen-sleutel.html">10.0</a>):
+                    <pre><code>(umask 077; docker exec dev-helios sleutel maak &lt;inlognaam&gt; "server" &gt; &lt;BASE_DIR&gt;/&lt;koppeling&gt;/helios-sleutel.pem)</code></pre></li>
+                <li>Zet de andere bestanden klaar die bij <code>volumes</code> staan, zoals <code>google-sa.json</code>.</li>
+            </ul>
+            Wat iedere koppeling verder nodig heeft staat in zijn paragraaf van
+            <a href="350-sync.html">hoofdstuk 10</a>: helios-sync (<a href="350-sync.html">10.1</a>), helios2chat
             (<a href="400-chat.html">10.2</a>), helios2email (<a href="430-email.html">10.3</a>), flarm.js
             (<a href="500-flarm.html">10.4</a>), helios_ddwv (<a href="540-ddwv.html">10.5</a>) en gsheet2helios
             (<a href="570-gsheet.html">10.6</a>).</li>
-        <li><strong>Starten</strong> — <code>docker compose up -d</code>. Eerst start de database, dan zet
-            <code>helios-migrate</code> de database klaar, daarna start Helios.js.</li>
-        <li><strong>Proxy</strong> — open Nginx Proxy Manager op poort 81 en maak twee proxy hosts met een
-            Let's Encrypt certificaat: het Pegasus domein naar <code>http://pegasus:80</code> en het API domein naar
-            <code>http://helios:3000</code>.</li>
-        <li><strong>Google</strong> — zet in de Google Cloud Console bij de OAuth client het adres
-            <code>https://&lt;api domein&gt;/Login/Google/callback</code> als <em>Authorized redirect URI</em>.</li>
+        <li><strong>Alles starten</strong> — <code>docker compose up -d</code>. De koppelingen wachten tot Helios.js gezond
+            is.</li>
     </ol>
     <p>
         Bijwerken naar een nieuwe versie: <code>docker compose pull</code> en daarna <code>docker compose up -d</code>.
-        De database wordt dan automatisch bijgewerkt door <code>helios-migrate</code>.
+        De database wordt dan automatisch bijgewerkt door <code>dev-helios-migrate</code>.
     </p>
 
     <h2 id="compose">2.5 Docker compose voorbeeld</h2>
@@ -317,11 +339,23 @@
         <a class="download" href="docker-compose.yml" download="docker-compose.yml">&darr; Download docker-compose.yml</a>
     </p>
     <p>
-        Het voorbeeld bevat de database, de MQTT broker, Helios.js (met de migratie vooraf), Pegasus, Seq en Nginx Proxy
-        Manager. De koppelingen staan er als commentaar in; die hebben elk hun eigen instellingen, zie hun paragraaf in hoofdstuk 10 (2.4).
-        Helios.js heeft bewust geen poort naar buiten: het is alleen via de proxy bereikbaar, daarom staat
-        <code>TRUST_PROXY</code> op 1.
+        Het voorbeeld is de ontwikkel- en testinstallatie van de club. Het bevat de database met phpMyAdmin, de MQTT broker,
+        Helios.js (met de migratie vooraf), Pegasus, Seq en alle koppelingen.
     </p>
+    <ul>
+        <li><strong>Namen</strong> — alle namen beginnen met <code>dev-</code>, zodat een tweede installatie op dezelfde
+            server kan draaien. In de rest van de handleiding staan de namen zonder <code>dev-</code>: lees voor
+            <code>docker exec helios …</code> dus <code>docker exec dev-helios …</code>.</li>
+        <li><strong>Geen poorten</strong> — alles is alleen via de proxy bereikbaar, daarom staat <code>TRUST_PROXY</code>
+            op 1. Maak phpMyAdmin en Seq alleen intern beschikbaar (access list).</li>
+        <li><strong>Sleutels</strong> — iedere koppeling krijgt <code>HELIOS_SLEUTEL_PATH</code> en een volume met
+            <code>helios-sleutel.pem</code> (<a href="345-koppelingen-sleutel.html#uitdelen">10.0.4</a>). Helios.js zelf
+            heeft daar geen instelling voor nodig: de publieke sleutels staan in de database.</li>
+        <li><strong>Productie</strong> — vervang <code>dev-</code>, <code>INSTANCE</code>, de domeinnamen en
+            <code>OGN_APRS_USER</code>, zet <code>NODE_ENV</code> op <code>production</code>, zet
+            <code>VERZENDEN_CHAT</code> en <code>VERZENDEN_SMS</code> aan (met <code>MESSAGEBIRD_API_KEY</code>) en vul bij
+            helios-sync <code>GOOGLE_DOMAIN</code> in. Gebruik andere wachtwoorden en sleutels dan in de testinstallatie.</li>
+    </ul>
     <pre><code id="compose-inhoud">Laden...</code></pre>
     <h2 id="extern">2.6 Externe componenten configureren</h2>
     <p>
@@ -335,7 +369,7 @@
             <p>De database. Instellen met omgevingsvariabelen van het image: <code>MARIADB_DATABASE</code>,
                 <code>MARIADB_USER</code>, <code>MARIADB_PASSWORD</code> en <code>MARIADB_ROOT_PASSWORD</code>, en
                 <code>TZ=Europe/Amsterdam</code>. Helios.js verbindt met
-                <code>DATABASE_URL=mysql://&lt;gebruiker&gt;:&lt;wachtwoord&gt;@mariadb:3306/&lt;database&gt;</code>.
+                <code>DATABASE_URL=mysql://&lt;gebruiker&gt;:&lt;wachtwoord&gt;@dev-mariadb:3306/&lt;database&gt;</code>.
                 Maak regelmatig een backup met <code>mariadb-dump</code>.</p>
             <ul>
                 <li><a href="https://hub.docker.com/_/mariadb">Docker image (Docker Hub)</a></li>
@@ -349,7 +383,7 @@
             <p>Verdeelt de meldingen van Helios.js over de koppelingen. In <code>mosquitto.conf</code>:
                 <code>listener 1883</code>, <code>allow_anonymous false</code> en <code>password_file</code>. Maak de
                 gebruikers met <code>mosquitto_passwd</code> en zet gebruikersnaam en wachtwoord in
-                <code>helios.env</code> (<code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code>) en bij de koppelingen.</p>
+                <code>.env</code> (<code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code>); Helios.js en de koppelingen gebruiken ze allemaal.</p>
             <ul>
                 <li><a href="https://hub.docker.com/_/eclipse-mosquitto">Docker image (Docker Hub)</a></li>
                 <li><a href="https://mosquitto.org/man/mosquitto-conf-5.html">mosquitto.conf: alle instellingen</a></li>
@@ -361,8 +395,8 @@
         <div class="kaart">
             <h3>Nginx Proxy Manager</h3>
             <p>De ingang van buiten. Beheer op poort 81; wijzig bij de eerste keer inloggen meteen het standaard
-                wachtwoord. Maak per domein een <em>proxy host</em> (Pegasus naar <code>pegasus:80</code>, de API naar
-                <code>helios:3000</code>) met een Let's Encrypt certificaat en <em>Force SSL</em>. Zet <em>Websockets
+                wachtwoord. Maak per domein een <em>proxy host</em> (Pegasus naar <code>dev-pegasus:80</code>, de API naar
+                <code>dev-helios:3000</code>) met een Let's Encrypt certificaat en <em>Force SSL</em>. Zet <em>Websockets
                 Support</em> aan voor de host van flarm.js.</p>
             <ul>
                 <li><a href="https://nginxproxymanager.com/setup/">Installatie en eerste keer inloggen</a></li>
@@ -398,7 +432,7 @@
         <div class="kaart">
             <h3>Docker Compose</h3>
             <p>Start alle onderdelen samen. Wachtwoorden staan in <code>.env</code> naast het compose bestand, de
-                instellingen van Helios.js in <code>helios.env</code>.</p>
+                overige instellingen in het compose bestand zelf.</p>
             <ul>
                 <li><a href="https://docs.docker.com/compose/">Docker Compose</a></li>
                 <li><a href="https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/">Omgevingsvariabelen en .env bestanden</a></li>
@@ -407,7 +441,7 @@
 
         <div class="kaart">
             <h3>Prisma (database bijwerken)</h3>
-            <p><code>helios-migrate</code> voert bij iedere start <code>prisma migrate deploy</code> uit: nog niet
+            <p><code>dev-helios-migrate</code> voert bij iedere start <code>prisma migrate deploy</code> uit: nog niet
                 uitgevoerde wijzigingen aan de database worden toegepast, daarna stopt de container.</p>
             <ul>
                 <li><a href="https://www.prisma.io/docs/orm/v6/prisma-client/deployment/deploy-database-changes-with-prisma-migrate">Database wijzigingen uitrollen met Prisma Migrate</a></li>

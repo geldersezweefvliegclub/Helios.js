@@ -1,12 +1,11 @@
-# Voorbeeld docker-compose voor Helios: database, MQTT broker, Helios.js, Pegasus, Seq en Nginx Proxy Manager.
-# Zie handleiding/beginnen.html voor uitleg.
+# Voorbeeld docker compose voor Helios: database, phpMyAdmin, MQTT broker, Helios.js, Pegasus, Seq en alle koppelingen.
+# Dit is de ontwikkel/test installatie van de club (namen met dev-). Uitleg: handleiding 2.4 en 2.5.
 #
-# Benodigd naast dit bestand:
-#   .env                     waarden voor dit bestand (wachtwoorden database, zie onderaan)
-#   helios.env               instellingen van Helios.js, gebaseerd op .env-template van Helios.js
-#   pegasus.config.json      configuratie van Pegasus (src/assets/pegasus.config.json uit de Pegasus repository),
-#                            met "url": "https://<api domein>/"
-#   mosquitto/mosquitto.conf configuratie van de MQTT broker
+# Vooraf:
+#   - .env naast dit bestand, zie onderaan
+#   - de netwerken:  docker network create dev-backend && docker network create dev-proxy
+#   - Nginx Proxy Manager in het netwerk dev-proxy (staat niet in dit bestand, zie handleiding 2.4)
+#   - per koppeling een sleutel, zie het kopje koppelingen
 #
 # Starten:  docker compose up -d
 # Bijwerken naar een nieuwe versie:  docker compose pull && docker compose up -d
@@ -14,20 +13,21 @@
 services:
 
   # ---------- database ----------
-  mariadb:
+  dev-mariadb:
     image: mariadb:11.8          # minimaal 11.7: de GUID kolommen gebruiken UUID_v7()
-    container_name: helios-mariadb
+    container_name: dev-helios-mariadb
     restart: unless-stopped
+
     environment:
-      MARIADB_DATABASE: helios
-      MARIADB_USER: helios
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD}
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+      MARIADB_DATABASE: dev-helios
+      MARIADB_USER: "${MARIADB_USER}"
+      MARIADB_PASSWORD: "${MARIADB_PASSWORD}"
+      MARIADB_ROOT_PASSWORD: "${MARIADB_ROOT_PASSWORD}"
       TZ: Europe/Amsterdam
     volumes:
-      - mariadb_data:/var/lib/mysql
+      - ${BASE_DIR}/mariadb_data:/var/lib/mysql
     networks:
-      - backend
+      - dev-backend
     healthcheck:
       test: ["CMD-SHELL", "mariadb-admin ping -h 127.0.0.1 -u root -p$$MARIADB_ROOT_PASSWORD --silent"]
       interval: 5s
@@ -35,228 +35,544 @@ services:
       retries: 30
       start_period: 10s
 
+  dev-phpmyadmin:
+      image: phpmyadmin/phpmyadmin
+      container_name: dev-phpmyadmin
+      restart: always
+
+      environment:
+          PMA_HOST: dev-mariadb
+          UPLOAD_LIMIT: 500M
+      networks:
+        - dev-proxy
+        - dev-backend
+
+
   # ---------- MQTT broker: Helios.js meldt hier iedere wijziging (topic gezc/helios) ----------
-  mosquitto:
+  dev-mqtt:
     image: eclipse-mosquitto:2
-    container_name: helios-mosquitto
+    container_name: dev-mqtt
     restart: unless-stopped
+
     volumes:
-      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
-      - mosquitto_data:/mosquitto/data
+      - ${BASE_DIR}/mqtt/etc:/etc/mosquitto
+      - ${BASE_DIR}/mqtt/mosquitto.conf:/mosquitto/config/mosquitto.conf
     networks:
-      - backend
+      - dev-backend
 
   # ---------- database bijwerken naar de nieuwste versie (draait één keer en stopt) ----------
-  helios-migrate:
+  dev-helios-migrate:
     image: gezc/helios:migrate
-    container_name: helios-migrate
+    container_name: dev-helios-migrate
     restart: "no"
     depends_on:
-      mariadb:
+      dev-mariadb:
         condition: service_healthy
+
     environment:
-      DATABASE_URL: mysql://helios:${MARIADB_PASSWORD}@mariadb:3306/helios
+      DATABASE_URL: mysql://${MARIADB_USER}:${MARIADB_PASSWORD}@dev-mariadb:3306/dev-helios
     networks:
-      - backend
+      - dev-backend
 
   # ---------- Helios.js: de applicatieserver ----------
-  helios:
+  dev-helios:
     image: gezc/helios:app
-    container_name: helios
+    container_name: dev-helios
     restart: unless-stopped
     depends_on:
-      mariadb:
+      dev-mariadb:
         condition: service_healthy
-      helios-migrate:
+      dev-helios-migrate:
         condition: service_completed_successfully
-    # alle instellingen (JWT, Google, MQTT, PEGASUS_URL, ...), zie .env-template van Helios.js
-    env_file:
-      - helios.env
+
     environment:
-      NODE_ENV: production
-      DATABASE_URL: mysql://helios:${MARIADB_PASSWORD}@mariadb:3306/helios
-      MQTT_HOST: mosquitto
-      LOGGER_SERVER_URL: http://seq:5341        # logging naar Seq, zie hieronder
-      TRUST_PROXY: "1"                        # alleen bereikbaar via Nginx Proxy Manager
+      NODE_ENV: "${NODE_ENV}"                   # Zet op "productie" voor operationele omgeving
+      DATABASE_URL: mysql://${MARIADB_USER}:${MARIADB_PASSWORD}@dev-mariadb:3306/dev-helios
+
+      LOGGER_SERVER_URL: http://dev-seq:5341    # logging naar dev-seq (Seq ingest-poort)
+      LOGGER_API_KEY: "${LOGGER_API_KEY}"       # optioneel: Seq API key, leeg = zonder key
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"           # niveau console + Seq (error, warn, info, verbose, debug)
+      INSTANCE: dev                             # zichtbaar als 'Instance' in Seq
+      TRUST_PROXY: "1"                          # alleen bereikbaar via Nginx Proxy Manager
       DOC_DIR: /data/documenten
       AVATAR_DIR: /data/avatars
-      ACCESS_LOG_DIR: /logs/access            # access log per dag, 31 dagen bewaard (handleiding 4.6)
+      ACCESS_LOG_DIR: /data/access-logs/
+
+      LOGGER_FILE_LEVEL: verbose
+      LOGGING_SQL: true
+      LOGGER_FILE_DIR: "/data/logging"
+      IGNORE_LOGGING: "*.GetObjects"
+
+      MQTT_HOST: dev-mqtt
+      MQTT_PORT: 1883
+      MQTT_CLIENT_ID: helios-js
+      MQTT_USERNAME: "${MQTT_USERNAME}"
+      MQTT_PASSWORD: "${MQTT_PASSWORD}"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET}"
+      GOOGLE_DOMAIN: gezc.org
+      GOOGLE_CALLBACK_URL: "${GOOGLE_CALLBACK_URL}"
+      EXTRA_ORIGINS: https://wrapped.gezc.org
+
+      PEGASUS_URL: "https://mijn-dev.gezc.org"        # CORS origin and where the user lands after logging in
+      COOKIE_SAMESITE: lax                         # 'none' only if Pegasus and the API are NOT both under gezc.org
+
+      JWT_REFRESH_TOKEN_EXPIRATION_MS: 2592000000
+      JWT_ACCESS_TOKEN_SECRET: "${JWT_ACCESS_TOKEN_SECRET}"
+      JWT_REFRESH_TOKEN_SECRET: "${JWT_REFRESH_TOKEN_SECRET}"
+    healthcheck:                                   # zie handleiding 7.8: alleen 200 op /Health is gezond; de koppelingen wachten hierop
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/Health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
     volumes:
-      - helios_data:/data                     # geuploade documenten en avatars
-      - ./access-logs/helios:/logs/access
+      - ${BASE_DIR}/helios:/data                     # geuploade documenten en avatars
     networks:
-      - backend
-      - proxy
+      - dev-backend
+      - dev-proxy
     # geen "ports": Helios.js is alleen via de proxy bereikbaar
 
   # ---------- Pegasus: de web app (nginx met de gebouwde app) ----------
-  pegasus:
+  dev-pegasus:
     image: gezc/pegasus:latest
-    container_name: pegasus
+    container_name: dev-pegasus
     restart: unless-stopped
     volumes:
-      - ./pegasus.config.json:/usr/share/nginx/html/assets/pegasus.config.json:ro
-      - ./access-logs/pegasus:/var/log/nginx/access   # access log per dag, 31 dagen bewaard (handleiding 4.6)
+      - ${BASE_DIR}/pegasus/pegasus.config.json:/usr/share/nginx/html/assets/pegasus.config.json:ro
+      - ${BASE_DIR}/pegasus/access-logs:/var/log/nginx/access
     networks:
-      - proxy
+      - dev-proxy
 
   # ---------- Seq: logging van Helios.js bekijken en doorzoeken ----------
   # Beheer via de proxy (alleen intern / met een access list), bij de eerste start inloggen als admin met SEQ_ADMIN_PASSWORD
-  seq:
+  dev-seq:
     image: datalust/seq:latest
-    container_name: seq
+    container_name: dev-seq
     restart: unless-stopped
+
     environment:
       ACCEPT_EULA: Y
-      SEQ_FIRSTRUN_ADMINPASSWORD: ${SEQ_ADMIN_PASSWORD}
+      SEQ_FIRSTRUN_ADMINPASSWORD: "${SEQ_ADMIN_PASSWORD}"
     volumes:
-      - seq_data:/data
+      - ${BASE_DIR}/seq_data:/data
     networks:
-      - backend
-      - proxy
+      - dev-backend
+      - dev-proxy
 
-  # ---------- Nginx Proxy Manager: https naar buiten ----------
-  # Beheer op http://<server>:81. Maak twee proxy hosts met een Let's Encrypt certificaat:
-  #   <pegasus domein>  ->  http://pegasus:80
-  #   <api domein>      ->  http://helios:3000
-  proxy:
-    image: jc21/nginx-proxy-manager:latest
-    container_name: proxy
+
+  # ==================== koppelingen (zie de handleiding van Helios.js) ====================
+  # Iedere koppeling logt in met een eigen privésleutel (handleiding 10.0). Maak het bestand VOORDAT de koppeling start,
+  # anders maakt Docker op die plek een lege map. Eerst alleen Helios.js starten, dan per koppeling:
+  #   docker compose up -d dev-helios
+  #   (umask 077; docker exec dev-helios sleutel maak <inlognaam> "<omschrijving>" > <BASE_DIR>/<koppeling>/helios-sleutel.pem)
+  # Alle koppelingen hebben dezelfde volgorde van environment variabelen (secties die niet nodig zijn worden overgeslagen):
+  #   MQTT -> Helios -> Google -> koppeling-specifiek -> cron -> e-mail -> logging -> applicatie
+
+  # ---------- helios-sync: leden naar e-Boekhouden en Google Workspace, facturen naar e-Boekhouden (hoofdstuk 35-38) ----------
+  dev-helios-sync:
+    image: gezc/helios_sync:latest
+    container_name: dev-helios-sync
     restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-      - "81:81"
+    depends_on:
+      dev-helios:
+        condition: service_healthy
+    environment:
+      # MQTT sectie: wijzigingen uit Helios.js ontvangen
+      MQTT_BROKER_URL: "mqtt://dev-mqtt:1883"
+      MQTT_TOPIC: "gezc/helios"
+      MQTT_USERNAME: "${MQTT_USERNAME}"
+      MQTT_PASSWORD: "${MQTT_PASSWORD}"
+
+      # Helios sectie: API van Helios.js
+      HELIOS_URL: "http://dev-helios:3000/"
+      HELIOS_USERNAME: "${HELIOS_USERNAME_SYNC}"
+      HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"   # privésleutel, zie handleiding 10.0 (vervangt HELIOS_PASSWORD)
+
+      # Google sectie: service account met de juiste rechten in Google Workspace
+      GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"   # downloaden via https://console.cloud.google.com/iam-admin/serviceaccounts
+      GOOGLE_ADMIN_EMAIL: "${EMAIL_NO_REPLAY}"
+      #GOOGLE_DOMAIN: gezc.org    # Niet gezet = Google user sync uit, moet WEL gezet zijn voor productie, anders werkt de koppeling niet
+
+      GOOGLE_MAX_WEES_ACCOUNTS: "10"
+
+      # instellingen voor e-Boekhouden koppeling
+      EB_BASE_URL: "https://api.e-boekhouden.nl"
+      EB_ACCESS_TOKEN: "${EB_ACCESS_TOKEN}"
+      EB_SOURCE: "helios"
+      EB_BETAALTERMIJN: "14"
+      EB_SJABLOON_CONTRIBUTIE: "Factuur Lidmaatschap"
+      EB_SJABLOON_DDWV: "Factuur Lid"
+      EB_TEGENREKENING_CONTRIBUTIE: "1800"
+
+      # Fotoboek (Immich): gebruikers voor vliegende leden met een Google account (leeg wachtwoord = uitgeschakeld)
+      # Het account moet beheerder zijn in het fotoboek; vereist ook GOOGLE_DOMAIN
+      IMMICH_URL: "${IMMICH_URL}"
+      IMMICH_USERNAME: "${IMMICH_USERNAME}"
+      IMMICH_PASSWORD: "${IMMICH_PASSWORD}"
+      # Max aantal gebruikers dat de bulk sync per keer verwijdert; daarboven alleen een mail (default: 10)
+      FOTOBOEK_MAX_TE_VERWIJDEREN: 10
+      # Aantal jaren dat foto's te uploaden / verwijderen zijn
+      # FOTOBOEK_EDITOR_JAREN: 2
+
+      # Cron sectie: pas cron alleen aan als er een goede reden is, anders wordt de default in de code gebruikt
+      #CRON_EB_BULKSYNC: "0 3 * * *"
+      #CRON_GOOGLE_BULKSYNC: "5 3 * * *"
+
+      # E-mail sectie
+      MAIL_LOG_DIR: "/data/mail-log"        # niet verstuurde mails (NODE_ENV niet production/productie) als HTML bestand
+      ICT_EMAIL: "${EMAIL_ICT}"
+
+      # Logging sectie
+      LOGGER_SERVER_URL: "http://dev-seq:5341"
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+
+      # applicatie sectie
+      INSTANCE: "dev"
+      NODE_ENV: "${NODE_ENV}"              # Zet op "productie" voor operationele omgeving
+      TZ: "Europe/Amsterdam"               # Pas TZ alleen aan als er een goede reden is
+    healthcheck:                           # zie handleiding 7.8: alleen 200 op /Health is gezond
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/Health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
     volumes:
-      - proxy_data:/data
-      - proxy_letsencrypt:/etc/letsencrypt
+      - ${BASE_DIR}/helios-sync/helios-sleutel.pem:/data/helios-sleutel.pem:ro
+      - ${BASE_DIR}/helios-sync/google-sa.json:/data/google-sa.json:ro
+      - ${BASE_DIR}/helios-sync/mail-log:/data/mail-log
     networks:
-      - proxy
+      - dev-backend
+      - dev-proxy
 
-  # ---------- koppelingen (optioneel), elk met eigen instellingen, zie de repository ----------
-  # helios-sync:
-  #   image: gezc/helios_sync:latest
-  #   networks: [backend, proxy]
+  # ---------- helios2chat: journaal naar Google Chat (hoofdstuk 40-42) ----------
+  dev-helios2chat:
+    image: gezc/helios2chat:latest
+    container_name: dev-helios2chat
+    restart: unless-stopped
+    depends_on:
+      dev-helios:
+        condition: service_healthy
+
+    environment:
+      # MQTT sectie: wijzigingen uit Helios.js ontvangen
+      MQTT_BROKER_URL: "mqtt://dev-mqtt:1883"
+      MQTT_TOPIC: "gezc/helios"
+      MQTT_USERNAME: "${MQTT_USERNAME}"
+      MQTT_PASSWORD: "${MQTT_PASSWORD}"
+
+      # Helios sectie: API van Helios.js
+      HELIOS_URL: "http://dev-helios:3000/"
+      HELIOS_USERNAME: "${HELIOS_USERNAME_HELIOS2CHAT}"
+      HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"   # privésleutel, zie handleiding 10.0 (vervangt HELIOS_PASSWORD)
+
+      # Google sectie: service account met de juiste rechten in Google Workspace
+      GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"       # downloaden via https://console.cloud.google.com/iam-admin/serviceaccounts
+      GOOGLE_ADMIN_EMAIL: "${EMAIL_NO_REPLAY}"
+
+      # instellingen voor Google Chat koppeling
+      GOOGLE_CHAT_SPACE: ""
+      GOOGLE_CHAT_AUDIENCE: ""
+      GOOGLE_CHAT_VERIFY: "true"
+      GOOGLE_CHAT_KOPPELINGEN: "/data/chat-koppelingen.json"
+      VERZENDEN_CHAT: "false"               # Voor productie: true, voor dev: false (dan wordt er alleen gelogd wat er verstuurd zou worden)
+
+      # E-mail sectie
+      MAIL_LOG_DIR: "/data/mail-log"        # niet verstuurde mails (NODE_ENV niet production/productie) als HTML bestand
+      ICT_EMAIL: "${EMAIL_ICT}"
+
+      # Logging sectie
+      LOGGER_SERVER_URL: "http://dev-seq:5341"
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+      ACCESS_LOG_DIR: /data/access-logs/
+
+      # applicatie sectie
+      INSTANCE: "dev"
+      NODE_ENV: "${NODE_ENV}"              # Zet op "productie" voor operationele omgeving
+      TZ: "Europe/Amsterdam"               # Pas TZ alleen aan als er een goede reden is
+      PORT: "3001"
+    healthcheck:                           # zie handleiding 7.8: alleen 200 op /Health is gezond
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/Health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+    volumes:
+      - ${BASE_DIR}/helios2chat/helios-sleutel.pem:/data/helios-sleutel.pem:ro
+      - ${BASE_DIR}/helios2chat/google-sa.json:/data/google-sa.json:ro
+      - ${BASE_DIR}/helios2chat/chat-koppelingen.json:/data/chat-koppelingen.json:ro
+      - ${BASE_DIR}/helios2chat/mail-log:/data/mail-log
+    networks:
+      - dev-backend
+      - dev-proxy
+
   # ---------- helios2email: e-mail en sms bij wijzigingen en op vaste tijden (hoofdstuk 43-49) ----------
-  # helios2email:
-  #   image: gezc/helios2email:latest
-  #   container_name: helios2email
-  #   restart: unless-stopped
-  #   depends_on:
-  #     helios:
-  #       condition: service_started
-  #   environment:
-  #     # MQTT sectie: wijzigingen uit Helios.js ontvangen (welkomstmail) en heartbeat
-  #     MQTT_BROKER_URL: "mqtt://mosquitto:1883"
-  #     MQTT_TOPIC: "gezc/helios"
-  #     MQTT_USERNAME: "${MQTT_USERNAME}"
-  #     MQTT_PASSWORD: "${MQTT_PASSWORD}"
-  #
-  #     # Helios sectie: API van Helios.js
-  #     HELIOS_URL: "http://helios:3000/"
-  #     HELIOS_USERNAME: "${HELIOS_USERNAME_HELIOS2EMAIL}"
-  #     HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"     # docker exec helios sleutel maak <inlognaam> (handleiding 10.0)
-  #
-  #     # Google sectie: service account met domain-wide delegation voor de Gmail API
-  #     GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"     # downloaden via https://console.cloud.google.com/iam-admin/serviceaccounts
-  #     GOOGLE_ADMIN_EMAIL: "${EMAIL_STARTADMIN}"           # afzender van de e-mails, scopes gmail.send en gmail.readonly
-  #     #GOOGLE_DOMAIN: "gezc.org"                          # domein van het GMAIL adres van een lid
-  #
-  #     # instellingen voor SMS (MessageBird)
-  #     MESSAGEBIRD_API_KEY: "${MESSAGEBIRD_API_KEY}"
-  #     MESSAGEBIRD_ORIGINATOR: "GeZC"
-  #     VERZENDEN_SMS: "true"                 # false: alleen loggen wat er verstuurd zou worden
-  #
-  #     # Cron sectie: pas cron alleen aan als er een goede reden is, anders wordt de default in de code gebruikt
-  #     #CRON_TIMEZONE: "Europe/Amsterdam"
-  #     #CRON_DAGINFO: "30 22 * * *"
-  #     #CRON_HERINNERING_DAGINFO: "30 19 * * *"
-  #     #CRON_LOGBOEK: "0 22 * * *"
-  #     #CRON_VLUCHT_GEEN_MEDICAL: "5 22 * * *"
-  #     #CRON_MEDICAL_VERLOPEN: "0 3 1 * *"
-  #     #CRON_VLUCHT_BEVOEGHEID: "10 21 * * *"
-  #     #CRON_ROLLEND: "0 23 * * *"
-  #     #CRON_VLIEGEND: "5 23 * * *"
-  #     #CRON_VEILIGHEIDSMANAGER: "10 23 * * *"
-  #     #CRON_SVS: "15 23 * * *"
-  #     #CRON_PENNINGMEESTER: "30 23 * * *"
-  #     #CRON_DDWV: "55 21 * * *"
-  #     #CRON_FACTUREN: "55 23 * * *"
-  #     #CRON_HERINNERING_DIENSTEN: "0 19 * * *"
-  #     #CRON_HERINNERING_DIENSTEN_SMS: "0 20 * * *"
-  #     #CRON_DTO_VLUCHTEN: "30 5 1 4-10 *"
-  #     #CRON_DBO_MAANDOVERZICHT: "50 3 1 4-11 *"
-  #     #CRON_AFLEVERING: "*/10 * * * *"     # controle op niet afgeleverde mail (bounces)
-  #
-  #     # E-mail sectie: ontvangers per bericht
-  #     TEMPLATE_PATH: "./templates"
-  #     #DAGINFO_ALWAYS_TO: ""                # extra ontvangers dagrapport, gescheiden door komma's
-  #     ICT_EMAIL: "${EMAIL_ICT}"             # foutmeldingen
-  #     #CIMT_EMAIL: "email adres CI-MT"
-  #     #PENNINGMEESTER_EMAIL: "email adres penningmeester"
-  #     #STARTADMIN_EMAIL: "email adres startadmin"
-  #     #ROLLEND_EMAIL: "email adres commissaris rijdend materieel"
-  #     #VLIEGEND_EMAIL: "email adres commissaris vliegend materieel"
-  #     #VEILIGHEID_EMAIL: "email adres veiligheidsmanager"
-  #     #SVS_EMAIL: "email adres svs"
-  #     #DDWV_EMAIL: "email adres ddwv"
-  #     #BESTUUR_EMAIL: "email adres bestuur"
-  #     #DTO_EMAIL: "email adres DTO"
-  #     #DBO_MAANDOVERZICHT_EMAIL: "email adres DBO maandoverzicht"
-  #     #LEDEN_EMAIL: "email adres ledenadministratie"
-  #
-  #     # Logging sectie
-  #     LOGGER_SERVER_URL: "http://seq:5341"
-  #     LOGGER_LEVEL: "info"
-  #
-  #     # applicatie sectie
-  #     INSTANCE: "productie"                 # iedere installatie een eigen INSTANCE (heartbeat)
-  #     NODE_ENV: "production"                # alleen dan wordt er e-mail verstuurd (handleiding 4.5)
-  #     TZ: "Europe/Amsterdam"                # pas TZ alleen aan als er een goede reden is
-  #   volumes:
-  #     - ./helios2email/google-sa.json:/data/google-sa.json:ro
-  #     - ./helios2email/helios-sleutel.pem:/data/helios-sleutel.pem:ro
-  #   networks: [backend, proxy]
-  # flarm:
-  #   image: gezc/flarm.js:latest
-  #   volumes:
-  #     - ./EHTL.geojson:/app/EHTL.geojson:ro   # baanpolygonen, VLIEGVELD_GEOJSON=./EHTL.geojson
-  #     - ./access-logs/flarm:/logs/access      # ACCESS_LOG_DIR=/logs/access, TRUST_PROXY=1 (handleiding 4.6)
-  #   networks: [backend, proxy]
-  # helios_ddwv:
-  #   image: gezc/helios_ddwv:latest
-  #   env_file: helios_ddwv.env                 # o.a. TEMPLATE_PATH=./templates
-  #   volumes:
-  #     - ./google-sa.json:/usr/src/app/google-sa.json:ro   # GOOGLE_CREDENTIALS_PATH=google-sa.json
-  #   networks: [backend, proxy]
-  # gsheet2helios:
-  #   image: gezc/gsheet2helios:latest
-  #   env_file: gsheet2helios.env
-  #   volumes:
-  #     - ./google-sa.json:/usr/src/app/google-sa.json:ro   # GOOGLE_CREDENTIALS_PATH=google-sa.json
-  #     - ./sheets.json:/usr/src/app/sheets.json:ro         # GOOGLE_SHEETS_CONFIG=sheets.json
-  #   networks: [backend, proxy]
+  dev-helios2email:
+    image: gezc/helios2email:latest
+    container_name: dev-helios2email
+    restart: unless-stopped
+    depends_on:
+      dev-helios:
+        condition: service_healthy
+    environment:
+      # MQTT sectie: wijzigingen uit Helios.js ontvangen
+      MQTT_BROKER_URL: "mqtt://dev-mqtt:1883"
+      MQTT_TOPIC: "gezc/helios"
+      MQTT_USERNAME: "${MQTT_USERNAME}"
+      MQTT_PASSWORD: "${MQTT_PASSWORD}"
 
-volumes:
-  mariadb_data:
-  mosquitto_data:
-  seq_data:
-  helios_data:
-  proxy_data:
-  proxy_letsencrypt:
+      # Helios sectie: API van Helios.js
+      HELIOS_URL: "http://dev-helios:3000/"
+      HELIOS_USERNAME: "${HELIOS_USERNAME_HELIOS2EMAIL}"
+      HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"   # privésleutel, zie handleiding 10.0 (vervangt HELIOS_PASSWORD)
+
+      # Google sectie: service account met de juiste rechten in Google Workspace
+      GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"     # downloaden via https://console.cloud.google.com/iam-admin/serviceaccounts
+      GOOGLE_ADMIN_EMAIL: "${EMAIL_STARTADMIN}"
+
+      # instellingen voor SMS (MessageBird), dev: zonder MESSAGEBIRD_API_KEY
+      MESSAGEBIRD_ORIGINATOR: "GeZC"
+      VERZENDEN_SMS: "false"                # Voor productie: true, voor dev: false (dan wordt er alleen gelogd wat er verstuurd zou worden)
+
+      # Cron sectie: pas cron alleen aan als er een goede reden is, anders wordt de default in de code gebruikt
+      #CRON_DAGINFO: "30 22 * * *"
+      #CRON_HERINNERING_DAGINFO: "30 19 * * *"
+      #CRON_LOGBOEK: "0 22 * * *"
+      #CRON_VLUCHT_GEEN_MEDICAL: "5 22 * * *"
+      #CRON_MEDICAL_VERLOPEN: "0 3 1 * *"
+      #CRON_VLUCHT_BEVOEGHEID: "10 21 * * *"
+      #CRON_ROLLEND: "0 23 * * *"
+      #CRON_VLIEGEND: "5 23 * * *"
+      #CRON_VEILIGHEIDSMANAGER: "10 23 * * *"
+      #CRON_SVS: "15 23 * * *"
+      #CRON_PENNINGMEESTER: "30 23 * * *"
+      #CRON_DDWV: "55 21 * * *"
+      #CRON_FACTUREN: "55 23 * * *"
+      #CRON_HERINNERING_DIENSTEN: "0 19 * * *"
+      #CRON_HERINNERING_DIENSTEN_SMS: "0 20 * * *"
+      #CRON_DTO_VLUCHTEN: "30 5 1 4-10 *"
+      #CRON_DBO_MAANDOVERZICHT: "50 3 1 4-11 *"
+
+      # E-mail sectie
+      MAIL_LOG_DIR: "/data/mail-log"        # niet verstuurde mails (NODE_ENV niet production/productie) als HTML bestand
+      TEMPLATE_PATH: "./templates"
+      #DAGINFO_ALWAYS_TO: ""
+      #ICT_EMAIL: "email adres ict"
+      #CIMT_EMAIL: "email adres CI-MT"
+      #PENNINGMEESTER_EMAIL: "email adres penningmeester"
+      #STARTADMIN_EMAIL: "email adres startadmin"
+      #ROLLEND_EMAIL: "email adres commisaris rijdend materieel"
+      #VLIEGEND_EMAIL: "email adres commisaris vliegendmaterieel"
+      #VEILIGHEID_EMAIL: "email adres veiligheidsmanager"
+      #SVS_EMAIL: "email adres svs"
+      #DDWV_EMAIL: "email adres ddwv"
+      #BESTUUR_EMAIL: "email adres bestuur"
+      #DTO_EMAIL: "email adres DTO"
+      #LEDEN_EMAIL: "email adres ledenadministratie"
+
+      # Logging sectie
+      LOGGER_SERVER_URL: "http://dev-seq:5341"
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+
+      # applicatie sectie
+      INSTANCE: "dev"
+      NODE_ENV: "${NODE_ENV}"              # Zet op "productie" voor operationele omgeving
+      TZ: "Europe/Amsterdam"               # Pas TZ alleen aan als er een goede reden is
+    healthcheck:                           # zie handleiding 7.8: alleen 200 op /Health is gezond
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/Health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+    volumes:
+      - ${BASE_DIR}/helios2email/helios-sleutel.pem:/data/helios-sleutel.pem:ro
+      - ${BASE_DIR}/helios2email/google-sa.json:/data/google-sa.json:ro
+      - ${BASE_DIR}/helios2email/mail-log:/data/mail-log
+    networks:
+      - dev-backend
+      - dev-proxy
+
+  # ---------- helios_ddwv: DDWV dag doorgaan of niet, en de mails daarover (hoofdstuk 54-55) ----------
+  dev-helios_ddwv:
+    image: gezc/helios_ddwv:latest
+    container_name: dev-helios_ddwv
+    restart: unless-stopped
+    depends_on:
+      dev-helios:
+        condition: service_healthy
+    environment:
+      # MQTT sectie: alleen voor de heartbeat (gezc/heartbeat), deze applicatie leest geen wijzigingen
+      MQTT_BROKER_URL: "mqtt://dev-mqtt:1883"
+      MQTT_USERNAME: "${MQTT_USERNAME}"
+      MQTT_PASSWORD: "${MQTT_PASSWORD}"
+
+      # Helios sectie: API van Helios.js
+      HELIOS_URL: "http://dev-helios:3000/"
+      HELIOS_USERNAME: "${HELIOS_USERNAME_DDWV}"
+      HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"   # privésleutel, zie handleiding 10.0 (vervangt HELIOS_PASSWORD)
+
+      # Google sectie: service account met de juiste rechten in Google Workspace
+      GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"     # downloaden via https://console.cloud.google.com/iam-admin/serviceaccounts
+      GOOGLE_ADMIN_EMAIL: "${EMAIL_DDWV}"
+
+      # Cron sectie: pas cron alleen aan als er een goede reden is, anders wordt de default in de code gebruikt
+      #CRON_DDWV_BESLISSING: "0 21 * * *"
+
+      # E-mail sectie, dev: geen mail; de beslissing wordt wel in dev-helios vastgelegd
+      MAIL_LOG_DIR: "/data/mail-log"        # niet verstuurde mails (NODE_ENV niet production/productie) als HTML bestand
+      TEMPLATE_PATH: "./templates"
+      DDWV_ERROR_EMAIL: "${EMAIL_ICT}"
+      BEZWAAR_URL: "https://mijn-dev.gezc.org/ddwv/bezwaar"   # verplicht: link in de transactie mail, de app serveert de pagina op dit pad, proxy moet /ddwv/bezwaar naar dev-helios_ddwv:3000 sturen
+
+      # Logging sectie
+      LOGGER_SERVER_URL: "http://dev-seq:5341"
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+
+      # applicatie sectie
+      INSTANCE: "dev"
+      NODE_ENV: "${NODE_ENV}"              # Zet op "productie" voor operationele omgeving
+      TZ: "Europe/Amsterdam"               # Pas TZ alleen aan als er een goede reden is
+    healthcheck:                           # zie handleiding 7.8: alleen 200 op /Health is gezond
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/Health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+    volumes:
+      - ${BASE_DIR}/helios_ddwv/helios-sleutel.pem:/data/helios-sleutel.pem:ro
+      - ${BASE_DIR}/helios_ddwv/google-sa.json:/data/google-sa.json:ro
+      - ${BASE_DIR}/helios_ddwv/mail-log:/data/mail-log
+    networks:
+      - dev-backend
+      - dev-proxy
+
+  # ---------- gsheet2helios: formulierreacties (Google Sheets) naar vinkjes in Helios (hoofdstuk 56-57) ----------
+  dev-gsheet2helios:
+    image: gezc/gsheet2helios:latest
+    container_name: dev-gsheet2helios
+    restart: unless-stopped
+    depends_on:
+      dev-helios:
+        condition: service_healthy
+    environment:
+      # MQTT sectie: alleen voor de heartbeat (gezc/heartbeat), deze applicatie leest geen wijzigingen
+      MQTT_BROKER_URL: "mqtt://dev-mqtt:1883"
+      MQTT_USERNAME: "${MQTT_USERNAME}"
+      MQTT_PASSWORD: "${MQTT_PASSWORD}"
+
+      # Helios sectie: API van Helios.js
+      HELIOS_URL: "http://dev-helios:3000/"
+      HELIOS_USERNAME: "${HELIOS_USERNAME_SHEET2VINKJES}"
+      HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"   # privésleutel, zie handleiding 10.0 (vervangt HELIOS_PASSWORD)
+
+      # Google sectie: service account met de juiste rechten in Google Workspace
+      GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"     # downloaden via https://console.cloud.google.com/iam-admin/serviceaccounts
+      GOOGLE_ADMIN_EMAIL: "${EMAIL_ICT}"
+      GOOGLE_PROJECT_ID: "helios-js"
+      GOOGLE_SHEETS_CONFIG: "/data/sheets.json"           # instellingen voor Google Sheets koppeling
+
+      # Cron sectie
+      CRON_TRIGGER: "*/15 6-23 * 1-10 *"
+      CRON_TIMEZONE: "Europe/Amsterdam"
+
+      # E-mail sectie
+      MAIL_LOG_DIR: "/data/mail-log"        # niet verstuurde mails (NODE_ENV niet production/productie) als HTML bestand
+
+      # Logging sectie
+      LOGGER_SERVER_URL: "http://dev-seq:5341"
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+
+      # applicatie sectie
+      INSTANCE: "dev"
+      NODE_ENV: "${NODE_ENV}"              # Zet op "productie" voor operationele omgeving
+      TZ: "Europe/Amsterdam"               # Pas TZ alleen aan als er een goede reden is
+    healthcheck:                           # zie handleiding 7.8: alleen 200 op /Health is gezond
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/Health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+    volumes:
+      - ${BASE_DIR}/gsheet2helios/helios-sleutel.pem:/data/helios-sleutel.pem:ro
+      - ${BASE_DIR}/gsheet2helios/google-sa.json:/data/google-sa.json:ro
+      - ${BASE_DIR}/gsheet2helios/sheets.json:/data/sheets.json:ro
+      - ${BASE_DIR}/gsheet2helios/mail-log:/data/mail-log
+    networks:
+      - dev-backend
+      - dev-proxy
+
+  # ---------- Flarm.js EHTL: OGN/FLARM ontvangen, starts en landingen naar Helios, websocket voor Pegasus op poort 3000 (hoofdstuk 50-53) ----------
+  dev-flarm:
+    image: gezc/flarm.js:latest
+    container_name: dev-flarm
+    restart: unless-stopped
+    depends_on:
+      dev-helios:
+        condition: service_healthy
+    environment:
+      # MQTT sectie: wijzigingen uit Helios.js ontvangen
+      MQTT_BROKER_URL: "mqtt://dev-mqtt:1883"
+      MQTT_TOPIC: "gezc/helios"
+      MQTT_USERNAME: "${MQTT_USERNAME}"
+      MQTT_PASSWORD: "${MQTT_PASSWORD}"
+
+      # Helios sectie: API van Helios.js
+      HELIOS_URL: "http://dev-helios:3000"
+      HELIOS_USERNAME: "${HELIOS_USERNAME_FLARM}"
+      HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"   # privésleutel, zie handleiding 10.0 (vervangt HELIOS_PASSWORD)
+
+      # instellingen voor OGN (APRS) koppeling
+      OGN_APRS_SERVER: "aprs.glidernet.org"
+      OGN_APRS_PORT: "14580"
+      OGN_APRS_USER: "GEZC-DEV"             # eigen APRS-naam, anders dan productie (GEZC-EHTL)
+      OGN_APRS_FILTER: "r/52.06/5.94/15"
+
+      # instellingen voor het vliegveld
+      VLIEGVELD_CODE: "EHTL"
+      VLIEGVELD_HOOGTE: "80"
+      VLIEGVELD_GEOJSON: "/data/EHTL.geojson"
+
+      # Logging sectie
+      LOGGER_SERVER_URL: "http://dev-seq:5341"
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+
+      # applicatie sectie
+      INSTANCE: "dev"
+      NODE_ENV: "${NODE_ENV}"              # Zet op "productie" voor operationele omgeving
+      TZ: "Europe/Amsterdam"               # Pas TZ alleen aan als er een goede reden is
+    healthcheck:                           # zie handleiding 7.8: alleen 200 op /Health is gezond
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/Health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+    volumes:
+      - ${BASE_DIR}/flarm/helios-sleutel.pem:/data/helios-sleutel.pem:ro
+      - ${BASE_DIR}/flarm/EHTL.geojson:/data/EHTL.geojson:ro
+    networks:
+      - dev-backend
+      - dev-proxy
 
 networks:
-  backend:          # database, MQTT, Seq en Helios.js
-  proxy:            # Nginx Proxy Manager, Pegasus en Helios.js
+  dev-backend:          # database, MQTT, Seq en Helios.js
+    external: true
+  dev-proxy:        # Nginx Proxy Manager, Pegasus en Helios.js
+    external: true
 
-# ---------- .env (naast dit bestand) ----------
-# MARIADB_PASSWORD=<lang willekeurig wachtwoord>
+# ---------- .env (naast dit bestand, nooit in git) ----------
+# BASE_DIR=/pad/naar/de/gegevens          # map met de gegevens en configuratie van alle containers
+# NODE_ENV=development                    # production of productie: er wordt echt e-mail verstuurd
+# LOGGER_LEVEL=info
+# LOGGER_API_KEY=
+# SEQ_ADMIN_PASSWORD=<wachtwoord voor de beheerder van Seq, alleen gebruikt bij de eerste start>
+#
+# MARIADB_USER=helios
+# MARIADB_PASSWORD=<lang willekeurig wachtwoord, alleen letters en cijfers: het staat in een url>
 # MARIADB_ROOT_PASSWORD=<ander lang willekeurig wachtwoord>
-# SEQ_ADMIN_PASSWORD=<wachtwoord voor de beheerder van Seq>
-# met helios2email (zie hierboven) ook:
+#
 # MQTT_USERNAME=<gebruiker van de MQTT broker>
 # MQTT_PASSWORD=<wachtwoord van de MQTT broker>
-# HELIOS_USERNAME_HELIOS2EMAIL=<account van helios2email in Helios.js>
-# MESSAGEBIRD_API_KEY=<API key van MessageBird>
-# EMAIL_STARTADMIN=<afzender van de e-mails>
+#
+# GOOGLE_CLIENT_ID=<client id>
+# GOOGLE_CLIENT_SECRET=<client secret>
+# GOOGLE_CALLBACK_URL=https://<api domein>/Login/Google/callback
+#
+# JWT_ACCESS_TOKEN_SECRET=<lange willekeurige tekst>
+# JWT_REFRESH_TOKEN_SECRET=<andere lange willekeurige tekst>
+#
+# Inlognamen van de koppelingen in Helios.js (lidtype Systeem account). Geen wachtwoorden: iedere koppeling heeft een sleutel
+# HELIOS_USERNAME_SYNC=<inlognaam>
+# HELIOS_USERNAME_HELIOS2CHAT=<inlognaam>
+# HELIOS_USERNAME_HELIOS2EMAIL=<inlognaam>
+# HELIOS_USERNAME_DDWV=<inlognaam>
+# HELIOS_USERNAME_SHEET2VINKJES=<inlognaam>
+# HELIOS_USERNAME_FLARM=<inlognaam>
+#
+# EB_ACCESS_TOKEN=<token van e-Boekhouden>
+# IMMICH_URL=
+# IMMICH_USERNAME=
+# IMMICH_PASSWORD=
+#
+# EMAIL_NO_REPLAY=<afzender van helios-sync en helios2chat>
+# EMAIL_STARTADMIN=<afzender van helios2email>
+# EMAIL_DDWV=<afzender van helios_ddwv>
 # EMAIL_ICT=<ontvanger van de foutmeldingen>

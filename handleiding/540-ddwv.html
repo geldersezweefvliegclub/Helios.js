@@ -219,18 +219,21 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
         gebruikt.
     </p>
     <p>
-        <code>.env</code> en de Google sleutel zitten niet in de image (<code>.dockerignore</code>); de templates wel. De
-        instellingen gaan met <code>env_file</code> naar de container, de sleutel met een volume in de werkmap van de
-        container (<code>/usr/src/app</code>), zodat een relatief <code>GOOGLE_CREDENTIALS_PATH</code> klopt. Er hoeft
-        geen poort naar buiten: de proxy (in het netwerk <code>proxy</code>) stuurt het pad van <code>BEZWAAR_URL</code>
-        ongewijzigd door naar <code>http://helios_ddwv:3000</code>.
+        <code>.env</code>, de privésleutel voor Helios en de Google sleutel zitten niet in de image
+        (<code>.dockerignore</code>); de templates wel. De instellingen staan in het compose bestand, de sleutels worden met
+        een volume in de map <code>/data</code> van de container gezet. Er hoeft
+        geen poort naar buiten: de proxy (in het netwerk <code>dev-proxy</code>) stuurt het pad van <code>BEZWAAR_URL</code>
+        ongewijzigd door naar <code>http://dev-helios_ddwv:3000</code>.
     </p>
-    <pre><code>helios_ddwv:
-  image: gezc/helios_ddwv:latest
-  env_file: helios_ddwv.env
+    <p>De volledige instellingen staan in het compose voorbeeld (<a href="020-beginnen.html#compose">2.5</a>). De bestanden worden zo gekoppeld:</p>
+    <pre><code>dev-helios_ddwv:
+  environment:
+    HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"
+    GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"
   volumes:
-    - ./google-sa.json:/usr/src/app/google-sa.json:ro   # GOOGLE_CREDENTIALS_PATH=google-sa.json
-  networks: [backend, proxy]</code></pre>
+    - ${BASE_DIR}/helios_ddwv/helios-sleutel.pem:/data/helios-sleutel.pem:ro
+    - ${BASE_DIR}/helios_ddwv/google-sa.json:/data/google-sa.json:ro
+    - ${BASE_DIR}/helios_ddwv/mail-log:/data/mail-log</code></pre>
     <p>
         De instellingen worden gelezen als de applicatie start; na een wijziging (ook van de cron expressie) moet
         helios_ddwv opnieuw gestart worden.

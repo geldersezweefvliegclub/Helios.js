@@ -214,24 +214,26 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
     <p>
         De cron expressie wordt gelezen als de code geladen wordt, vóórdat <code>ConfigModule</code> zijn werk doet.
         Daarom leest <code>src/env.ts</code> als allereerste het <code>.env</code> bestand in de werkmap in (als dat er is).
-        Echte environment variabelen (bijv. docker compose met <code>env_file</code>) gaan voor op het <code>.env</code>
+        Echte environment variabelen (bijv. uit het docker compose bestand) gaan voor op het <code>.env</code>
         bestand. De instellingen worden gelezen als de applicatie start; na een wijziging moet gsheet2helios opnieuw
         gestart worden.
     </p>
     <p>
         De image (<code>gezc/gsheet2helios:latest</code>, linux/amd64 en linux/arm64) bevat geen configuratie of geheimen.
-        De Google sleutel en <code>sheets.json</code> worden met een volume gekoppeld, in de werkmap van de container
-        (<code>/usr/src/app</code>), op de paden uit <code>GOOGLE_CREDENTIALS_PATH</code> en
+        De privésleutel voor Helios, de Google sleutel en <code>sheets.json</code> worden met een volume gekoppeld, op de paden uit <code>GOOGLE_CREDENTIALS_PATH</code> en
         <code>GOOGLE_SHEETS_CONFIG</code>. De templates en het logo zitten wel in de image
         (<a href="580-gsheet-sheets.html#email">10.6.8.6</a>).
     </p>
-    <pre><code>gsheet2helios:
-  image: gezc/gsheet2helios:latest
-  env_file: gsheet2helios.env
+    <p>De volledige instellingen staan in het compose voorbeeld (<a href="020-beginnen.html#compose">2.5</a>). De bestanden worden zo gekoppeld:</p>
+    <pre><code>dev-gsheet2helios:
+  environment:
+    HELIOS_SLEUTEL_PATH: "/data/helios-sleutel.pem"
+    GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"
+    GOOGLE_SHEETS_CONFIG: "/data/sheets.json"
   volumes:
-    - ./google-sa.json:/usr/src/app/google-sa.json:ro   # GOOGLE_CREDENTIALS_PATH=google-sa.json
-    - ./sheets.json:/usr/src/app/sheets.json:ro         # GOOGLE_SHEETS_CONFIG=sheets.json
-  networks: [backend, proxy]</code></pre>
+    - ${BASE_DIR}/gsheet2helios/helios-sleutel.pem:/data/helios-sleutel.pem:ro
+    - ${BASE_DIR}/gsheet2helios/google-sa.json:/data/google-sa.json:ro
+    - ${BASE_DIR}/gsheet2helios/sheets.json:/data/sheets.json:ro</code></pre>
 
     <p>
         <strong>Met de hand starten.</strong> Iedere cron job kan ook direct gestart worden, met

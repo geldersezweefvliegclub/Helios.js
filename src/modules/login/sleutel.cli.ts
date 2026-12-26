@@ -16,8 +16,9 @@ const MIN_KID = 8;                     // zoveel tekens van het kenmerk zijn min
 const GEBRUIK = `Gebruik:
   sleutel maak <inlognaam> [omschrijving]        nieuw sleutelpaar; de privésleutel komt op stdout en wordt niet bewaard
   sleutel toevoegen <inlognaam> [omschrijving]   publieke sleutel (PEM) van stdin registreren
-  sleutel lijst                                  alle sleutels
-  sleutel intrekken <kenmerk>                    sleutel intrekken (minimaal de eerste ${MIN_KID} tekens), werkt direct`;
+  sleutel lijst                                  alle sleutels: eerst de ingetrokken, daarna de actieve
+  sleutel intrekken <kenmerk>                    sleutel intrekken (minimaal de eerste ${MIN_KID} tekens), werkt direct
+  sleutel opruimen                               alle ingetrokken sleutels definitief verwijderen`;
 
 export interface Omgeving {
    prisma: Pick<PrismaClient, 'refLid' | 'authSleutel'>;
@@ -43,6 +44,8 @@ export async function voerUit(args: string[], omgeving: Omgeving): Promise<void>
       return registreer(omgeving, doel, omgeving.leesInvoer(), omschrijving);
    if (opdracht === 'intrekken' && doel)
       return intrekken(omgeving, doel);
+   if (opdracht === 'opruimen' && !doel)
+      return opruimen(omgeving);
    throw new Error(GEBRUIK);
 }
 
@@ -80,25 +83,39 @@ async function lijst({prisma, uitvoer}: Omgeving): Promise<void>
       include: {RefLid: {select: {INLOGNAAM: true}}},
       orderBy: [{LID_ID: 'asc'}, {ID: 'asc'}],
    });
-   const regels = sleutels.map(s => [
+   const regel = (s: typeof sleutels[number]) => [
       s.KID.slice(0, 12),
       (s.RefLid.INLOGNAAM ?? `lid ${s.LID_ID}`).padEnd(20),
       (s.VERWIJDERD ? 'ingetrokken' : 'actief').padEnd(11),
       `laatst gebruikt ${s.LAATST_GEBRUIKT?.toISOString() ?? 'nooit'}`,
       s.OMSCHRIJVING ?? '',
-   ].join('  ').trimEnd());
-   uitvoer((regels.length ? regels.join('\n') : 'Geen sleutels') + '\n');
+   ].join('  ').trimEnd();
+   // eerst de ingetrokken sleutels, dan een lege regel, dan de actieve: die staan zo onderaan, bij de prompt
+   const groepen = [sleutels.filter(s => s.VERWIJDERD), sleutels.filter(s => !s.VERWIJDERD)].filter(g => g.length > 0);
+   uitvoer((groepen.map(g => g.map(regel).join('\n')).join('\n\n') || 'Geen sleutels') + '\n');
 }
 
 async function intrekken({prisma, melding}: Omgeving, kenmerk: string): Promise<void>
 {
    if (!new RegExp(`^[0-9a-f]{${MIN_KID},64}$`).test(kenmerk))
       throw new Error(`Geef minimaal ${MIN_KID} tekens van het kenmerk, zie sleutel lijst`);
-   const sleutels = await prisma.authSleutel.findMany({where: {KID: {startsWith: kenmerk}, VERWIJDERD: false}});
-   if (sleutels.length !== 1)
-      throw new Error(`Geen (unieke) actieve sleutel ${kenmerk}`);
-   await prisma.authSleutel.update({where: {ID: sleutels[0].ID}, data: {VERWIJDERD: true}});
-   melding(`Sleutel ${sleutels[0].KID.slice(0, 12)} ingetrokken`);
+   const sleutels = await prisma.authSleutel.findMany({where: {KID: {startsWith: kenmerk}}});
+   if (sleutels.length === 0)
+      throw new Error(`Sleutel ${kenmerk} niet gevonden, zie sleutel lijst`);
+   const actief = sleutels.filter(s => !s.VERWIJDERD);
+   if (actief.length === 0)
+      throw new Error(`Sleutel ${kenmerk} is al ingetrokken`);
+   if (actief.length > 1)
+      throw new Error(`Er zijn ${actief.length} actieve sleutels die beginnen met ${kenmerk}, geef meer tekens van het kenmerk`);
+   await prisma.authSleutel.update({where: {ID: actief[0].ID}, data: {VERWIJDERD: true}});
+   melding(`Sleutel ${actief[0].KID.slice(0, 12)} ingetrokken`);
+}
+
+// Fysiek verwijderen, anders dan intrekken. Een onbekende sleutel wordt net zo geweigerd als een ingetrokken sleutel
+async function opruimen({prisma, melding}: Omgeving): Promise<void>
+{
+   const {count} = await prisma.authSleutel.deleteMany({where: {VERWIJDERD: true}});
+   melding(count === 0 ? 'Geen ingetrokken sleutels' : `${count} ingetrokken ${count === 1 ? 'sleutel' : 'sleutels'} verwijderd`);
 }
 
 async function start(): Promise<void>

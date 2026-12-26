@@ -2,7 +2,7 @@
 -- Testgegevens voor een lokale ontwikkelomgeving van Helios.js
 --
 -- Bevat:
---   * de referentiegegevens: typegroepen (26), types (391), toegangsrechten / ref_permissie (242) en
+--   * de referentiegegevens: typegroepen (26), types (391), toegangsrechten / ref_permissie (269) en
 --     competenties (306), overgenomen uit de database van de club (stand 2026-12-04)
 --     Gemaakt met prisma/testdata/maak-testdata.cjs (npm run testdata:maak)
 --   * dummy vliegtuigen: 5 clubvliegtuigen, 1 sleepvliegtuig en 2 privévliegtuigen (fictieve registraties)
@@ -804,17 +804,20 @@ VALUES
     (2750, 'AanwezigLeden.Afmelden', 0, NOW(3)),
     (2750, 'AanwezigLeden.DeleteObject', 0, NOW(3)),
     (2750, 'AanwezigLeden.GetObject', 0, NOW(3)),
+    (613, 'AanwezigLeden.GetObjects', 0, NOW(3)),
     (2750, 'AanwezigLeden.GetObjects', 0, NOW(3)),
     (2701, 'AanwezigLeden.RestoreObject', 1, NOW(3)),
     (2702, 'AanwezigLeden.RestoreObject', 0, NOW(3)),
     (2750, 'AanwezigLeden.Samenvatting', 0, NOW(3)),
     (2750, 'AanwezigLeden.UpdateObject', 0, NOW(3)),
+    (613, 'AanwezigVliegtuigen.Aanmelden', 0, NOW(3)),
     (2750, 'AanwezigVliegtuigen.Aanmelden', 0, NOW(3)),
     (2750, 'AanwezigVliegtuigen.AddObject', 0, NOW(3)),
     (2750, 'AanwezigVliegtuigen.Afmelden', 0, NOW(3)),
     (2701, 'AanwezigVliegtuigen.DeleteObject', 0, NOW(3)),
     (2702, 'AanwezigVliegtuigen.DeleteObject', 0, NOW(3)),
     (2750, 'AanwezigVliegtuigen.GetObject', 0, NOW(3)),
+    (613, 'AanwezigVliegtuigen.GetObjects', 0, NOW(3)),
     (2750, 'AanwezigVliegtuigen.GetObjects', 0, NOW(3)),
     (2701, 'AanwezigVliegtuigen.RestoreObject', 0, NOW(3)),
     (2702, 'AanwezigVliegtuigen.RestoreObject', 0, NOW(3)),
@@ -827,11 +830,13 @@ VALUES
     (2701, 'Agenda.UpdateObject', 0, NOW(3)),
     (2709, 'Agenda.UpdateObject', 0, NOW(3)),
     (2750, 'Audit.*', 0, NOW(3)),
+    (613, 'Audit.GetObjects', 0, NOW(3)),
     (2750, 'Brandstof.GetObject', 0, NOW(3)),
     (2750, 'Brandstof.GetObjects', 0, NOW(3)),
     (2750, 'Competenties.CompetentiesBoom', 0, NOW(3)),
     (2750, 'Competenties.GetObject', 0, NOW(3)),
     (2750, 'Competenties.GetObjects', 0, NOW(3)),
+    (613, 'Daginfo.AddObject', 0, NOW(3)),
     (2701, 'Daginfo.AddObject', 0, NOW(3)),
     (2702, 'Daginfo.AddObject', 0, NOW(3)),
     (2706, 'Daginfo.AddObject', 0, NOW(3)),
@@ -843,15 +848,17 @@ VALUES
     (2702, 'Daginfo.GetObject', 0, NOW(3)),
     (2706, 'Daginfo.GetObject', 0, NOW(3)),
     (2707, 'Daginfo.GetObject', 0, NOW(3)),
-    (2711, 'Daginfo.GetObject', 0, NOW(3)),
-    (2750, 'Daginfo.GetObject', 0, NOW(3)),
-    (2750, 'Daginfo.GetObjects', 0, NOW(3)),
-    (2701, 'Daginfo.UpdateObject', 0, NOW(3)),
-    (2702, 'Daginfo.UpdateObject', 0, NOW(3)),
-    (2706, 'Daginfo.UpdateObject', 0, NOW(3));
+    (2711, 'Daginfo.GetObject', 0, NOW(3));
 
 INSERT IGNORE INTO `ref_permissie` (`ROL_ID`, `ENDPOINT`, `VERWIJDERD`, `LAATSTE_AANPASSING`)
 VALUES
+    (2750, 'Daginfo.GetObject', 0, NOW(3)),
+    (613, 'Daginfo.GetObjects', 0, NOW(3)),
+    (2750, 'Daginfo.GetObjects', 0, NOW(3)),
+    (613, 'Daginfo.UpdateObject', 0, NOW(3)),
+    (2701, 'Daginfo.UpdateObject', 0, NOW(3)),
+    (2702, 'Daginfo.UpdateObject', 0, NOW(3)),
+    (2706, 'Daginfo.UpdateObject', 0, NOW(3)),
     (2707, 'Daginfo.UpdateObject', 0, NOW(3)),
     (2711, 'Daginfo.UpdateObject', 0, NOW(3)),
     (2701, 'DagRapporten.AddObject', 0, NOW(3)),
@@ -863,6 +870,7 @@ VALUES
     (2702, 'DagRapporten.GetObject', 0, NOW(3)),
     (2706, 'DagRapporten.GetObject', 0, NOW(3)),
     (2707, 'DagRapporten.GetObject', 0, NOW(3)),
+    (613, 'DagRapporten.GetObjects', 0, NOW(3)),
     (2701, 'DagRapporten.GetObjects', 0, NOW(3)),
     (2702, 'DagRapporten.GetObjects', 0, NOW(3)),
     (2706, 'DagRapporten.GetObjects', 0, NOW(3)),
@@ -885,7 +893,6 @@ VALUES
     (610, 'Diensten.AddObject', 0, NOW(3)),
     (611, 'Diensten.AddObject', 0, NOW(3)),
     (612, 'Diensten.AddObject', 0, NOW(3)),
-    (613, 'Diensten.AddObject', 0, NOW(3)),
     (620, 'Diensten.AddObject', 0, NOW(3)),
     (4144, 'Diensten.AddObject', 0, NOW(3)),
     (2707, 'Diensten.AddObject.AndersLid', 0, NOW(3)),
@@ -894,22 +901,22 @@ VALUES
     (601, 'Diensten.DeleteObject', 0, NOW(3)),
     (602, 'Diensten.DeleteObject', 0, NOW(3)),
     (603, 'Diensten.DeleteObject', 0, NOW(3)),
-    (604, 'Diensten.DeleteObject', 0, NOW(3)),
+    (604, 'Diensten.DeleteObject', 0, NOW(3));
+
+INSERT IGNORE INTO `ref_permissie` (`ROL_ID`, `ENDPOINT`, `VERWIJDERD`, `LAATSTE_AANPASSING`)
+VALUES
     (605, 'Diensten.DeleteObject', 0, NOW(3)),
     (606, 'Diensten.DeleteObject', 0, NOW(3)),
     (607, 'Diensten.DeleteObject', 0, NOW(3)),
     (608, 'Diensten.DeleteObject', 0, NOW(3)),
     (609, 'Diensten.DeleteObject', 0, NOW(3)),
     (610, 'Diensten.DeleteObject', 0, NOW(3)),
-    (611, 'Diensten.DeleteObject', 0, NOW(3));
-
-INSERT IGNORE INTO `ref_permissie` (`ROL_ID`, `ENDPOINT`, `VERWIJDERD`, `LAATSTE_AANPASSING`)
-VALUES
+    (611, 'Diensten.DeleteObject', 0, NOW(3)),
     (612, 'Diensten.DeleteObject', 0, NOW(3)),
-    (613, 'Diensten.DeleteObject', 0, NOW(3)),
     (620, 'Diensten.DeleteObject', 0, NOW(3)),
     (4144, 'Diensten.DeleteObject', 0, NOW(3)),
     (2750, 'Diensten.GetObject', 0, NOW(3)),
+    (613, 'Diensten.GetObjects', 0, NOW(3)),
     (2750, 'Diensten.GetObjects', 0, NOW(3)),
     (2710, 'Diensten.TotaalDiensten', 0, NOW(3)),
     (600, 'Diensten.UpdateObject', 0, NOW(3)),
@@ -925,7 +932,6 @@ VALUES
     (610, 'Diensten.UpdateObject', 0, NOW(3)),
     (611, 'Diensten.UpdateObject', 0, NOW(3)),
     (612, 'Diensten.UpdateObject', 0, NOW(3)),
-    (613, 'Diensten.UpdateObject', 0, NOW(3)),
     (620, 'Diensten.UpdateObject', 0, NOW(3)),
     (4144, 'Diensten.UpdateObject', 0, NOW(3)),
     (2701, 'Documenten.AddObject', 0, NOW(3)),
@@ -934,10 +940,13 @@ VALUES
     (2750, 'Documenten.GetObjects', 0, NOW(3)),
     (2701, 'Documenten.RestoreObject', 0, NOW(3)),
     (2701, 'Documenten.UpdateObject', 0, NOW(3)),
+    (613, 'Facturen.UpdateObject', 0, NOW(3)),
+    (613, 'Facturen.UploadTransactieFactuur', 0, NOW(3)),
     (2707, 'Facturen.UploadTransactieFactuur', 0, NOW(3)),
     (2750, 'Journaal.AddObject', 0, NOW(3)),
     (2709, 'Journaal.DeleteObject', 0, NOW(3)),
     (2750, 'Journaal.GetObject', 0, NOW(3)),
+    (613, 'Journaal.GetObjects', 0, NOW(3)),
     (2750, 'Journaal.GetObjects', 0, NOW(3)),
     (2701, 'Journaal.UpdateObject', 0, NOW(3)),
     (2702, 'Journaal.UpdateObject', 0, NOW(3)),
@@ -945,20 +954,23 @@ VALUES
     (2707, 'Leden.AddObject', 0, NOW(3)),
     (2707, 'Leden.DeleteObject', 0, NOW(3)),
     (2750, 'Leden.GetObject', 0, NOW(3)),
+    (613, 'Leden.GetObjects', 0, NOW(3));
+
+INSERT IGNORE INTO `ref_permissie` (`ROL_ID`, `ENDPOINT`, `VERWIJDERD`, `LAATSTE_AANPASSING`)
+VALUES
     (2750, 'Leden.GetObjects', 0, NOW(3)),
     (2750, 'Leden.GetVerjaardagen', 0, NOW(3)),
     (2707, 'Leden.NieuwLidNummer', 0, NOW(3)),
     (2707, 'Leden.RestoreObject', 0, NOW(3)),
     (2750, 'Leden.UpdateObject', 0, NOW(3)),
+    (613, 'Progressie.AddObject', 0, NOW(3)),
     (2701, 'Progressie.AddObject', 0, NOW(3)),
     (2702, 'Progressie.AddObject', 0, NOW(3)),
     (2701, 'Progressie.DeleteObject', 0, NOW(3)),
     (2702, 'Progressie.DeleteObject', 0, NOW(3)),
     (2750, 'Progressie.GetObject', 0, NOW(3)),
-    (2750, 'Progressie.GetObjects', 0, NOW(3));
-
-INSERT IGNORE INTO `ref_permissie` (`ROL_ID`, `ENDPOINT`, `VERWIJDERD`, `LAATSTE_AANPASSING`)
-VALUES
+    (613, 'Progressie.GetObjects', 0, NOW(3)),
+    (2750, 'Progressie.GetObjects', 0, NOW(3)),
     (2701, 'Progressie.HeeftCompetentie', 0, NOW(3)),
     (2702, 'Progressie.HeeftCompetentie', 0, NOW(3)),
     (2750, 'Progressie.ProgressieBoom', 0, NOW(3)),
@@ -995,29 +1007,36 @@ VALUES
     (2701, 'Reservering.GetObjects', 0, NOW(3)),
     (2702, 'Reservering.GetObjects', 0, NOW(3)),
     (2711, 'Reservering.GetObjects', 0, NOW(3)),
-    (2750, 'Reservering.MagNogReserveren', 0, NOW(3)),
+    (2750, 'Reservering.MagNogReserveren', 0, NOW(3));
+
+INSERT IGNORE INTO `ref_permissie` (`ROL_ID`, `ENDPOINT`, `VERWIJDERD`, `LAATSTE_AANPASSING`)
+VALUES
     (2707, 'Reservering.UpdateObject', 0, NOW(3)),
     (2750, 'Rooster.AddObject', 0, NOW(3)),
     (2707, 'Rooster.DeleteObject', 0, NOW(3)),
     (2710, 'Rooster.DeleteObject', 0, NOW(3)),
+    (613, 'Rooster.GetObject', 0, NOW(3)),
     (2750, 'Rooster.GetObject', 0, NOW(3)),
+    (613, 'Rooster.GetObjects', 0, NOW(3)),
     (2750, 'Rooster.GetObjects', 0, NOW(3)),
     (2707, 'Rooster.RestoreObject', 0, NOW(3)),
     (2710, 'Rooster.RestoreObject', 0, NOW(3)),
+    (613, 'Rooster.UpdateObject', 0, NOW(3)),
     (2701, 'Rooster.UpdateObject', 0, NOW(3)),
     (2707, 'Rooster.UpdateObject', 0, NOW(3)),
     (2710, 'Rooster.UpdateObject', 0, NOW(3)),
     (2750, 'Startlijst.AddObject', 0, NOW(3)),
-    (2707, 'Startlijst.DeleteObject', 0, NOW(3));
-
-INSERT IGNORE INTO `ref_permissie` (`ROL_ID`, `ENDPOINT`, `VERWIJDERD`, `LAATSTE_AANPASSING`)
-VALUES
+    (2707, 'Startlijst.DeleteObject', 0, NOW(3)),
     (2708, 'Startlijst.DeleteObject', 0, NOW(3)),
     (2711, 'Startlijst.DeleteObject', 0, NOW(3)),
     (2750, 'Startlijst.DeleteObject', 1, NOW(3)),
+    (613, 'Startlijst.GetLogboek', 0, NOW(3)),
     (2750, 'Startlijst.GetLogboek', 0, NOW(3)),
+    (613, 'Startlijst.GetLogboekTotalen', 0, NOW(3)),
     (2750, 'Startlijst.GetLogboekTotalen', 0, NOW(3)),
+    (613, 'Startlijst.GetObject', 0, NOW(3)),
     (2750, 'Startlijst.GetObject', 0, NOW(3)),
+    (613, 'Startlijst.GetObjects', 0, NOW(3)),
     (2750, 'Startlijst.GetObjects', 0, NOW(3)),
     (2750, 'Startlijst.GetRecency', 0, NOW(3)),
     (2750, 'Startlijst.GetRecencyClubZonderInstructie', 0, NOW(3)),
@@ -1025,6 +1044,7 @@ VALUES
     (2750, 'Startlijst.GetVliegtuigLogboek', 0, NOW(3)),
     (2750, 'Startlijst.GetVliegtuigLogboekTotalen', 0, NOW(3)),
     (2750, 'Startlijst.RestoreObject', 0, NOW(3)),
+    (613, 'Startlijst.UpdateObject', 0, NOW(3)),
     (2750, 'Startlijst.UpdateObject', 0, NOW(3)),
     (2701, 'Tracks.AddObject', 0, NOW(3)),
     (2702, 'Tracks.AddObject', 0, NOW(3)),
@@ -1036,20 +1056,29 @@ VALUES
     (2702, 'Tracks.GetObjects', 0, NOW(3)),
     (2701, 'Tracks.UpdateObject', 0, NOW(3)),
     (2702, 'Tracks.UpdateObject', 0, NOW(3)),
+    (613, 'Transacties.AddObject', 0, NOW(3)),
     (2750, 'Transacties.AddObject', 0, NOW(3)),
     (2707, 'Transacties.DeleteObject', 0, NOW(3)),
     (2750, 'Transacties.GetObject', 0, NOW(3)),
+    (613, 'Transacties.GetObjects', 0, NOW(3));
+
+INSERT IGNORE INTO `ref_permissie` (`ROL_ID`, `ENDPOINT`, `VERWIJDERD`, `LAATSTE_AANPASSING`)
+VALUES
     (2750, 'Transacties.GetObjects', 0, NOW(3)),
     (2707, 'Transacties.RestoreObject', 0, NOW(3)),
+    (613, 'Transacties.UpdateObject', 0, NOW(3)),
     (2707, 'Transacties.UpdateObject', 0, NOW(3)),
     (2750, 'Types.GetClubVliegtuigenTypes', 0, NOW(3)),
     (2750, 'Types.GetObject', 0, NOW(3)),
+    (613, 'Types.GetObjects', 0, NOW(3)),
     (2750, 'Types.GetObjects', 0, NOW(3)),
     (2750, 'TypesGroepen.GetObject', 0, NOW(3)),
     (2750, 'TypesGroepen.GetObjects', 0, NOW(3)),
     (2750, 'Vliegtuigen.AddObject', 0, NOW(3)),
     (2750, 'Vliegtuigen.GetObject', 0, NOW(3)),
+    (613, 'Vliegtuigen.GetObjects', 0, NOW(3)),
     (2750, 'Vliegtuigen.GetObjects', 0, NOW(3)),
+    (613, 'Vliegtuigen.UpdateObject', 0, NOW(3)),
     (2750, 'Vliegtuigen.UpdateObject', 0, NOW(3)),
     (2750, 'Winterwerk.AddObject', 0, NOW(3)),
     (2750, 'Winterwerk.GetObject', 0, NOW(3)),

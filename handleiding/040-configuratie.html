@@ -28,12 +28,12 @@
             <tr>
                 <td><strong>Helios.js</strong></td>
                 <td><code>.env</code> in de map <code>Helios.js</code>, een kopie van <code>.env-template</code>. Staat niet in git.</td>
-                <td><code>helios.env</code> naast het compose bestand. Enkele waarden staan in het compose bestand zelf (<code>DATABASE_URL</code>, <code>MQTT_HOST</code>, <code>TRUST_PROXY</code>).</td>
+                <td>In het compose bestand, bij <code>environment</code>. Wachtwoorden en andere geheimen staan in <code>.env</code> naast het compose bestand.</td>
             </tr>
             <tr>
                 <td><strong>Pegasus</strong></td>
                 <td><code>src/assets/pegasus.config.json</code></td>
-                <td><code>pegasus.config.json</code> naast het compose bestand, met een volume gekoppeld aan <code>/usr/share/nginx/html/assets/pegasus.config.json</code> in de container. Aanpassen zonder opnieuw te bouwen: de browser leest het bestand bij het opstarten (het wordt niet gecachet).</td>
+                <td><code>&lt;BASE_DIR&gt;/pegasus/pegasus.config.json</code>, met een volume gekoppeld aan <code>/usr/share/nginx/html/assets/pegasus.config.json</code> in de container. Aanpassen zonder opnieuw te bouwen: de browser leest het bestand bij het opstarten (het wordt niet gecachet).</td>
             </tr>
             </tbody>
         </table>
@@ -217,17 +217,25 @@ MQTT_HOST=localhost
 GOOGLE_CLIENT_ID=
 TRUST_PROXY=</code></pre>
 
-    <h3>Helios.js, productie (<code>helios.env</code>)</h3>
-    <p>Met het compose voorbeeld van 2.5; <code>DATABASE_URL</code>, <code>MQTT_HOST</code> en <code>TRUST_PROXY</code> staan daar in het compose bestand.</p>
-    <pre><code>JWT_ACCESS_TOKEN_SECRET=&lt;lange willekeurige tekst, anders dan ontwikkeling&gt;
-JWT_REFRESH_TOKEN_SECRET=&lt;andere lange willekeurige tekst&gt;
-PEGASUS_URL=https://&lt;pegasus domein&gt;
+    <h3>Helios.js, productie (<code>.env</code> naast het compose bestand)</h3>
+    <p>
+        Met het compose voorbeeld van <a href="020-beginnen.html#compose">2.5</a>. Dit zijn de waarden voor Helios.js; onderaan
+        het voorbeeld staat de volledige lijst, ook voor de koppelingen. <code>DATABASE_URL</code>, <code>MQTT_HOST</code>,
+        <code>TRUST_PROXY</code>, <code>PEGASUS_URL</code> en <code>GOOGLE_DOMAIN</code> staan in het compose bestand.
+    </p>
+    <pre><code>NODE_ENV=production
 LOGGER_LEVEL=info
+
+MARIADB_USER=helios
+MARIADB_PASSWORD=&lt;lang willekeurig wachtwoord, alleen letters en cijfers&gt;
+MARIADB_ROOT_PASSWORD=&lt;ander lang willekeurig wachtwoord&gt;
+
+JWT_ACCESS_TOKEN_SECRET=&lt;lange willekeurige tekst, anders dan ontwikkeling&gt;
+JWT_REFRESH_TOKEN_SECRET=&lt;andere lange willekeurige tekst&gt;
 
 GOOGLE_CLIENT_ID=&lt;client id&gt;.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=&lt;client secret&gt;
 GOOGLE_CALLBACK_URL=https://&lt;api domein&gt;/Login/Google/callback
-GOOGLE_DOMAIN=gezc.org
 
 MQTT_USERNAME=helios
 MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
@@ -273,9 +281,9 @@ MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
         <table>
             <thead><tr><th></th><th>Ontwikkeling</th><th>Productie</th></tr></thead>
             <tbody>
-            <tr><td>Container</td><td><code>helios-logging</code> uit de <code>docker-compose.yml</code> van Helios.js (zie 3.6)</td><td><code>seq</code> uit het compose voorbeeld (zie 2.5)</td></tr>
+            <tr><td>Container</td><td><code>helios-logging</code> uit de <code>docker-compose.yml</code> van Helios.js (zie 3.6)</td><td><code>dev-seq</code> uit het compose voorbeeld (zie 2.5)</td></tr>
             <tr><td>Openen</td><td><a href="http://localhost:5341">http://localhost:5341</a>, zonder inloggen</td><td>via Nginx Proxy Manager, inloggen als <code>admin</code> met <code>SEQ_ADMIN_PASSWORD</code>. Alleen intern beschikbaar maken (access list).</td></tr>
-            <tr><td><code>LOGGER_SERVER_URL</code></td><td><code>http://localhost:5341</code></td><td><code>http://seq:5341</code> (staat al in het compose voorbeeld)</td></tr>
+            <tr><td><code>LOGGER_SERVER_URL</code></td><td><code>http://localhost:5341</code></td><td><code>http://dev-seq:5341</code> (staat al in het compose voorbeeld)</td></tr>
             <tr><td><code>LOGGER_LEVEL</code></td><td><code>debug</code> voor alle details</td><td><code>info</code></td></tr>
             <tr><td><code>LOGGER_API_KEY</code></td><td>leeg</td><td>alleen als Seq een API key eist</td></tr>
             </tbody>
@@ -405,7 +413,7 @@ cron run dagrapport --datum 2026-06-17</code></pre>
             log.</li>
         <li><strong>Lokaal.</strong> Zonder Docker: <code>npm run cron -- list</code>, terwijl de applicatie draait.</li>
     </ul>
-    <p>De naam na <code>docker exec</code> is de naam van de container, hier die uit het compose voorbeeld.</p>
+    <p>De naam na <code>docker exec</code> is de naam van de container, hier zonder de <code>dev-</code> die ervoor staat in het compose voorbeeld (<a href="020-beginnen.html#compose">2.5</a>).</p>
     <h3 id="cron-helios2email">helios2email</h3>
     <div class="tabel-scroll">
         <table>
