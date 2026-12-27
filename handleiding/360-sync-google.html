@@ -34,6 +34,7 @@
             <tr><td>Herstel telefoonnummer</td><td><code>MOBIEL</code>, omgezet naar <code>+31...</code></td></tr>
             <tr><td>Extern ID</td><td><code>ID</code> van het lid; koppelt het account aan het lid</td></tr>
             <tr><td>Groep</td><td><code>leden@&lt;domein&gt;</code>, <code>donateurs@&lt;domein&gt;</code> of geen, afhankelijk van <code>LIDTYPE_ID</code></td></tr>
+            <tr><td>Organisatie-eenheid (OU)</td><td><code>/DDWV</code> voor DDWV vliegers, anders <code>GOOGLE_ORG_UNIT</code>; zie <a href="#ou">10.1.7.2</a></td></tr>
             <tr><td>Licentie</td><td><code>GOOGLE_LICENTIE</code>, zie <a href="#licentie">10.1.7.3</a></td></tr>
             <tr><td>Profielfoto</td><td><code>AVATAR</code></td></tr>
             </tbody>
@@ -58,6 +59,20 @@
         verwijderd. De lijst staat in <code>src/google/google.lidtypes.ts</code> en moet gelijk zijn aan
         <code>GOOGLE_LIDTYPES</code> in <code>src/core/enums/LidType.ts</code> van Helios.js.
     </p>
+    <h3 id="ou">Organisatie-eenheid DDWV</h3>
+    <p>
+        Accounts van DDWV vliegers staan apart van de leden, in de organisatie-eenheid (OU) <code>/DDWV</code>. Zo kan de
+        beheerder van Google Workspace voor hen andere instellingen kiezen. Hun adres blijft gewoon <code>@&lt;domein&gt;</code>.
+    </p>
+    <ul>
+        <li>Een bestaand account van een DDWV vlieger wordt bij de volgende sync naar <code>/DDWV</code> verplaatst.</li>
+        <li>Wordt een DDWV vlieger lid of donateur, dan gaat het account naar <code>GOOGLE_ORG_UNIT</code>.</li>
+        <li>Accounts van anderen die een beheerder zelf in een andere OU gezet heeft, blijven daar staan.</li>
+    </ul>
+    <div class="let-op">
+        Maak de OU <code>DDWV</code> eerst zelf aan, direct onder het hoofdniveau: Google Admin console, <em>Directory</em>,
+        <em>Organisatie-eenheden</em>. Bestaat hij niet, dan mislukt het account en krijgt <code>ICT_EMAIL</code> per lid een mail.
+    </div>
 
     <h2 id="licentie">10.1.7.3 Licenties</h2>
     <p>
@@ -131,7 +146,7 @@
             <tr><td><code>GOOGLE_DOMAIN</code></td><td>Het Workspace domein. Leeg = accounts beheren staat uit.</td></tr>
             <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Service account (JSON) met domain-wide delegation voor de scopes <code>admin.directory.user</code>, <code>admin.directory.group</code>, <code>gmail.send</code> en, voor de licenties, <code>apps.licensing</code>.</td></tr>
             <tr><td><code>GOOGLE_DIRECTORY_ADMIN</code></td><td>Workspace beheerder namens wie de accounts beheerd worden; standaard <code>GOOGLE_ADMIN_EMAIL</code>.</td></tr>
-            <tr><td><code>GOOGLE_ORG_UNIT</code></td><td>Organisatie-eenheid voor nieuwe accounts, standaard <code>/</code>.</td></tr>
+            <tr><td><code>GOOGLE_ORG_UNIT</code></td><td>Organisatie-eenheid voor nieuwe accounts, standaard <code>/</code>. Geldt niet voor DDWV vliegers, die komen in <code>/DDWV</code>.</td></tr>
             <tr><td><code>GOOGLE_LICENTIE_SKU</code></td><td>SKU van de Workspace licentie. Leeg = helios-sync verandert geen licenties.</td></tr>
             <tr><td><code>GOOGLE_LICENTIE_PRODUCT</code></td><td>Product van de licentie, standaard <code>Google-Apps</code>.</td></tr>
             <tr><td><code>GOOGLE_MAX_WEES_ACCOUNTS</code></td><td>Maximum aantal accounts dat per nacht verwijderd mag worden, standaard 10.</td></tr>
