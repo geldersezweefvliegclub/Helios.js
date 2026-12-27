@@ -106,10 +106,9 @@ node postman/generate.js
 ### Postman GUI
 
 1. Import `Helios.js.postman_collection.json` and `Helios.js.postman_environment.json`.
-2. Open the "Helios.js" environment and fill in `nestjsUsername`/`nestjsPassword` and
-   `phpUsername`/`phpPassword` (same credentials as `TESTING_NESTJS_*`/`TESTING_PHP_*` in `.env`).
-   The collection logs in on Helios.js once (`POST Login/Login`, collection pre-request script) and uses the access
-   token for every request; only the PHP API still gets Basic authentication.
+2. Open the "Helios.js" environment and fill in `nestjsToken` and `phpUsername`/`phpPassword` (`TESTING_PHP_*` in
+   `.env`). Helios.js only accepts an access token (valid for 1 hour); on a development server create one with
+   `npm run -s testlogin -- <inlognaam>`.
    Adjust `nestjsBaseUrl`/`phpBaseUrl` if your servers run elsewhere.
 3. Select the "Helios.js" environment, open the collection, and run it with the **Collection
    Runner** - requests must run in order (top to bottom), since later steps depend on the IDs
@@ -120,7 +119,7 @@ node postman/generate.js
 ```bash
 npx newman run postman/Helios.js.postman_collection.json \
   -e postman/Helios.js.postman_environment.json \
-  --env-var nestjsUsername=<TESTING_NESTJS_USERNAME> --env-var nestjsPassword=<TESTING_NESTJS_PASSWORD> \
+  --env-var nestjsToken="$(npm run -s testlogin -- bart)" \
   --env-var phpUsername=<TESTING_PHP_USERNAME> --env-var phpPassword=<TESTING_PHP_PASSWORD>
 ```
 

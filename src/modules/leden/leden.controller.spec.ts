@@ -81,29 +81,17 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
       expect(opgeslagen).not.toHaveProperty('GMAIL_VOORKEUR');
    });
 
-   it('minimale wachtwoordlengte: 5 standaard, 12 met beheerrol, 32 voor een systeem account (lidtype)', async () =>
+   it('GOOGLE_LICENTIE mag alleen de beheerder wijzigen, niet het lid zelf of de beheerder DDWV', async () =>
    {
-      const wachtwoord = (lengte: number) => 'x'.repeat(lengte);
+      await update(beheerder, {GOOGLE_LICENTIE: true});
+      expect(opgeslagen.GOOGLE_LICENTIE).toBe(true);
 
-      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(4)}))).toBe(HttpStatus.BAD_REQUEST);
-      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(5)}))).toBe(200);
-
-      dbLid = maakLid({INSTRUCTEUR: true, ROLLEN_ID: `${Rol.Instructeur}`});
-      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(11)}))).toBe(HttpStatus.BAD_REQUEST);
-      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(12)}))).toBe(200);
-
-      dbLid = maakLid({LIDTYPE_ID: LidType.SysteemAccount});
-      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(31)}))).toBe(HttpStatus.BAD_REQUEST);
-      expect(await status(update(beheerder, {WACHTWOORD: wachtwoord(32)}))).toBe(200);
-
-      // de rol die in dezelfde aanvraag wordt toegekend telt al mee
-      dbLid = maakLid();
-      expect(await status(update(beheerder, {ROLLEN_ID: `${Rol.CIMT}`, WACHTWOORD: wachtwoord(8)}))).toBe(HttpStatus.BAD_REQUEST);
-
-      // net als het lidtype Systeem account dat in dezelfde aanvraag wordt gezet
-      dbLid = maakLid();
-      expect(await status(update(beheerder, {LIDTYPE_ID: LidType.SysteemAccount, WACHTWOORD: wachtwoord(12)}))).toBe(HttpStatus.BAD_REQUEST);
-      expect(await status(update(beheerder, {LIDTYPE_ID: LidType.SysteemAccount, WACHTWOORD: wachtwoord(32)}))).toBe(200);
+      const {service} = await maakPermissieService([{ROL_ID: Rol.Iedereen, ENDPOINT: 'Leden.*'}]);
+      controller = new LedenController(ledenService as unknown as LedenService, service);
+      await update(maakLid({ID: dbLid.ID}), {GOOGLE_LICENTIE: true});
+      expect(opgeslagen).not.toHaveProperty('GOOGLE_LICENTIE');
+      await update(maakLid({ID: 3, DDWV_BEHEERDER: true, ROLLEN_ID: `${Rol.DDWVBeheerder}`}), {GOOGLE_LICENTIE: true});
+      expect(opgeslagen).not.toHaveProperty('GOOGLE_LICENTIE');
    });
 
    it('AVATAR: de URL uit GetObject wordt weer de bestandsnaam, het antwoord geeft de URL', async () =>
@@ -160,7 +148,7 @@ describe('LedenController rollen (ROLLEN_ID)', () =>
 describe('LedenController privacyMask systeem account', () =>
 {
    let controller: LedenController;
-   const lid = () => maakLid({ID: 20, PRIVACY: true, INLOGNAAM: 'lid20', WACHTWOORD: 'hash',
+   const lid = () => maakLid({ID: 20, PRIVACY: true, INLOGNAAM: 'lid20',
       MEDICAL: new Date('2027-05-01'), NOODNUMMER: '0612345678', MOBIEL: '0611111111', TELEFOON: '0101234567',
       LIDNR: '20190012', ZUSTERCLUB_ID: 7, STATUSTYPE_ID: 1901, BREVET_NUMMER: 'B1', ADRES: 'Straat 1'} as Partial<RefLid>);
 
@@ -170,14 +158,13 @@ describe('LedenController privacyMask systeem account', () =>
       controller = new LedenController({} as unknown as LedenService, service);
    });
 
-   it('systeem account krijgt alle gegevens, behalve wachtwoord en inlognaam', () =>
+   it('systeem account krijgt alle gegevens, behalve de inlognaam', () =>
    {
       const koppeling = maakLid({ID: 3, LIDTYPE_ID: LidType.SysteemAccount});
       const obj = controller.privacyMask(lid(), koppeling);
       expect(obj).toMatchObject({MEDICAL: '2027-05-01', NOODNUMMER: '0612345678', MOBIEL: '0611111111',
          TELEFOON: '0101234567', LIDNR: '20190012', ZUSTERCLUB_ID: 7, STATUSTYPE_ID: 1901, BREVET_NUMMER: 'B1',
          ADRES: 'Straat 1'});
-      expect(obj.WACHTWOORD).toBeNull();
       expect(obj.INLOGNAAM).toBeNull();
    });
 
@@ -185,6 +172,6 @@ describe('LedenController privacyMask systeem account', () =>
    {
       const obj = controller.privacyMask(lid(), maakLid({ID: 4}));
       expect(obj).toMatchObject({MEDICAL: null, NOODNUMMER: null, MOBIEL: null, LIDNR: null, ZUSTERCLUB_ID: null,
-         STATUSTYPE_ID: null, ADRES: '****', WACHTWOORD: null, INLOGNAAM: null});
+         STATUSTYPE_ID: null, ADRES: '****', INLOGNAAM: null});
    });
 });

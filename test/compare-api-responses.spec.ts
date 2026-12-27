@@ -85,7 +85,7 @@ describe('API Response Comparison (e2e)', () => {
         describe(`${endpointGroup.name}`, () => {
             for (const endpoint of endpointGroup.endpoints) {
                 it(`${endpoint.name} - Compare PHP API and NestJS API response`, async () => {
-                    const nestjsResponse = await requestBuilder.makeRequest(NESTJS_API_URL, endpoint, await nestjsToken());
+                    const nestjsResponse = await requestBuilder.makeRequest(NESTJS_API_URL, endpoint, nestjsToken());
                     const phpResponse = await requestBuilder.makeRequest(PHP_API_URL, endpoint, GetPhpAuth());
 
                     // The hash will always be different across the two APIs, so we remove it from the response to compare the rest of the data

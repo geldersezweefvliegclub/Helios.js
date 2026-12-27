@@ -34,7 +34,6 @@ import {Rol, RolKolom} from "../../core/enums/Rol";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {parseDateOnly, toDateOnly} from "../../core/helpers/TimeDate";
 import {bodyHeeftData} from "../../core/helpers/RequestGuards";
-import { hash } from "bcryptjs";
 
 @Controller('Leden')
 @ApiTags('Leden')
@@ -203,10 +202,8 @@ export class LedenController extends HeliosController
          obj.INLOGNAAM = null;
       }
 
-      obj.WACHTWOORD = null;
-
       // de privacy regels gelden niet voor een systeem account (helios-sync, helios2email, ...): die krijgt alle
-      // gegevens van het lid, behalve wachtwoord en inlognaam
+      // gegevens van het lid, behalve de inlognaam
       if (isSysteemAccount) {
          return this.datumVelden(obj);
       }
@@ -458,6 +455,7 @@ export class LedenController extends HeliosController
       if (isBeheerder)
       {
          zet('GMAIL');
+         zet('GOOGLE_LICENTIE');    // alleen bij donateurs een keuze, zie LedenService
          zet('CIMT');
          zet('ROOSTER');
          zet('STARTTOREN');
@@ -502,7 +500,6 @@ export class LedenController extends HeliosController
          zet('KNVVL_LIDNUMMER');
          zet('BREVET_NUMMER');
          zet('PRIVACY');
-         zet('WACHTWOORD');
 
          // een expliciet meegegeven NAAM wint altijd; anders bouw 'm op uit voornaam, tussenvoegsel en
          // achternaam. Bij een update wordt enkel opgebouwd
@@ -520,21 +517,6 @@ export class LedenController extends HeliosController
                .map(deel => (deel ?? "").toString().trim())
                .filter(deel => deel.length > 0)
                .join(" ");
-         }
-
-         // de minimale wachtwoordlengte hangt af van de rollen van het account (zie minimaleWachtwoordLengte), met de
-         // rollen zoals ze na deze aanvraag zijn. Een leeg wachtwoord betekent "niet wijzigen"
-         if (result.WACHTWOORD)
-         {
-            const wachtwoord = result.WACHTWOORD as string;
-            const minimaal = this.permissieService.minimaleWachtwoordLengte({...dbLid, ...result} as RefLid);
-            if (wachtwoord.length < minimaal)
-               throw new HttpException(`Wachtwoord moet minimaal ${minimaal} tekens zijn`, HttpStatus.BAD_REQUEST);
-            result.WACHTWOORD = await hash(wachtwoord, 10);
-         }
-         else
-         {
-            delete result.WACHTWOORD;
          }
 
          // zorg dat de datums omgezet worden in ISO 8601 formaat

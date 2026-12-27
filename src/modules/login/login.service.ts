@@ -1,56 +1,30 @@
-import {ForbiddenException, HttpException, HttpStatus, Injectable, Logger, UnauthorizedException} from '@nestjs/common';
+import {Injectable, Logger, UnauthorizedException} from '@nestjs/common';
 import {LedenService} from "../leden/leden.service";
 import {ConfigService} from "@nestjs/config";
 import {JwtService} from '@nestjs/jwt';
 import {RefLid} from "@prisma/client";
-import {compare, hash} from "bcryptjs";
 import {createHash, randomUUID, timingSafeEqual} from "crypto";
-import {TokenPayload, LoginMethode} from "./token-payload.interface";
+import {TokenPayload} from "./token-payload.interface";
 import {DbService} from "../../database/db-service/db.service";
 import {LoginResponse, LoginTokenResponse, UserInfo} from "./loginDTO";
 import {PermissieService} from "../authorisatie/permissie.service";
 import {AanwezigLedenService} from "../aanwezig-leden/aanwezig-leden.service";
 import {safeStringify} from "../../core/helpers/LogHelper";
-import {LidType} from "../../core/enums/LidType";
+import {GOOGLE_LIDTYPES} from "../../core/enums/LidType";
 import {controleerVerklaring, leesKid, leesPubliekeSleutel, VerklaringClaims} from "./systeem-sleutel";
-
-// LidTypes die een Google Workspace account krijgen en daarom met Google moeten inloggen.
-// Gelijk houden met GOOGLE_LIDTYPE_GROEP in helios-sync (src/google/google.lidtypes.ts).
-// Rittenkaart, Cursist en Donateur krijgen geen Google account, die loggen lokaal in.
-export const GOOGLE_LIDTYPES: ReadonlySet<number> = new Set([
-   LidType.Student,
-   LidType.Erelid,
-   LidType.Lid,
-   LidType.Jeugdlid,
-   LidType.PrivateOwner,
-   LidType.Veteraan,
-]);
 
 // na een refresh blijft het oude refresh token nog even geldig, zodat gelijktijdige requests (meerdere tabbladen,
 // of een retry na een 401) elkaar niet uitloggen
 const REFRESH_GRACE_MS = 30 * 1000;
 
-// geldigheid van het refresh token voor een lokaal account (inlognaam + wachtwoord) met een beheerrol. Geen tweede
-// factor, daarom korter dan JWT_REFRESH_TOKEN_EXPIRATION_MS. Wordt bij iedere refresh verlengd
-const REFRESH_BEHEER_MS = 24 * 60 * 60 * 1000;     // 1 dag
-
 // geldigheid van het access token van een systeem account. Er is geen refresh token: de koppeling logt met zijn sleutel
 // opnieuw in (iedere 10 minuten)
 const ACCESS_SYSTEEM_MS = 15 * 60 * 1000;
 
-export const MELDING_GEBRUIK_GOOGLE = 'Clubleden loggen in met Google';
+export const MELDING_GEBRUIK_GOOGLE = 'Log in met Google';
 export const MELDING_GEBRUIK_SLEUTEL = 'Systeem accounts loggen in met een sleutel (Login/Systeem)';
+export const MELDING_GEEN_TOEGANG = 'Dit lidtype kan niet inloggen';
 export const MELDING_VERKLARING_ONGELDIG = 'Verklaring ongeldig';
-
-// Bescherming tegen het raden van wachtwoorden: na MAX_MISLUKT foute wachtwoorden binnen BLOKKADE_MS wordt de
-// combinatie IP adres + inlognaam BLOKKADE_MS geblokkeerd. Alleen mislukte pogingen tellen
-export const MAX_MISLUKT = 5;
-const BLOKKADE_MS = 15 * 60 * 1000;
-
-interface MisluktePogingen {
-   aantal: number;
-   tot: number;         // tijdstip (ms) waarop de teller vervalt, of de blokkade afloopt
-}
 
 export interface GoogleGegevens {
    email?: string;
@@ -62,7 +36,6 @@ export interface GoogleGegevens {
 export class LoginService
 {
    private readonly logger = new Logger(LoginService.name);
-   private readonly mislukt = new Map<string, MisluktePogingen>();     // sleutel: <ip>|<inlognaam>
    private readonly gebruikteVerklaringen = new Map<string, number>();  // <kid>|<jti> => tijdstip (ms) waarna hij toch verlopen is
 
    constructor(private readonly dbService: DbService,
@@ -83,17 +56,18 @@ export class LoginService
       return !!this.googleDomein();
    }
 
-   // Een clublid dat met Google moet inloggen mag niet verder met een token van een lokale login, bijv. van voordat
-   // Google ingeschakeld werd of voordat het lid een Google account kreeg. Een systeem account mag alleen verder met een
-   // token van Login/Systeem, en een ander account juist niet. Geldt voor access en refresh tokens.
-   controleerLoginMethode(lid: RefLid, methode: LoginMethode | undefined): void {
-      if (methode !== 'google' && this.moetGoogleGebruiken(lid)) {
-         this.logger.warn(`LoginService.controleerLoginMethode(${lid.ID}) => clublid met lokaal token`);
-         throw new UnauthorizedException(MELDING_GEBRUIK_GOOGLE);
-      }
-      if ((methode === 'sleutel') !== this.permissieService.isSysteemAccount(lid)) {
+   // Er zijn twee manieren om in te loggen: een systeem account met een token van Login/Systeem, alle anderen met Google en
+   // alleen met een lidtype dat mag inloggen. Geldt voor access en refresh tokens, dus een wijziging van het lidtype werkt
+   // direct en een oude sessie van een wachtwoord login is niet meer geldig
+   controleerLoginMethode(lid: RefLid, methode: string | undefined): void {
+      const systeem = this.permissieService.isSysteemAccount(lid);
+      if (methode !== (systeem ? 'sleutel' : 'google')) {
          this.logger.warn(`LoginService.controleerLoginMethode(${lid.ID}) => methode ${methode} past niet bij het lidtype`);
-         throw new UnauthorizedException(MELDING_GEBRUIK_SLEUTEL);
+         throw new UnauthorizedException(systeem ? MELDING_GEBRUIK_SLEUTEL : MELDING_GEBRUIK_GOOGLE);
+      }
+      if (!systeem && !GOOGLE_LIDTYPES.has(lid.LIDTYPE_ID)) {
+         this.logger.warn(`LoginService.controleerLoginMethode(${lid.ID}) => lidtype ${lid.LIDTYPE_ID} mag niet inloggen`);
+         throw new UnauthorizedException(MELDING_GEEN_TOEGANG);
       }
    }
 
@@ -107,24 +81,15 @@ export class LoginService
       }
    }
 
-   // Moet dit lid met Google inloggen? Alleen als Google ingeschakeld is, het lidtype een Google account krijgt
-   // en het lid een Google gebruikersnaam (GMAIL) heeft. Zonder GMAIL heeft helios-sync geen account aangemaakt.
-   moetGoogleGebruiken(lid: RefLid): boolean {
-      return this.isGoogleIngeschakeld() && GOOGLE_LIDTYPES.has(lid.LIDTYPE_ID as number) && !!lid.GMAIL?.trim();
-   }
-
-   async login(lid: RefLid, methode: LoginMethode): Promise<LoginResponse> {
-      this.logger.verbose(`LoginService.login(${safeStringify({lid, methode})})`);
+   // Tokens uitgeven na inloggen met Google. Een systeem account krijgt zijn token van loginSysteem()
+   async login(lid: RefLid): Promise<LoginResponse> {
+      this.logger.verbose(`LoginService.login(${safeStringify({lid})})`);
       const expiresAccessTokenMs =  parseInt(this.configService.getOrThrow<string>('JWT.JWT_ACCESS_TOKEN_EXPIRATION_MS'));
-      // een lokaal account met een beheerrol heeft geen tweede factor en krijgt daarom een kortere sessie
-      const korteSessie = methode === 'lokaal' && this.permissieService.heeftBeheerRol(lid);
-      const expiresRefreshTokenMs = korteSessie
-         ? REFRESH_BEHEER_MS
-         : parseInt(this.configService.getOrThrow<string>('JWT.JWT_REFRESH_TOKEN_EXPIRATION_MS'));
+      const expiresRefreshTokenMs = parseInt(this.configService.getOrThrow<string>('JWT.JWT_REFRESH_TOKEN_EXPIRATION_MS'));
 
       const tokenPayload: TokenPayload = {
          LidID: lid.ID.toString(),
-         methode: methode,
+         methode: 'google',
       };
 
       const accessToken = this.jwtService.sign(tokenPayload, {
@@ -196,59 +161,7 @@ export class LoginService
       };
    }
 
-   // Lokaal inloggen met inlognaam en wachtwoord. Voor DDWV, donateurs en andere leden zonder Google account.
-   // Zowel POST Login/Login als GET Login/Login (Basic authentication) komt hier langs. ip is het adres van de client,
-   // voor de blokkade na te veel mislukte pogingen
-   async verifyUser(inlognaam: string, wachtwoord: string, ip = ''): Promise<RefLid> {
-      this.logger.verbose(`LoginService.verifyUser(${safeStringify({inlognaam, wachtwoord, ip})})`);
-      const sleutel = `${ip}|${(inlognaam ?? '').trim().toLowerCase()}`;
-      this.controleerBlokkade(sleutel, inlognaam);
-
-      let lid: RefLid | undefined;
-      try {
-         lid = await this.ledenService.GetObjectByInlognaam(inlognaam);
-      }
-      catch (e) {
-         this.logger.warn(`LoginService.verifyUser(${inlognaam}) => ${(e as Error).message}`);
-      }
-
-      // geen onderscheid tussen onbekende inlognaam en verkeerd wachtwoord, anders zijn inlognamen te raden
-      if (!lid || !inlognaam || !wachtwoord || !(await this.wachtwoordKlopt(lid, inlognaam, wachtwoord))) {
-         this.logger.warn(`LoginService.verifyUser(${inlognaam}) => toegang geweigerd`);
-         this.registreerMislukt(sleutel);
-         throw new UnauthorizedException('Inlognaam of wachtwoord onjuist');
-      }
-      this.mislukt.delete(sleutel);
-      await this.vervangOudeHash(lid, wachtwoord);
-
-      // pas na een geldig wachtwoord, zodat het lidtype niet uit te vragen is
-      if (this.moetGoogleGebruiken(lid)) {
-         this.logger.warn(`LoginService.verifyUser(${inlognaam}) => clublid moet met Google inloggen`);
-         throw new ForbiddenException(MELDING_GEBRUIK_GOOGLE);
-      }
-      if (this.permissieService.isSysteemAccount(lid)) {
-         this.logger.warn(`LoginService.verifyUser(${inlognaam}) => systeem account moet met een sleutel inloggen`);
-         throw new ForbiddenException(MELDING_GEBRUIK_SLEUTEL);
-      }
-
-      this.logger.verbose(`LoginService.verifyUser() => ${safeStringify(lid)}`);
-      return lid; // geeft het user object terug voor volgende acties
-   }
-
-   // Helios.js slaat een bcrypt hash op (leden.controller.ts), oude wachtwoorden zijn sha1(lowercase(inlognaam) . wachtwoord)
-   private async wachtwoordKlopt(lid: RefLid, inlognaam: string, wachtwoord: string): Promise<boolean> {
-      const opgeslagen = lid.WACHTWOORD;
-      if (!opgeslagen)
-         return false;
-
-      if (opgeslagen.startsWith('$2'))
-         return compare(wachtwoord, opgeslagen);
-
-      const sha1 = createHash('sha1').update(inlognaam.toLowerCase() + wachtwoord).digest('hex');
-      return gelijk(sha1, opgeslagen.toLowerCase());
-   }
-
-   // Inloggen met Google: het account moet van het club domein zijn en bij een actief clublid horen
+   // Inloggen met Google: het account moet van het club domein zijn en bij een actief lid horen dat mag inloggen
    async verifyGoogleUser(google: GoogleGegevens): Promise<RefLid> {
       this.logger.verbose(`LoginService.verifyGoogleUser(${safeStringify(google)})`);
       const domein = this.googleDomein()?.toLowerCase();
@@ -263,9 +176,9 @@ export class LoginService
       }
 
       const lid = await this.ledenService.GetObjectByGmail(gebruikersnaam);
-      if (!lid || !GOOGLE_LIDTYPES.has(lid.LIDTYPE_ID as number)) {
-         this.logger.warn(`LoginService.verifyGoogleUser(${email}) => geen actief clublid met dit Google account`);
-         throw new UnauthorizedException('Dit Google account hoort niet bij een actief clublid');
+      if (!lid || !GOOGLE_LIDTYPES.has(lid.LIDTYPE_ID)) {
+         this.logger.warn(`LoginService.verifyGoogleUser(${email}) => geen actief lid met dit Google account dat mag inloggen`);
+         throw new UnauthorizedException('Dit Google account hoort niet bij een actief lid dat mag inloggen');
       }
 
       this.logger.verbose(`LoginService.verifyGoogleUser() => ${safeStringify(lid)}`);
@@ -386,44 +299,6 @@ export class LoginService
       if (this.gebruikteVerklaringen.has(sleutel))
          throw new Error(`verklaring van ${claims.inlognaam} is al gebruikt`);
       this.gebruikteVerklaringen.set(sleutel, claims.verlooptOp);
-   }
-
-   // Te veel mislukte pogingen voor deze combinatie van IP adres en inlognaam: weigeren tot de blokkade afloopt.
-   // Ook een goed wachtwoord wordt dan geweigerd, anders kan het raden gewoon doorgaan
-   private controleerBlokkade(sleutel: string, inlognaam: string): void {
-      const nu = Date.now();
-      for (const [s, p] of this.mislukt) {           // verlopen tellers opruimen, de Map blijft zo klein
-         if (p.tot <= nu)
-            this.mislukt.delete(s);
-      }
-
-      const pogingen = this.mislukt.get(sleutel);
-      if (pogingen && pogingen.aantal >= MAX_MISLUKT) {
-         const minuten = Math.ceil((pogingen.tot - nu) / 60000);
-         this.logger.warn(`LoginService.verifyUser(${inlognaam}) => geblokkeerd na ${pogingen.aantal} mislukte pogingen`);
-         throw new HttpException(`Te veel mislukte inlogpogingen, probeer het over ${minuten} minuten opnieuw`, HttpStatus.TOO_MANY_REQUESTS);
-      }
-   }
-
-   private registreerMislukt(sleutel: string): void {
-      const pogingen = this.mislukt.get(sleutel) ?? {aantal: 0, tot: 0};
-      pogingen.aantal++;
-      pogingen.tot = Date.now() + BLOKKADE_MS;      // de blokkade loopt vanaf de laatste mislukte poging
-      this.mislukt.set(sleutel, pogingen);
-   }
-
-   // Een wachtwoord met een oude sha1 hash wordt na een geslaagde login opgeslagen als bcrypt hash. Lukt
-   // dat niet, dan gaat het inloggen gewoon door: de volgende login probeert het opnieuw
-   private async vervangOudeHash(lid: RefLid, wachtwoord: string): Promise<void> {
-      if (!lid.WACHTWOORD || lid.WACHTWOORD.startsWith('$2'))
-         return;
-      try {
-         await this.ledenService.VervangWachtwoordHash(lid.ID, await hash(wachtwoord, 10));
-         this.logger.log(`LoginService.vervangOudeHash(${lid.ID}) => sha1 vervangen door bcrypt`);
-      }
-      catch (e) {
-         this.logger.warn(`LoginService.vervangOudeHash(${lid.ID}) => ${(e as Error).message}`);
-      }
    }
 }
 

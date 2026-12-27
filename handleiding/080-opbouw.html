@@ -498,18 +498,15 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         <table>
             <thead><tr><th>Manier</th><th>Hoe</th><th>Gebruikt door</th></tr></thead>
             <tbody>
-            <tr><td><strong>Inlognaam en wachtwoord</strong></td><td>
-                <code>POST /Login/Login</code> met de body
-                <code>{"Inlognaam": "…", "Wachtwoord": "…"}</code>. Het antwoord bevat het access token in
-                <code>Authentication.AccessToken</code>. Het token is 1 uur geldig
-                (<code>JWT_ACCESS_TOKEN_EXPIRATION_MS</code>); daarna opnieuw inloggen, of verlengen met
-                <code>POST /Login/refresh</code> en het refresh cookie (zo doet Pegasus dat).</td>
-                <td>Swagger, Postman en losse tests.</td></tr>
-            <tr><td><strong>Basic authentication</strong></td><td>
-                <code>GET /Login/Login</code> met de header
-                <code>Authorization: Basic &lt;base64(inlognaam:wachtwoord)&gt;</code>. Het antwoord is gelijk aan dat van
-                <code>POST /Login/Login</code>.</td>
-                <td>Pegasus; clubleden die met Google inloggen krijgen het token via <code>/Login/Google</code>.</td></tr>
+            <tr><td><strong>Google</strong></td><td>
+                De browser gaat naar <code>GET /Login/Google</code> en komt terug met een refresh cookie. Met
+                <code>POST /Login/refresh</code> geeft die een access token, in <code>Authentication.AccessToken</code>. Het is 1
+                uur geldig (<code>JWT_ACCESS_TOKEN_EXPIRATION_MS</code>); daarna opnieuw <code>refresh</code>.</td>
+                <td>Pegasus.</td></tr>
+            <tr><td><strong>testlogin</strong></td><td>
+                <code>npm run -s testlogin -- &lt;inlognaam&gt;</code> in de map van Helios.js, zie
+                <a href="050-starten.html#testlogin">5.1</a>. Alleen in de ontwikkelomgeving.</td>
+                <td>Swagger, Postman en tests.</td></tr>
             <tr><td><strong>Verklaring met sleutel</strong></td><td>
                 <code>POST /Login/Systeem</code> met de body <code>{"Verklaring": "&lt;ondertekende JWT&gt;"}</code>. Het antwoord
                 bevat een access token van 15 minuten, zie <a href="345-koppelingen-sleutel.html">10.0</a>.</td>
@@ -518,14 +515,8 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         </table>
     </div>
     <p>
-        Basic authentication werkt <strong>alleen</strong> op <code>GET /Login/Login</code>. Ieder ander endpoint geeft
-        <code>401</code> als je een inlognaam en wachtwoord meestuurt in plaats van een token.
-    </p>
-    <p>
-        Met een inlognaam en wachtwoord kan alleen een <strong>lokaal account</strong> inloggen (DDWV,
-        donateur); een clublid dat met Google inlogt en een <em>Systeem account</em> krijgen <code>403</code>. Na 5 mislukte pogingen
-        is de inlognaam vanaf dat IP adres 15 minuten geblokkeerd (<code>429</code>). Na het inloggen zijn de rechten
-        voor alle manieren gelijk, zie <a href="060-autorisatie.html">hoofdstuk 6</a>.
+        Na het inloggen zijn de rechten voor alle manieren gelijk, zie <a href="060-autorisatie.html">hoofdstuk 6</a>.
+        Een inlognaam en wachtwoord accepteert Helios.js nergens.
     </p>
 
     <h3>Swagger</h3>
@@ -554,9 +545,13 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
 
     <h3>Testen in Swagger</h3>
     <ol class="stappen">
-        <li>Open op de Swagger pagina <code>POST /Login/Login</code>, klik op <strong>Try it out</strong>, vul de inlognaam
-            en het wachtwoord in van een <strong>lokaal account</strong> en klik op <strong>Execute</strong>. Kopieer
-            <code>AccessToken</code> uit het antwoord.</li>
+        <li id="token">Zorg voor een access token:
+            <ul>
+                <li><strong>Ontwikkelomgeving</strong> — <code>npm run -s testlogin -- bart</code>, met een account naar keuze.</li>
+                <li><strong>Operationeel systeem</strong> — log in op Pegasus en open de ontwikkelaarstools van de browser (F12).
+                    Het token staat bij <em>Application</em> (Firefox: <em>Opslag</em>) &rarr; <em>Session storage</em> &rarr;
+                    <code>bearer</code>. Deel het met niemand: wie het heeft, is een uur lang jou.</li>
+            </ul></li>
         <li>Klik rechtsboven op <strong>Authorize</strong>, plak het token bij <em>bearer</em> en klik op
             <strong>Authorize</strong>. Swagger stuurt het token daarna met iedere aanroep mee. Na een uur is het verlopen
             en krijg je <code>401</code>: haal dan een nieuw token op.</li>
@@ -565,8 +560,6 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
             antwoord.</li>
     </ol>
     <ul>
-        <li><strong>Alleen een lokaal account</strong> — zie Authenticatie hierboven. Is <code>GOOGLE_CLIENT_ID</code>
-            leeg (zie <a href="040-configuratie.html">hoofdstuk 4</a>), dan kan iedereen lokaal inloggen; handig voor testen.</li>
         <li><strong>Dezelfde rechten</strong> — je ziet en mag alleen wat dit account ook in Pegasus mag. Test een
             endpoint daarom met een account met de rol die je wilt controleren.</li>
     </ul>
@@ -584,16 +577,16 @@ async GetObjects(@CurrentUser() currentUser: RefLid,
         <li><strong>Adres</strong> — zet in de collectie de variabele <code>baseUrl</code> op
             <code>http://localhost:3000</code> of <code>https://&lt;api domein&gt;</code>. Met een
             <em>environment</em> per omgeving wissel je snel tussen ontwikkeling en het operationele systeem.</li>
-        <li><strong>Inloggen</strong> — voer eerst <code>POST /Login/Login</code> uit met een lokaal account. Kies daarna op de
-            collectie, tabblad <em>Authorization</em>, <em>Bearer Token</em> en plak <code>Authentication.AccessToken</code>
-            uit het antwoord als token; requests met <em>Inherit auth from parent</em> nemen dit over. Na een uur opnieuw.
-            Zet wachtwoorden en tokens in een variabele van het type <em>secret</em> en niet in de collectie zelf, zeker
+        <li><strong>Inloggen</strong> — haal een access token op zoals bij Swagger. Kies daarna op de collectie, tabblad
+            <em>Authorization</em>, <em>Bearer Token</em> en plak het token; requests met <em>Inherit auth from parent</em>
+            nemen dit over. Na een uur opnieuw.
+            Zet tokens in een variabele van het type <em>secret</em> en niet in de collectie zelf, zeker
             als je de collectie deelt of in git zet.</li>
         <li><strong>Aanroepen</strong> — open een request, vul de parameters of de JSON body in en klik op
             <strong>Send</strong>. Met tests in het tabblad <em>Scripts</em> en de <em>Collection Runner</em> kun je een
             reeks aanroepen automatisch laten controleren.</li>
     </ol>
-    <p>Wat hierboven staat over lokale accounts, de blokkade en de rechten geldt ook voor Postman.</p>
+    <p>Wat hierboven staat over de rechten geldt ook voor Postman.</p>
 
     <div class="let-op">
         Op het operationele systeem werk je met de echte gegevens. Of je nu Swagger of Postman gebruikt:

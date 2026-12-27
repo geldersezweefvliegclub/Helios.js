@@ -53,6 +53,61 @@ describe('LedenService controle ROLLEN_ID', () =>
       expect(dbService.refLid.create).not.toHaveBeenCalled();
    });
 
+   it('GOOGLE_LICENTIE: leden altijd aan, donateurs naar keuze, andere lidtypes altijd uit', async () =>
+   {
+      const nieuw = async (data: object) => (await service.AddObject({NAAM: 'Nieuw', ...data} as never, 1)).GOOGLE_LICENTIE;
+      expect(await nieuw({LIDTYPE_ID: 602, GOOGLE_LICENTIE: false})).toBe(true);
+      for (const lidtype of [607, 608, 609, 610, 611, 612, 613, 614, 620, 625, 4144])
+         expect(await nieuw({LIDTYPE_ID: lidtype, GOOGLE_LICENTIE: true})).toBe(false);
+      expect(await nieuw({LIDTYPE_ID: 606})).toBe(false);
+      expect(await nieuw({LIDTYPE_ID: 606, GOOGLE_LICENTIE: true})).toBe(true);
+   });
+
+   it('GOOGLE_LICENTIE volgt een wijziging van het lidtype', async () =>
+   {
+      const wijzig = async (db: object, data: object) =>
+      {
+         dbService.refLid.findUnique.mockResolvedValueOnce({...dbLid, ...db});
+         await service.UpdateObject(10, data, 1);
+         return dbService.refLid.update.mock.lastCall![0].data.GOOGLE_LICENTIE;
+      };
+      const lid = {LIDTYPE_ID: 602, GOOGLE_LICENTIE: true}, donateur = {LIDTYPE_ID: 606, GOOGLE_LICENTIE: true};
+      expect(await wijzig(lid, {GOOGLE_LICENTIE: false})).toBe(true);
+      expect(await wijzig(lid, {LIDTYPE_ID: 625})).toBe(false);
+      expect(await wijzig(lid, {LIDTYPE_ID: 606})).toBe(false);
+      expect(await wijzig(lid, {LIDTYPE_ID: 606, GOOGLE_LICENTIE: true})).toBe(true);
+      expect(await wijzig({LIDTYPE_ID: 625, GOOGLE_LICENTIE: false}, {LIDTYPE_ID: 602})).toBe(true);
+      expect(await wijzig(donateur, {GOOGLE_LICENTIE: false})).toBe(false);
+      expect(await wijzig(donateur, {LIDTYPE_ID: 614, GOOGLE_LICENTIE: true})).toBe(false);
+      expect(await wijzig({LIDTYPE_ID: 614, GOOGLE_LICENTIE: true}, {EMAIL: 'a@b.nl'})).toBe(false);   // stond ten onrechte aan
+      expect(await wijzig(donateur, {EMAIL: 'a@b.nl'})).toBeUndefined();      // andere wijziging: licentie blijft staan
+   });
+
+   it('GMAIL_VOORKEUR kan niet aan zonder Google licentie, zoals bij DDWV vliegers', async () =>
+   {
+      const nieuw = async (data: object) => (await service.AddObject({NAAM: 'Nieuw', GMAIL_VOORKEUR: true, ...data} as never, 1)).GMAIL_VOORKEUR;
+      expect(await nieuw({LIDTYPE_ID: 625})).toBe(false);
+      expect(await nieuw({LIDTYPE_ID: 606})).toBe(false);
+      expect(await nieuw({LIDTYPE_ID: 606, GOOGLE_LICENTIE: true})).toBe(true);
+      expect(await nieuw({LIDTYPE_ID: 602})).toBe(true);
+
+      const wijzig = async (db: object, data: object) =>
+      {
+         dbService.refLid.findUnique.mockResolvedValueOnce({...dbLid, ...db});
+         await service.UpdateObject(10, data, 1);
+         return dbService.refLid.update.mock.lastCall![0].data.GMAIL_VOORKEUR;
+      };
+      const lid = {LIDTYPE_ID: 602, GOOGLE_LICENTIE: true, GMAIL_VOORKEUR: true};
+      const ddwv = {LIDTYPE_ID: 625, GOOGLE_LICENTIE: false, GMAIL_VOORKEUR: false};
+      expect(await wijzig(ddwv, {GMAIL_VOORKEUR: true})).toBe(false);
+      expect(await wijzig(ddwv, {EMAIL: 'a@b.nl'})).toBeUndefined();
+      expect(await wijzig({...ddwv, GMAIL_VOORKEUR: true}, {EMAIL: 'a@b.nl'})).toBe(false);   // stond ten onrechte aan
+      expect(await wijzig(lid, {LIDTYPE_ID: 625})).toBe(false);
+      expect(await wijzig({...lid, LIDTYPE_ID: 606}, {GOOGLE_LICENTIE: false})).toBe(false);
+      expect(await wijzig(lid, {EMAIL: 'a@b.nl'})).toBeUndefined();
+      expect(await wijzig({...lid, GMAIL_VOORKEUR: false}, {GMAIL_VOORKEUR: true})).toBe(true);
+   });
+
    it('de impliciete rol Iedereen kan niet worden toegekend', async () =>
    {
       expect(await status(service.UpdateObject(10, {ROLLEN_ID: `${Rol.Instructeur},${Rol.Iedereen}`}, 1))).toBe(HttpStatus.BAD_REQUEST);

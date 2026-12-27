@@ -1,10 +1,9 @@
-import {ForbiddenException, UnauthorizedException} from '@nestjs/common';
+import {UnauthorizedException} from '@nestjs/common';
 import {ConfigService} from '@nestjs/config';
 import {JwtService} from '@nestjs/jwt';
 import {RefLid} from '@prisma/client';
-import {hash} from 'bcryptjs';
 import {createPrivateKey, createPublicKey, generateKeyPairSync, randomUUID, sign} from 'crypto';
-import {LoginService, MELDING_GEBRUIK_SLEUTEL, MELDING_VERKLARING_ONGELDIG} from './login.service';
+import {LoginService, MELDING_VERKLARING_ONGELDIG} from './login.service';
 import {maakSleutelpaar, sleutelId} from './systeem-sleutel';
 import {Omgeving, voerUit} from './sleutel.cli';
 import {JwtStrategy} from './strategies/jwt.strategy';
@@ -62,17 +61,15 @@ describe('Login/Systeem', () =>
    beforeEach(async () =>
    {
       leden = [
-         {ID: 3, INLOGNAAM: 'sync', LIDTYPE_ID: LidType.SysteemAccount, WACHTWOORD: await hash('robot', 4), VERWIJDERD: false} as RefLid,
-         {ID: 4, INLOGNAAM: 'chat', LIDTYPE_ID: LidType.SysteemAccount, WACHTWOORD: null, VERWIJDERD: false} as RefLid,
-         {ID: 5, INLOGNAAM: 'ddwv', LIDTYPE_ID: LidType.DDWV, WACHTWOORD: await hash('x', 4), VERWIJDERD: false} as RefLid,
+         {ID: 3, INLOGNAAM: 'sync', LIDTYPE_ID: LidType.SysteemAccount, VERWIJDERD: false} as RefLid,
+         {ID: 4, INLOGNAAM: 'chat', LIDTYPE_ID: LidType.SysteemAccount, VERWIJDERD: false} as RefLid,
+         {ID: 5, INLOGNAAM: 'ddwv', LIDTYPE_ID: LidType.DDWV, VERWIJDERD: false} as RefLid,
       ];
       sleutels = [{ID: 1, LID_ID: 3, KID: sleutelId(createPublicKey(paar.publiek)), PUBLIEKE_SLEUTEL: paar.publiek, VERWIJDERD: false, LAATST_GEBRUIKT: null}];
       const ledenService = {
          GetObject: async (id: number) => leden.find(l => l.ID === id),
-         GetObjectByInlognaam: async (naam: string) => leden.find(l => l.INLOGNAAM === naam),
       } as unknown as LedenService;
       const permissieService = {
-         heeftBeheerRol: () => false,
          isSysteemAccount: (lid: RefLid) => lid.LIDTYPE_ID === LidType.SysteemAccount,
       } as unknown as PermissieService;
       service = new LoginService({authSleutel} as unknown as DbService, ledenService, {} as AanwezigLedenService, permissieService, config, jwt);
@@ -151,18 +148,12 @@ describe('Login/Systeem', () =>
       await controle(() => { leden[0].LIDTYPE_ID = LidType.DDWV; }, () => { leden[0].LIDTYPE_ID = LidType.SysteemAccount; });
    });
 
-   it('wachtwoord van een systeem account wordt geweigerd, maar pas na een geldig wachtwoord', async () =>
+   it('token van een oude wachtwoord login werkt niet meer', async () =>
    {
-      await expect(service.verifyUser('sync', 'robot')).rejects.toThrow(new ForbiddenException(MELDING_GEBRUIK_SLEUTEL));
-      await expect(service.verifyUser('sync', 'fout')).rejects.toBeInstanceOf(UnauthorizedException);
-      expect((await service.verifyUser('ddwv', 'x')).ID).toBe(5);
-   });
-
-   it('token van een wachtwoord login van een systeem account werkt niet meer', async () =>
-   {
-      await expect(strategie.validate({LidID: '3', methode: 'lokaal'})).rejects.toBeInstanceOf(UnauthorizedException);
+      await expect(strategie.validate({LidID: '3', methode: 'lokaal'} as never)).rejects.toBeInstanceOf(UnauthorizedException);
       await expect(strategie.validate({LidID: '3'})).rejects.toBeInstanceOf(UnauthorizedException);
-      expect((await strategie.validate({LidID: '5', methode: 'lokaal'})).ID).toBe(5);
+      await expect(strategie.validate({LidID: '5', methode: 'lokaal'} as never)).rejects.toBeInstanceOf(UnauthorizedException);
+      expect((await strategie.validate({LidID: '5', methode: 'google'})).ID).toBe(5);
    });
 
    describe('sleutel.cli', () =>

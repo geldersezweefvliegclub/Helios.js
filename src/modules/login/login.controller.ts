@@ -1,42 +1,21 @@
 import {Body, Controller, Get, HttpCode, HttpStatus, Logger, Post, Req, Res, UseGuards} from '@nestjs/common';
 import {LoginService} from "./login.service";
-import {LocalAuthGuard} from "./guards/local-auth.guard";
 import {CurrentUser} from "./current-user.decorator";
 import {avatarUrl, BaseUrl} from "../../core/helpers/AvatarUrl";
 import {RefLid} from "@prisma/client";
-import {ApiBasicAuth, ApiBearerAuth, ApiBody, ApiExcludeEndpoint, ApiOkResponse, ApiProperty, ApiQuery, ApiResponse, ApiTags} from "@nestjs/swagger";
+import {ApiBearerAuth, ApiBody, ApiExcludeEndpoint, ApiOkResponse, ApiQuery, ApiResponse, ApiTags} from "@nestjs/swagger";
 import {JwtRefreshAuthGuard} from "./guards/jwt-refresh-auth.guard";
 import {LoginMethoden, LoginTokenResponse, SysteemLoginDTO, UserInfo} from "./loginDTO";
 import {JwtAuthGuard} from "./guards/jwt-auth.guard";
-import {AuthGuard} from "@nestjs/passport";
 import {safeStringify} from "../../core/helpers/LogHelper";
 import {GoogleAuthGuard} from "./guards/google-auth.guard";
 import {REFRESH_COOKIE} from "./strategies/jwt-refresh.strategy";
 import {ConfigService} from "@nestjs/config";
-import {LoginMethode} from "./token-payload.interface";
 import {CookieOptions, Request, Response} from "express";
 import {controleerTerug, TERUG_COOKIE, terugMetFout} from "./login-terug";
 
-export class LoginDTO {
-   @ApiProperty({
-      description: "De inlognaam om systeem te kunnen gebruiken",
-      maxLength: 50,
-      type: "string",
-      nullable: false,
-   })
-   Inlognaam: string;
-
-   @ApiProperty({
-      description: "Het wachtwoord voor deze gebruiker",
-      maxLength: 50,
-      type: "string",
-      nullable: false
-   })
-   Wachtwoord: string;
-}
-
-// Lokaal inloggen (DDWV, donateurs) gaat via Login/Login, clubleden loggen in via Login/Google.
-// Beide zetten een httpOnly Refresh cookie, waarmee de browser via Login/refresh ingelogd blijft.
+// Mensen loggen in met het Google account van de club, via Login/Google. Dat zet een httpOnly Refresh cookie, waarmee de
+// browser via Login/refresh ingelogd blijft.
 // Systeem accounts (koppelingen) loggen in via Login/Systeem en krijgen alleen een access token.
 @Controller('Login')
 @ApiTags('Login')
@@ -46,32 +25,6 @@ export class LoginController
 
    constructor(private readonly loginService: LoginService,
                private readonly configService: ConfigService) {}
-
-   @Post('Login')
-   @ApiBody({type: LoginDTO})
-   @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Inlognaam of wachtwoord onjuist.'})
-   @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Clubleden loggen in met Google, systeem accounts met een sleutel (Login/Systeem).'})
-   @ApiResponse({status: HttpStatus.TOO_MANY_REQUESTS, description: 'Te veel mislukte inlogpogingen vanaf dit IP adres voor deze inlognaam, tijdelijk geblokkeerd.'})
-   @UseGuards(LocalAuthGuard)    // LocalAuthGuard is een guard die gebruikt wordt voor http requests om een gebruiker te authenticeren.
-   async login(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginTokenResponse>
-   {
-      this.logger.verbose(`LoginController.login(${safeStringify({currentUser})})`);
-      return this.loginEnZetCookie(currentUser, 'lokaal', res);
-   }
-
-   // Pegasus logt lokaal in met Basic authentication. Dit is het enige endpoint dat Basic accepteert, de rest vraagt
-   // het access token (Bearer)
-   @Get('Login')
-   @ApiBasicAuth()
-   @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Inlognaam of wachtwoord onjuist.'})
-   @ApiResponse({status: HttpStatus.FORBIDDEN, description: 'Clubleden loggen in met Google, systeem accounts met een sleutel (Login/Systeem).'})
-   @ApiResponse({status: HttpStatus.TOO_MANY_REQUESTS, description: 'Te veel mislukte inlogpogingen vanaf dit IP adres voor deze inlognaam, tijdelijk geblokkeerd.'})
-   @UseGuards(AuthGuard('basic-auth'))
-   async loginGet(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginTokenResponse>
-   {
-      this.logger.verbose(`LoginController.loginGet(${safeStringify({currentUser})})`);
-      return this.loginEnZetCookie(currentUser, 'lokaal', res);
-   }
 
    // Systeem account (koppeling): een met de privésleutel ondertekende verklaring inruilen voor een access token van 15
    // minuten. Geen Refresh cookie, de koppeling logt gewoon opnieuw in
@@ -86,12 +39,12 @@ export class LoginController
       return this.loginService.loginSysteem(data.Verklaring);
    }
 
-   // Welke manieren van inloggen zijn er, zodat Pegasus de juiste knoppen toont
+   // Staat inloggen met Google aan? Zo niet, dan toont Pegasus een melding in plaats van de knop
    @Get('Methoden')
    @ApiOkResponse({type: LoginMethoden})
    methoden(): LoginMethoden
    {
-      return {Google: this.loginService.isGoogleIngeschakeld(), Lokaal: true};
+      return {Google: this.loginService.isGoogleIngeschakeld()};
    }
 
    // Start inloggen met Google: GoogleAuthGuard stuurt de browser door naar Google
@@ -126,21 +79,19 @@ export class LoginController
       }
 
       this.logger.verbose(`LoginController.googleCallback(${safeStringify({currentUser, terug})})`);
-      await this.loginEnZetCookie(currentUser, 'google', res);
+      await this.loginEnZetCookie(currentUser, res);
       res.redirect(terug ?? `${pegasus}/login/callback`);
    }
 
    // Nieuw access token op basis van de Refresh cookie. Het refresh token wordt meteen vervangen (sliding expiry).
    @Post('refresh')
    @HttpCode(200)
-   @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Refresh token ongeldig of verlopen, of clublid of systeem account met een token van een lokale login.'})
+   @ApiResponse({status: HttpStatus.UNAUTHORIZED, description: 'Refresh token ongeldig of verlopen, of het lidtype mag niet (meer) inloggen.'})
    @UseGuards(JwtRefreshAuthGuard)
    async refreshToken(@CurrentUser() currentUser: RefLid, @Res({passthrough: true}) res: Response): Promise<LoginTokenResponse>
    {
       this.logger.verbose(`LoginController.refreshToken(${safeStringify({currentUser})})`);
-      // JwtRefreshStrategy heeft een clublid met een lokaal token al geweigerd, een clublid hier kwam dus via Google
-      const methode: LoginMethode = this.loginService.moetGoogleGebruiken(currentUser) ? 'google' : 'lokaal';
-      return this.loginEnZetCookie(currentUser, methode, res);
+      return this.loginEnZetCookie(currentUser, res);
    }
 
    // Uitloggen op dit apparaat, werkt ook als het token al verlopen is
@@ -171,9 +122,9 @@ export class LoginController
 
    // De response body blijft gelijk (Pegasus gebruikt het access token), de browser krijgt
    // daarnaast het refresh token als httpOnly cookie
-   private async loginEnZetCookie(lid: RefLid, methode: LoginMethode, res: Response): Promise<LoginTokenResponse>
+   private async loginEnZetCookie(lid: RefLid, res: Response): Promise<LoginTokenResponse>
    {
-      const result = await this.loginService.login(lid, methode);
+      const result = await this.loginService.login(lid);
       res.cookie(REFRESH_COOKIE, result.Refresh.AccessToken, this.cookieOpties(result.Refresh.ExpiresInMs));
       return {Authentication: result.Authentication};   // het refresh token alleen in de httpOnly cookie, niet in het antwoord
    }

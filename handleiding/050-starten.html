@@ -42,25 +42,23 @@ docker exec -i helios-database mariadb -uroot -prootroot helios &lt; prisma/test
 
 # Windows (PowerShell)
 Get-Content prisma/testdata/testdata.sql | docker exec -i helios-database mariadb -uroot -prootroot helios</code></pre>
-            Inloggen met de voornaam als inlognaam en <code>Helios-&lt;inlognaam&gt;-2026</code> als wachtwoord, ook
-            te vinden in het veld <em>Opmerkingen</em> van het lid. Dit werkt alleen als <code>GOOGLE_CLIENT_ID</code>
-            in de <code>.env</code> leeg is (zie <a href="040-configuratie.html#helios">4.2</a>), anders moeten de clubleden
-            met Google inloggen:
+            De inlognaam is de voornaam. De testaccounts hebben geen Google account; hoe je ze gebruikt staat in stap
+            <a href="#testlogin">Werken met een testaccount</a>:
             <div class="tabel-scroll">
                 <table>
-                    <thead><tr><th>Rol</th><th>Inlognaam</th><th>Wachtwoord</th></tr></thead>
+                    <thead><tr><th>Rol</th><th>Inlognaam</th></tr></thead>
                     <tbody>
-                    <tr><td>Beheerder</td><td><code>bart</code></td><td><code>Helios-bart-2026</code></td></tr>
-                    <tr><td>DDWV beheerder</td><td><code>diana</code></td><td><code>Helios-diana-2026</code></td></tr>
-                    <tr><td>CIMT</td><td><code>carla</code></td><td><code>Helios-carla-2026</code></td></tr>
-                    <tr><td>Instructeur</td><td><code>ivo</code>, <code>inge</code></td><td><code>Helios-ivo-2026</code>, ...</td></tr>
-                    <tr><td>Roostermaker</td><td><code>rob</code></td><td><code>Helios-rob-2026</code></td></tr>
-                    <tr><td>Lierist</td><td><code>lars</code>, <code>lotte</code></td><td></td></tr>
-                    <tr><td>Startleider</td><td><code>sander</code>, <code>sophie</code></td><td></td></tr>
-                    <tr><td>LIO</td><td><code>luuk</code></td><td></td></tr>
-                    <tr><td>Lid</td><td><code>anna</code>, <code>bram</code>, <code>eva</code>, <code>femke</code>, <code>gijs</code>, <code>hanna</code></td><td></td></tr>
-                    <tr><td>Donateur</td><td><code>daan</code>, <code>mila</code></td><td></td></tr>
-                    <tr><td>DDWV vlieger</td><td><code>thijs</code>, <code>noor</code>, <code>jesse</code></td><td></td></tr>
+                    <tr><td>Beheerder</td><td><code>bart</code></td></tr>
+                    <tr><td>DDWV beheerder</td><td><code>diana</code></td></tr>
+                    <tr><td>CIMT</td><td><code>carla</code></td></tr>
+                    <tr><td>Instructeur</td><td><code>ivo</code>, <code>inge</code></td></tr>
+                    <tr><td>Roostermaker</td><td><code>rob</code></td></tr>
+                    <tr><td>Lierist</td><td><code>lars</code>, <code>lotte</code></td></tr>
+                    <tr><td>Startleider</td><td><code>sander</code>, <code>sophie</code></td></tr>
+                    <tr><td>LIO</td><td><code>luuk</code></td></tr>
+                    <tr><td>Lid</td><td><code>anna</code>, <code>bram</code>, <code>eva</code>, <code>femke</code>, <code>gijs</code>, <code>hanna</code></td></tr>
+                    <tr><td>Donateur</td><td><code>daan</code>, <code>mila</code></td></tr>
+                    <tr><td>DDWV vlieger</td><td><code>thijs</code>, <code>noor</code>, <code>jesse</code></td></tr>
                     </tbody>
                 </table>
             </div>
@@ -74,6 +72,16 @@ Get-Content prisma/testdata/testdata.sql | docker exec -i helios-database mariad
             de code aanpast. De beschrijving van alle endpoints (Swagger) staat op
             <a href="http://localhost:3000/docs">http://localhost:3000/docs</a>. In WebStorm kun je ook het
             npm script <em>start</em> starten vanuit het <em>npm</em> venster.</li>
+        <li id="testlogin"><strong>Werken met een testaccount</strong>: Helios.js moet draaien. In een tweede venster:
+            <pre><code>npm run -s testlogin -- bart</code></pre>
+            Dit maakt een sessie voor <code>bart</code> en toont:
+            <ul>
+                <li>een regel voor de browser: open de login pagina van Pegasus, plak de regel in de console (F12) en je bent
+                    ingelogd. Was je al ingelogd met een ander account, log dan eerst uit;</li>
+                <li>een access token voor Swagger, Postman en de tests, 1 uur geldig.</li>
+            </ul>
+            Het script gebruikt de database en de JWT geheimen uit <code>.env</code>. Het werkt voor ieder account met een
+            lidtype dat mag inloggen, en niet als <code>NODE_ENV</code> op <code>production</code> staat.</li>
         <li><strong>Tests</strong>:
             <pre><code>npm test</code></pre>
             Op Windows werkt dit script alleen in <em>Git Bash</em> (geïnstalleerd met Git) of WSL, niet in
@@ -95,8 +103,8 @@ Get-Content prisma/testdata/testdata.sql | docker exec -i helios-database mariad
         <li><strong>Starten</strong>:
             <pre><code>npm start</code></pre>
             Open <a href="http://localhost:4200">http://localhost:4200</a>. Wijzigingen in de code zie je meteen in de
-            browser. Log in via <em>Donateur of DDWV'er</em> (of direct het formulier, als Google niet is ingesteld)
-            met een testaccount uit stap 4 van 5.1, bijvoorbeeld <code>bart</code> / <code>Helios-bart-2026</code> (beheerder).</li>
+            browser. Log in met een testaccount: <code>npm run -s testlogin -- bart</code> in de map van
+            <code>Helios.js</code>, zie <a href="#testlogin">5.1</a>.</li>
         <li><strong>Tests</strong> (gebruikt Chrome):
             <pre><code>npm test</code></pre></li>
     </ol>

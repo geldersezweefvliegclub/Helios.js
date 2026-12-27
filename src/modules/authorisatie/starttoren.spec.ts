@@ -20,7 +20,6 @@ describe('lidtype Starttoren', () =>
       expect(service.isStarttoren(toren)).toBe(true);
       expect(service.isClubVlieger(toren)).toBe(false);
       expect(service.isSysteemAccount(toren)).toBe(false);
-      expect(service.heeftBeheerRol(toren)).toBe(false);
    });
 
    it('heeft de rechten van de rol Starttoren en Iedereen, niet die van een systeem account', async () =>
@@ -36,11 +35,5 @@ describe('lidtype Starttoren', () =>
    {
       const {service} = await maakPermissieService();
       expect(service.heeftOnbeperkteDataToegang(toren)).toBe(false);
-   });
-
-   it('een nieuw wachtwoord is minimaal 12 tekens', async () =>
-   {
-      const {service} = await maakPermissieService();
-      expect(service.minimaleWachtwoordLengte(toren)).toBe(12);
    });
 });

@@ -23,7 +23,7 @@
     <h2 id="overzicht">6.1 Overzicht</h2>
     <p>Ieder verzoek aan Helios.js passeert dezelfde controles, in deze volgorde:</p>
     <div class="stroom">
-        <span>1. Wie ben je?<br><small>token of inlognaam + wachtwoord</small></span><b>&rarr;</b>
+        <span>1. Wie ben je?<br><small>access token</small></span><b>&rarr;</b>
         <span>2. Mag je deze functie gebruiken?<br><small><code>heeftToegang</code> + permissietabel</small></span><b>&rarr;</b>
         <span>3. Mag je deze gegevens?<br><small><code>heeftDataToegang</code></small></span><b>&rarr;</b>
         <span>4. Welke velden?<br><small>wijzigen en privacy</small></span>
@@ -48,46 +48,76 @@
         mogen, nooit ruimer.
     </p>
 
-    <h2 id="inloggen">6.2 Inloggen: Google en lokaal</h2>
-    <p>Voor mensen zijn er twee manieren om in te loggen; een koppeling logt in met een sleutel (<a href="345-koppelingen-sleutel.html">10.0</a>). Welke iemand moet gebruiken, hangt af van het lidtype:</p>
+    <h2 id="inloggen">6.2 Inloggen: Google of een sleutel</h2>
+    <p>Mensen loggen in met het Google account van de club, een koppeling met een sleutel. Helios.js bewaart geen
+        wachtwoorden. Of iemand mag inloggen, hangt af van het lidtype:</p>
     <div class="tabel-scroll">
         <table>
-            <thead><tr><th></th><th>Google</th><th>Lokaal</th></tr></thead>
+            <thead><tr><th>Lidtype</th><th>Inloggen</th><th>Google licentie</th></tr></thead>
             <tbody>
-            <tr><td>Voor wie</td><td>Clubleden met een Google account van de club: lidtype Student, Erelid, Lid, Jeugdlid, Private owner, Veteraan, met een ingevuld GMail veld</td><td>Donateurs, DDWV'ers, cursisten en de starttoren; niet voor een systeem account</td></tr>
-            <tr><td>Hoe</td><td>Pegasus stuurt naar <code>/Login/Google</code>, de gebruiker logt in bij Google (met tweede factor), Google stuurt terug naar <code>/Login/Google/callback</code></td><td><code>Login/Login</code> met inlognaam en wachtwoord; dat geeft een access token voor de andere verzoeken</td></tr>
-            <tr><td>Controle</td><td>Geverifieerd e-mailadres van het club domein (<code>GOOGLE_DOMAIN</code>), actief lid met dat GMail adres en een Google lidtype</td><td>Wachtwoord (bcrypt), blokkade na 5 mislukte pogingen (15 minuten, per IP adres + inlognaam)</td></tr>
-            <tr><td>Tweede factor</td><td>Via Google, af te dwingen in de Google Admin console</td><td>Geen; daarom strengere regels voor beheerrollen (zie onder)</td></tr>
+            <tr><td>Studentenlid, Erelid, Lid, Jeugdlid, Private owner, Veteraan (600-605)</td><td>Google</td><td>Altijd</td></tr>
+            <tr><td>Donateur (606), Starttoren (614)</td><td>Google</td><td>De beheerder kiest</td></tr>
+            <tr><td>DDWV vlieger (625)</td><td>Google</td><td>Nooit</td></tr>
+            <tr><td>Systeem account (613)</td><td>Sleutel (<a href="345-koppelingen-sleutel.html">10.0</a>)</td><td>Niet van toepassing</td></tr>
+            <tr><td>Alle andere, zoals Zusterclub (607), Rittenkaarthouder (608), Nieuw lid (609), Oprotkabel (610), Cursist (611),
+                Penningmeester (612), Wachtlijst (620) en SVS sleepvlieger (4144)</td><td>Nooit</td><td>Niet van toepassing</td></tr>
             </tbody>
         </table>
     </div>
-    <p>Na het inloggen werken beide hetzelfde:</p>
+    <p>De lijst staat in <code>src/core/enums/LidType.ts</code> (<code>GOOGLE_LIDTYPES</code>).</p>
+    <h3>Inloggen met Google</h3>
     <ul>
-        <li>Helios.js geeft een <strong>access token</strong> (1 uur) en een <strong>refresh token</strong> (30 dagen, in een
+        <li>Pegasus stuurt naar <code>/Login/Google</code>, de gebruiker logt in bij Google en Google stuurt terug naar
+            <code>/Login/Google/callback</code>. De tweede factor is af te dwingen in de Google Admin console.</li>
+        <li>Helios.js controleert of het e-mailadres geverifieerd is en van het club domein is (<code>GOOGLE_DOMAIN</code>), en
+            zoekt het actieve lid met die <code>GMAIL</code>. Zonder ingevulde <code>GMAIL</code> kan een lid niet inloggen.</li>
+        <li>De gebruiker krijgt een <strong>access token</strong> (1 uur) en een <strong>refresh token</strong> (30 dagen, in een
             httpOnly cookie). Ieder verzoek stuurt het access token mee (<code>Authorization: Bearer …</code>); is het
             verlopen, dan haalt Pegasus met de cookie een nieuw op via <code>Login/refresh</code> (zie 6.9).</li>
-        <li>In het token staat <em>hoe</em> iemand ingelogd is (<code>google</code>, <code>lokaal</code> of <code>sleutel</code>). Een clublid
-            met een Google account wordt geweigerd als zijn token van een lokale login komt.</li>
-        <li>Een clublid met een Google account kan niet lokaal inloggen (403 "Clubleden loggen in met Google").</li>
-        <li>Een systeem account kan niet met een wachtwoord inloggen (403).</li>
-        <li>Basic authentication (inlognaam en wachtwoord in de header) werkt alleen op <code>GET Login/Login</code>, zo logt Pegasus
-            lokaal in. Alle andere endpoints vragen het access token.</li>
-        <li>Is <code>GOOGLE_CLIENT_ID</code> leeg, dan staat Google uit en logt iedereen lokaal in, handig voor testen
-            (zie <a href="040-configuratie.html#helios">4.2</a>).</li>
+        <li>Het lidtype wordt bij ieder verzoek gecontroleerd. Wordt een lid bijvoorbeeld cursist, dan is zijn sessie meteen
+            ongeldig.</li>
+        <li>Is <code>GOOGLE_CLIENT_ID</code> leeg, dan kan niemand met Google inloggen. In de ontwikkelomgeving werk je dan met
+            <code>testlogin</code> (zie <a href="050-starten.html#testlogin">5.1</a>).</li>
     </ul>
-    <h3>Extra regels voor lokale accounts met een beheerrol</h3>
-    <p>Als <strong>beheerrol</strong> gelden Beheerder, Beheerder DDWV, CIMT en Instructeur (<code>PermissieService.heeftBeheerRol()</code>).</p>
-    <div class="tabel-scroll">
-        <table>
-            <thead><tr><th>Account</th><th>Minimale wachtwoordlengte</th><th>Sessie (refresh token)</th></tr></thead>
-            <tbody>
-            <tr><td>Standaard</td><td>5</td><td>30 dagen</td></tr>
-            <tr><td>Lokaal account met beheerrol</td><td>12</td><td>1 dag</td></tr>
-            <tr><td>Starttoren</td><td>12</td><td>30 dagen</td></tr>
-            <tr><td>Lidtype Systeem account (koppeling)</td><td>32, maar inloggen met een wachtwoord wordt geweigerd</td><td>Geen; access token van 15 minuten</td></tr>
-            </tbody>
-        </table>
+    <h3 id="licentie">Google licentie</h3>
+    <p>
+        Een Google account en een Google licentie zijn twee dingen. Met het account logt iemand in op Helios; met een licentie
+        krijgt dat account ook een mailbox, Drive enz. Het veld <code>GOOGLE_LICENTIE</code> van het lid bepaalt of er een
+        licentie is:
+    </p>
+    <ul>
+        <li>Alleen leden en donateurs kunnen een licentie hebben.</li>
+        <li>Voor leden staat het altijd aan. In de lid editor van Pegasus is het vinkje dan grijs.</li>
+        <li>Voor donateurs staat het uit, tot een <strong>beheerder</strong> het aanzet.</li>
+        <li>Voor alle andere lidtypes (starttoren, DDWV vliegers, ...) staat het altijd uit. Helios.js zet dat zelf bij het
+            opslaan; Pegasus toont het vinkje niet.</li>
+        <li>helios-sync geeft en trekt de licenties in (<a href="360-sync-google.html#licentie">10.1.7.3</a>).</li>
+        <li>Zonder licentie heeft het account geen mailbox. helios2email en helios_ddwv sturen de mail dan altijd naar
+            <code>EMAIL</code>. Helios.js zet <code>GMAIL_VOORKEUR</code> bij het opslaan uit, en Pegasus toont
+            <em>Voorkeur email</em> niet. Dat geldt dus altijd voor DDWV vliegers.</li>
+    </ul>
+    <h3 id="overstap">Overstappen van wachtwoorden naar Google</h3>
+    <div class="let-op">
+        De migratie <code>20261226120000_google_licentie</code> verwijdert alle wachtwoorden. Dat is niet terug te draaien. Wie dan nog
+        geen Google account heeft, kan niet meer inloggen.
     </div>
+    <ol class="stappen">
+        <li>Maak een back-up van de database.</li>
+        <li>Vul bij alle donateurs, DDWV'ers en de starttoren het veld GMail in. Controleer ook of <code>EMAIL</code> of
+            <code>MOBIEL</code> klopt: daarmee stellen ze bij Google hun eerste wachtwoord in. De
+            oude versie van Pegasus toont het veld GMail niet voor deze lidtypes; vul het daarom in de database. Deze query toont
+            wie er nog geen GMail heeft:
+            <pre><code>SELECT ID, NAAM, LIDTYPE_ID FROM ref_leden
+WHERE VERWIJDERD = 0 AND (GMAIL IS NULL OR GMAIL = '')
+  AND LIDTYPE_ID IN (600, 601, 602, 603, 604, 605, 606, 614, 625);</code></pre></li>
+        <li>Zorg in Google Admin dat er genoeg accounts zonder licentie mogen zijn, en stel de licenties in
+            (<a href="360-sync-google.html#licentie">10.1.7.3</a>).</li>
+        <li>Zet de nieuwe versie van helios-sync neer, start de sync van de Google accounts en controleer in Google Admin of de
+            accounts er zijn.</li>
+        <li>Zet daarna helios2email en helios_ddwv, en tegelijk Helios.js en Pegasus neer. Wie met een wachtwoord ingelogd was,
+            moet opnieuw inloggen.</li>
+        <li>Laat donateurs, DDWV'ers en de starttoren weten met welk account ze inloggen. Bestaande leden krijgen geen welkomstmail.</li>
+    </ol>
 
     <h2 id="rollen">6.3 Rollen</h2>
     <p>Wat iemand mag, hangt af van zijn <strong>rollen</strong>. Voor de controle (6.5) heeft een gebruiker:</p>
@@ -114,7 +144,7 @@
     <h3 id="systeemaccount">Systeem account</h3>
     <p>
         Een koppeling met een ander systeem (helios-sync, helios2email, helios2chat, flarm.js, helios_ddwv,
-        gsheet2helios) gebruikt een lokaal account met het lidtype <strong>Systeem account</strong> (613,
+        gsheet2helios) gebruikt een eigen account met het lidtype <strong>Systeem account</strong> (613,
         <code>PermissieService.isSysteemAccount()</code>). Voor zo'n account geldt:
     </p>
     <ul>
@@ -128,10 +158,10 @@
             (<code>PermissieService.heeftOnbeperkteDataToegang()</code>).</li>
         <li>Een systeem account heeft daarom <strong>geen extra rol</strong> nodig (zoals DDWV Beheerder of Instructeur).
             </li>
-        <li><strong>Inloggen</strong> kan alleen met een sleutel, niet met een wachtwoord (zie hieronder). Geef dit lidtype
+        <li><strong>Inloggen</strong> kan alleen met een sleutel (zie hieronder). Geef dit lidtype
             daarom alleen aan koppelingen: een mens met dit lidtype kan niet inloggen in Pegasus. De starttoren heeft
             een eigen lidtype (zie hieronder).</li>
-        <li>Afscherming van velden (6.7): een systeem account krijgt alle gegevens van een lid, behalve wachtwoord en
+        <li>Afscherming van velden (6.7): een systeem account krijgt alle gegevens van een lid, behalve de
             inlognaam.</li>
     </ul>
     <h3 id="sleutel">Inloggen met een sleutel</h3>
@@ -169,9 +199,8 @@
         Voor dat account geldt:
     </p>
     <ul>
-        <li><strong>Inloggen</strong> gaat met inlognaam en wachtwoord (minimaal 12 tekens). Na 5 mislukte pogingen is de
-            inlognaam vanaf dat IP adres 15 minuten geblokkeerd. Het account heeft geen beheerrol: de pc blijft 30 dagen
-            ingelogd, en ieder gebruik verlengt dat (6.9). Kies dus een lang, willekeurig wachtwoord.</li>
+        <li><strong>Inloggen</strong> gaat met een eigen Google account van de club, zoals bij een lid. Vul daarvoor GMail in. De pc
+            blijft 30 dagen ingelogd, en ieder gebruik verlengt dat (6.9). Een licentie is niet nodig.</li>
         <li><strong>Welke functies</strong> het mag gebruiken: alles van Iedereen en van de rol Starttoren (2711). Het
             lidtype geeft die rol vanzelf; regels voor lidtype 614 zelf zijn niet nodig. Aanpassen doe je bij de rol
             Starttoren op het scherm <em>Toegangsrechten</em>.</li>
@@ -288,13 +317,13 @@ private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data
     <ul>
         <li><strong>Wijzigen</strong> — <code>normaliserenData()</code> in de controller neemt alleen de velden over die
             de gebruiker mag wijzigen. Andere velden worden stil genegeerd, zonder foutmelding. Bijvoorbeeld bij een lid:
-            persoonsgegevens en wachtwoord door het lid zelf, de beheerder en de beheerder DDWV; lidnummer, lidmaatschap
-            en inlognaam door beheerder en beheerder DDWV; GMail en de meeste rollen alleen door de beheerder.</li>
+            persoonsgegevens door het lid zelf, de beheerder en de beheerder DDWV; lidnummer, lidmaatschap
+            en inlognaam door beheerder en beheerder DDWV; GMail, Google licentie en de meeste rollen alleen door de beheerder.</li>
         <li><strong>Zien</strong> — een lid kan zijn gegevens afschermen (<code>PRIVACY</code>). <code>privacyMask()</code>
             vervangt dan adres, telefoon, geboortedatum, foto e.d. Beheerders, instructeurs, CIMT en de starttoren zien
             altijd alles. Medical en noodnummer zijn altijd afgeschermd voor andere leden. Voor een systeem account
             (helios-sync, helios2email, ...) gelden deze regels niet: die krijgt alle gegevens van een lid, behalve
-            wachtwoord en inlognaam.</li>
+            de inlognaam.</li>
         <li><strong>Altijd door de server gezet</strong> — velden zoals <code>ID</code>, <code>GUID</code>,
             <code>VERWIJDERD</code>, <code>LAATSTE_AANPASSING</code> en "ingevoerd door" worden nooit uit het verzoek
             overgenomen.</li>
@@ -332,7 +361,7 @@ private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data
             <thead><tr><th></th><th>Access token</th><th>Refresh token</th></tr></thead>
             <tbody>
             <tr><td>Waarvoor</td><td>Bij ieder verzoek meegestuurd (<code>Authorization: Bearer …</code>); hiermee weet Helios.js wie het is.</td><td>Alleen om een nieuw access token te halen (<code>POST Login/refresh</code>).</td></tr>
-            <tr><td>Geldig</td><td>1 uur (<code>JWT_ACCESS_TOKEN_EXPIRATION_MS</code>)</td><td>30 dagen (<code>JWT_REFRESH_TOKEN_EXPIRATION_MS</code>); lokaal account met beheerrol 1 dag (6.2). Iedere refresh begint opnieuw te tellen.</td></tr>
+            <tr><td>Geldig</td><td>1 uur (<code>JWT_ACCESS_TOKEN_EXPIRATION_MS</code>)</td><td>30 dagen (<code>JWT_REFRESH_TOKEN_EXPIRATION_MS</code>). Iedere refresh begint opnieuw te tellen.</td></tr>
             <tr><td>Bewaard in</td><td>De <em>sessionStorage</em> van het tabblad (<code>bearer</code>), samen met de gegevens van de gebruiker (<code>userInfo</code>). Weg zodra het tabblad of de browser sluit.</td><td>De cookie <code>Refresh</code>: httpOnly (javascript kan er niet bij) en met een vervaldatum, dus blijft bewaard als de browser sluit. In de database (tabel <code>oper_login</code>) staat alleen een hash, per login een eigen record, zodat iemand op meerdere apparaten ingelogd kan zijn.</td></tr>
             </tbody>
         </table>
@@ -372,9 +401,7 @@ private async heeftDataToegangUpdateObject(currentUser: RefLid, id: number, data
             (<code>APIService.verstuur()</code>). De gebruiker merkt er niets van.</li>
         <li>Een herstart van Helios.js maakt niet uit: de refresh tokens staan in de database.</li>
         <li>Zolang de computer aan staat en Pegasus open is, blijft de gebruiker dus onbeperkt ingelogd, ook 's nachts.
-            Staat de computer langer uit dan het refresh token geldig is (30 dagen, of 1 dag voor een lokaal account met
-            beheerrol), dan moet opnieuw ingelogd worden. Gebruik in de starttoren daarom het account met het
-            lidtype Starttoren (6.3) en geen beheerrol.</li>
+            Staat de computer langer uit dan het refresh token geldig is (30 dagen), dan moet opnieuw ingelogd worden.</li>
         <li><strong>Lukt vernieuwen niet</strong> (het refresh token is ingetrokken of verlopen, het lid is verwijderd, of
             de <code>JWT_REFRESH_TOKEN_SECRET</code> is gewijzigd), dan logt de timer de gebruiker uit en toont de login
             pagina. Tot de volgende timer (hooguit 10 minuten) geeft een verzoek een foutmelding.</li>

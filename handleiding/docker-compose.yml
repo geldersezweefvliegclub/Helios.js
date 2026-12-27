@@ -192,6 +192,8 @@ services:
       #GOOGLE_DOMAIN: gezc.org    # Niet gezet = Google user sync uit, moet WEL gezet zijn voor productie, anders werkt de koppeling niet
 
       GOOGLE_MAX_WEES_ACCOUNTS: "10"
+      # SKU van de Workspace licentie voor leden met GOOGLE_LICENTIE, bijv. 1010020027 = Business Starter. Niet gezet = licenties niet beheren
+      #GOOGLE_LICENTIE_SKU: "1010020027"
 
       # instellingen voor e-Boekhouden koppeling
       EB_BASE_URL: "https://api.e-boekhouden.nl"

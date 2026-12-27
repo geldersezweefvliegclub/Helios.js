@@ -24,10 +24,10 @@
     <div class="tabel-scroll">
         <table class="functies twee">
             <tbody>
-            <tr><td>Wanneer</td><td>Direct, zodra een lid een inlognaam krijgt: een nieuw lid met een <code>INLOGNAAM</code>, of een bestaand lid waarvan de <code>INLOGNAAM</code> van leeg naar gevuld gaat.</td></tr>
-            <tr><td>Aan</td><td>Het lid (<code>EMAIL</code>), vanaf <code>ICT_EMAIL</code> (standaard <code>ict@gezc.org</code>).</td></tr>
+            <tr><td>Wanneer</td><td>Direct, zodra een lid een Google account krijgt: een nieuw lid met een <code>GMAIL</code>, of een bestaand lid waarvan de <code>GMAIL</code> van leeg naar gevuld gaat. Had dat lid al een inlognaam, dan is het geen nieuw lid en volgt er geen mail.</td></tr>
+            <tr><td>Aan</td><td>Het lid, altijd op zijn eigen adres (<code>EMAIL</code>): in de nieuwe mailbox kan het nog niet. Vanaf <code>ICT_EMAIL</code> (standaard <code>ict@gezc.org</code>).</td></tr>
             <tr><td>Onderwerp</td><td><code>Welkom bij de Gelderse Zweefvliegclub</code></td></tr>
-            <tr><td>Inhoud</td><td>Welkomstbrief: de clubwebsite, de inlognaam, hoe je je wachtwoord instelt en hoe de administratie en communicatie binnen de club werken.</td></tr>
+            <tr><td>Inhoud</td><td>Welkomstbrief: de clubwebsite, het Google account, hoe je bij Google je wachtwoord instelt en hoe de administratie en communicatie binnen de club werken.</td></tr>
             <tr><td>Gegevens</td><td>Het MQTT bericht op <code>gezc/helios</code> voor tabel <code>ref_leden</code> (<a href="070-audit-mqtt.html#mqtt">7.3</a>); geen aanroep van Helios.js.</td></tr>
             <tr><td>Template</td><td><code>welkom.html</code></td></tr>
             <tr><td>Code</td><td><code>src/e-mail/welkom</code> (<code>@OnEvent(HELIOS_REF_LEDEN)</code>)</td></tr>

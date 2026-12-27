@@ -33,29 +33,59 @@
             <tr><td>Herstel e-mailadres</td><td><code>EMAIL</code></td></tr>
             <tr><td>Herstel telefoonnummer</td><td><code>MOBIEL</code>, omgezet naar <code>+31...</code></td></tr>
             <tr><td>Extern ID</td><td><code>ID</code> van het lid; koppelt het account aan het lid</td></tr>
-            <tr><td>Groep</td><td><code>leden@&lt;domein&gt;</code>, afhankelijk van <code>LIDTYPE_ID</code></td></tr>
+            <tr><td>Groep</td><td><code>leden@&lt;domein&gt;</code>, <code>donateurs@&lt;domein&gt;</code> of geen, afhankelijk van <code>LIDTYPE_ID</code></td></tr>
+            <tr><td>Licentie</td><td><code>GOOGLE_LICENTIE</code>, zie <a href="#licentie">10.1.7.3</a></td></tr>
             <tr><td>Profielfoto</td><td><code>AVATAR</code></td></tr>
             </tbody>
         </table>
     </div>
     <p>
         Wachtwoorden worden niet gesynchroniseerd: een nieuw account krijgt een willekeurig wachtwoord dat bij de eerste
-        keer inloggen gewijzigd moet worden.
+        keer inloggen gewijzigd moet worden. Het lid stelt het zelf in met <em>Wachtwoord vergeten</em> van Google, via het herstel
+        e-mailadres of telefoonnummer.
     </p>
 
     <h2 id="recht">10.1.7.2 Wie krijgt een account</h2>
     <p>Een lid heeft recht op een account als het niet verwijderd is, een <code>GMAIL</code> heeft en een van deze lidtypes:</p>
     <ul>
         <li>Lid, Jeugdlid, Studentenlid, Erelid, Veteraan, Private owner &rarr; groep <code>leden</code></li>
+        <li>Donateur &rarr; groep <code>donateurs</code></li>
+        <li>DDWV vlieger en Starttoren &rarr; geen groep</li>
     </ul>
     <p>
-        Andere lidtypes (donateur, DDWV, zusterclub, systeem accounts, ...) krijgen geen account; een bestaand account van
-        zo'n lid wordt verwijderd. Donateurs krijgen sinds 30-11-2026 geen account meer. De lijst staat in
-        <code>src/google/google.lidtypes.ts</code> en moet gelijk zijn aan <code>GOOGLE_LIDTYPES</code> in
-        <code>src/modules/login/login.service.ts</code> van Helios.js: deze leden moeten met Google inloggen.
+        Met dit account loggen ze in op Helios (<a href="060-autorisatie.html#inloggen">6.2</a>). Andere lidtypes (cursist,
+        rittenkaarthouder, zusterclub, systeem accounts, ...) krijgen geen account; een bestaand account van zo'n lid wordt
+        verwijderd. De lijst staat in <code>src/google/google.lidtypes.ts</code> en moet gelijk zijn aan
+        <code>GOOGLE_LIDTYPES</code> in <code>src/core/enums/LidType.ts</code> van Helios.js.
     </p>
 
-    <h2 id="event">10.1.7.3 Bij een wijziging van een lid</h2>
+    <h2 id="licentie">10.1.7.3 Licenties</h2>
+    <p>
+        Een account zonder licentie is genoeg om in te loggen op Helios. Met <code>GOOGLE_LICENTIE</code> krijgt het ook een
+        Workspace licentie, met een mailbox en Drive. helios-sync vergelijkt bij iedere sync het veld met Google, en geeft de
+        licentie of trekt die in. Gaat dat mis, dan blijft het account werken en krijgt <code>ICT_EMAIL</code> een mail (bij de
+        nachtelijke controle één mail voor alle leden samen).
+    </p>
+    <p>Eenmalig instellen, als beheerder van Google Workspace:</p>
+    <ol class="stappen">
+        <li><strong>API</strong> — zet in de Google Cloud Console de <em>Enterprise License Manager API</em> aan, in het project van
+            het service account.</li>
+        <li><strong>Scope</strong> — voeg in de Google Admin console bij de domain-wide delegation van het service account
+            <code>https://www.googleapis.com/auth/apps.licensing</code> toe aan de bestaande scopes.</li>
+        <li><strong>Automatisch toewijzen uit</strong> — zet in de Admin console bij de licentie instellingen het automatisch
+            toewijzen van licenties uit. Anders krijgt ieder nieuw account er toch een.</li>
+        <li><strong>Accounts zonder licentie</strong> — voeg <em>Cloud Identity Free</em> toe. Het aantal gratis gebruikers is
+            beperkt; vraag Google om verhoging als er meer donateurs en DDWV'ers zijn dan dat aantal.</li>
+        <li><strong>SKU</strong> — zet <code>GOOGLE_LICENTIE_SKU</code> op de SKU van het abonnement van de club, uit de
+            <a href="https://developers.google.com/workspace/admin/licensing/v1/how-tos/products">lijst van Google</a>
+            (<code>1010020027</code> is Business Starter).</li>
+    </ol>
+    <div class="let-op">
+        Wordt een licentie ingetrokken, dan verliest het lid zijn mailbox en Drive. Zolang <code>GOOGLE_LICENTIE_SKU</code> leeg is,
+        verandert helios-sync geen enkele licentie. Van een Workspace beheerder wordt de licentie nooit ingetrokken.
+    </div>
+
+    <h2 id="event">10.1.7.4 Bij een wijziging van een lid</h2>
     <p>Bij ieder MQTT bericht over <code>ref_leden</code> brengt helios-sync het account van dat lid in de juiste toestand:</p>
     <ol>
         <li>Het account wordt gezocht onder de nieuwe <code>GMAIL</code>, en anders onder de oude (uit <code>voor</code>):
@@ -64,6 +94,7 @@
         <li>Wel recht &rarr; het account wordt aangemaakt, of alleen de afwijkende velden worden bijgewerkt.</li>
         <li>Het account komt in de juiste beheerde groep en wordt uit de andere beheerde groep gehaald. Groepen die niet
             door helios-sync beheerd worden blijven ongemoeid.</li>
+        <li>De licentie wordt gegeven of ingetrokken (10.1.7.3).</li>
         <li>De profielfoto: alleen bij een andere <code>AVATAR</code> url wordt de foto opnieuw geüpload. Welke url op
             Google staat wordt bijgehouden in een extern ID (<code>helios-avatar</code>). Zonder avatar wordt alleen een
             foto verwijderd die helios-sync zelf gezet heeft; een foto die het lid zelf in Google kiest blijft staan.</li>
@@ -73,11 +104,11 @@
         aanmaken. Berichten voor verschillende leden lopen parallel.
     </p>
 
-    <h2 id="bulk">10.1.7.4 Nachtelijke controle en opruimen</h2>
+    <h2 id="bulk">10.1.7.5 Nachtelijke controle en opruimen</h2>
     <p>Iedere nacht om 03:05 (<code>CRON_GOOGLE_BULKSYNC</code>):</p>
     <ol>
         <li>Alle actieve en verwijderde leden worden opgehaald uit Helios.js; voor ieder lid met een <code>GMAIL</code>
-            gebeurt hetzelfde als bij een wijziging (10.1.7.3), met een seconde pauze per lid (quota van Google).</li>
+            gebeurt hetzelfde als bij een wijziging (10.1.7.4), met een seconde pauze per lid (quota van Google).</li>
         <li>Als alles goed ging, worden accounts opgeruimd:
             <ul>
                 <li>accounts met een extern ID van een lid dat niet meer actief is of geen recht heeft;</li>
@@ -92,22 +123,24 @@
         mail. Krijgt helios-sync geen enkel lid met <code>GMAIL</code> (bijv. omdat de url niet naar Helios.js wijst), dan wordt het opruimen overgeslagen.
     </div>
 
-    <h2 id="configuratie">10.1.7.5 Configuratie</h2>
+    <h2 id="configuratie">10.1.7.6 Configuratie</h2>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
             <tbody>
             <tr><td><code>GOOGLE_DOMAIN</code></td><td>Het Workspace domein. Leeg = accounts beheren staat uit.</td></tr>
-            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Service account (JSON) met domain-wide delegation voor de scopes <code>admin.directory.user</code>, <code>admin.directory.group</code> en <code>gmail.send</code>.</td></tr>
+            <tr><td><code>GOOGLE_CREDENTIALS_PATH</code></td><td>Service account (JSON) met domain-wide delegation voor de scopes <code>admin.directory.user</code>, <code>admin.directory.group</code>, <code>gmail.send</code> en, voor de licenties, <code>apps.licensing</code>.</td></tr>
             <tr><td><code>GOOGLE_DIRECTORY_ADMIN</code></td><td>Workspace beheerder namens wie de accounts beheerd worden; standaard <code>GOOGLE_ADMIN_EMAIL</code>.</td></tr>
             <tr><td><code>GOOGLE_ORG_UNIT</code></td><td>Organisatie-eenheid voor nieuwe accounts, standaard <code>/</code>.</td></tr>
+            <tr><td><code>GOOGLE_LICENTIE_SKU</code></td><td>SKU van de Workspace licentie. Leeg = helios-sync verandert geen licenties.</td></tr>
+            <tr><td><code>GOOGLE_LICENTIE_PRODUCT</code></td><td>Product van de licentie, standaard <code>Google-Apps</code>.</td></tr>
             <tr><td><code>GOOGLE_MAX_WEES_ACCOUNTS</code></td><td>Maximum aantal accounts dat per nacht verwijderd mag worden, standaard 10.</td></tr>
             <tr><td><code>CRON_GOOGLE_BULKSYNC</code></td><td>Tijdstip van de nachtelijke controle, standaard <code>5 3 * * *</code>.</td></tr>
             </tbody>
         </table>
     </div>
 
-    <h2 id="bijzonderheden">10.1.7.6 Bijzonderheden</h2>
+    <h2 id="bijzonderheden">10.1.7.7 Bijzonderheden</h2>
     <ul>
         <li>De koppeling tussen lid en account is <code>GMAIL</code> (de gebruikersnaam) en het extern ID (het
             <code>ID</code> van het lid). Wordt een <code>GMAIL</code> van een verwijderd lid opnieuw uitgegeven, dan wint

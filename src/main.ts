@@ -133,8 +133,7 @@ function setupSwagger(app: INestApplication, swaggerUrl: string)
       .setTitle('Helios API')
       .setDescription('De Helios API')
       .setVersion('1.0')
-      .addBearerAuth()     // access token uit Login/Login, voor alle endpoints
-      .addBasicAuth()      // alleen voor GET Login/Login
+      .addBearerAuth()     // access token, zie Login/Google en Login/Systeem
       .build();
 
    const document = SwaggerModule.createDocument(app, swaggerConfig);
@@ -179,7 +178,7 @@ async function bootstrap()
    // 100 KB is daarvoor te klein; 120 MB is ruim genoeg voor grote documenten. Alleen voor deze route,
    // de overige endpoints houden de standaard limiet. De route-specifieke parser moet vóór de algemene staan.
    // Achter een reverse proxy (Nginx Proxy Manager) is req.ip anders het adres van de proxy. Met trust proxy neemt
-   // Express het echte adres van de client uit X-Forwarded-For, o.a. voor de blokkade na mislukte inlogpogingen
+   // Express het echte adres van de client uit X-Forwarded-For, o.a. voor de access log
    const trustProxy = app.get(ConfigService).get<number | string>('TRUST_PROXY');
    if (trustProxy !== undefined) {
       app.set('trust proxy', trustProxy);

@@ -95,7 +95,7 @@
 
     <h2 id="helios">10.3.3 Toegang tot Helios.js</h2>
     <p>
-        helios2email gebruikt de REST API van Helios.js met een eigen lokaal account. De url, de inlognaam en de plek
+        helios2email gebruikt de REST API van Helios.js met een eigen account. De url, de inlognaam en de plek
         van de privésleutel staan in <code>.env</code>:
     </p>
     <pre><code>HELIOS_URL=https://&lt;helios.js api&gt;/
@@ -131,7 +131,7 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
     <div class="let-op">
         <strong>Afgeschermde velden.</strong> <code>Leden.GetObjects</code> schermt velden af
         (<a href="060-autorisatie.html#velden">6.7</a>). Die afscherming geldt niet voor een systeem account: het
-        account krijgt alle gegevens van een lid, ook van leden met <code>PRIVACY</code>, behalve wachtwoord en
+        account krijgt alle gegevens van een lid, ook van leden met <code>PRIVACY</code>, behalve de
         inlognaam. Zo werken de medical controles (10.3.9), de SMS herinnering (10.3.10.2), het overzicht vluchten niet-leden
         (10.3.11.1) en het DTO overzicht (10.3.12.2) voor alle leden.
     </div>

@@ -40,7 +40,7 @@
             alleen de console).</li>
         <li><strong>Koppelingen</strong> — losse programma's voor de automatische taken (flarm.js, helios-sync,
             helios2email, helios2chat, helios_ddwv, gsheet2helios).</li>
-        <li><strong>Google Workspace</strong> — clubleden loggen in met hun Google account van de club.</li>
+        <li><strong>Google Workspace</strong> — iedereen logt in met een Google account van de club.</li>
     </ul>
 
     <h3>Inloggen met Google</h3>
@@ -53,8 +53,8 @@
     </div>
     <p>
         Helios.js ziet het Google wachtwoord nooit. Google bevestigt wie de gebruiker is (OAuth 2.0 / OpenID), en
-        Helios.js controleert of dat een actief clublid van het club domein is. Donateurs, DDWV'ers en koppelingen
-        loggen in met een inlognaam en wachtwoord bij Helios.js zelf.
+        Helios.js controleert of dat account bij een actief lid hoort dat mag inloggen. Ook donateurs, DDWV'ers en
+        de starttoren hebben zo'n account; koppelingen loggen in met een sleutel. Wachtwoorden bewaart Helios.js niet.
     </p>
 
     <h2 id="onderdelen">2.2 De onderdelen en hun functie</h2>
@@ -76,7 +76,7 @@
                     De kern van Helios:
                     <ul>
                         <li>REST API voor Pegasus en de koppelingen;</li>
-                        <li>inloggen (Google en lokaal) en toegangsrechten per rol;</li>
+                        <li>inloggen (Google, en een sleutel voor koppelingen) en toegangsrechten per rol;</li>
                         <li>controle van alle invoer;</li>
                         <li>audit: een logboek van iedere wijziging;</li>
                         <li>meldt wijzigingen via MQTT;</li>
@@ -117,7 +117,7 @@
             </tr>
             <tr>
                 <td><strong>helios-sync</strong></td>
-                <td>Houdt Google Workspace (accounts en groepen van clubleden), e-Boekhouden en Glidernet gelijk met
+                <td>Houdt Google Workspace (accounts, groepen en licenties), e-Boekhouden en Glidernet gelijk met
                     Helios. Zie <a href="350-sync.html">paragraaf 10.1</a>.</td>
                 <td>Node.js, NestJS</td>
             </tr>
@@ -151,7 +151,7 @@
             </tr>
             <tr>
                 <td><strong>Google Workspace</strong></td>
-                <td>Accounts van de clubleden. Inloggen met Google, met de tweede factor die in de Google Admin
+                <td>Accounts van leden, donateurs, DDWV'ers en de starttoren. Inloggen met Google, met de tweede factor die in de Google Admin
                     console wordt afgedwongen.</td>
                 <td>OAuth 2.0 / OpenID</td>
             </tr>

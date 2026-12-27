@@ -67,8 +67,7 @@
     <p>
         Het account van een koppeling is een gewoon lid in Helios met het lidtype <strong>Systeem account</strong> (613).
         De sleutel bepaalt <em>wie</em> de koppeling is; <em>wat</em> hij mag, staat in de permissietabel
-        (<a href="060-autorisatie.html#systeemaccount">6.3</a>). Voor dit lidtype weigert Helios.js ieder wachtwoord met
-        een <code>403</code>.
+        (<a href="060-autorisatie.html#systeemaccount">6.3</a>). Wachtwoorden kent Helios.js niet meer.
     </p>
 
     <h3 id="standaard">Een bekende methode: private_key_jwt</h3>
@@ -249,7 +248,6 @@ docker exec helios sleutel intrekken e6d50193e273</code></pre>
             <tbody>
             <tr><td>Sleutel onbekend of ingetrokken</td><td>Verkeerd bestand, ingetrokken sleutel of een andere database (bijvoorbeeld na het terugzetten van een backup). Vergelijk met <code>sleutel lijst</code> en maak zo nodig een nieuwe.</td></tr>
             <tr><td>Verlopen, of uitgegeven in de toekomst</td><td>De klok van de koppeling en die van Helios.js verschillen meer dan 30 seconden. Zet de tijd goed (NTP).</td></tr>
-            <tr><td><code>403</code> bij inloggen met een wachtwoord</td><td>Het account heeft het lidtype Systeem account. Een mens hoort een ander lidtype te hebben; voor de starttoren is dat <a href="060-autorisatie.html#starttoren">Starttoren</a>.</td></tr>
             <tr><td>Inloggen lukt, maar een verzoek geeft steeds <code>401</code></td><td>Het recht ontbreekt voor lidtype 613 in de permissietabel (<a href="060-autorisatie.html#permissies">6.4</a>).</td></tr>
             <tr><td>"heeft al 2 sleutels" bij het maken</td><td>Trek eerst een oude sleutel in.</td></tr>
             <tr><td>"is al ingetrokken" bij het intrekken</td><td>De sleutel werkt al niet meer, er hoeft niets te gebeuren. Ingetrokken sleutels blijven in <code>sleutel lijst</code> staan tot je ze opruimt (<a href="#opruimen">10.0.6</a>).</td></tr>

@@ -6,8 +6,8 @@
 --     competenties (306), overgenomen uit de database van de club (stand 2026-12-04)
 --     Gemaakt met prisma/testdata/maak-testdata.cjs (npm run testdata:maak)
 --   * dummy vliegtuigen: 5 clubvliegtuigen, 1 sleepvliegtuig en 2 privévliegtuigen (fictieve registraties)
---   * 22 dummy leden (fictieve namen, e-mail @example.org). Inlognaam = voornaam in kleine letters,
---     wachtwoord = Helios-<inlognaam>-2026. Beide staan ook in het veld OPMERKINGEN van het lid.
+--   * 22 dummy leden (fictieve namen, e-mail @example.org). Inlognaam = voornaam in kleine letters.
+--     Ze hebben geen Google account; een sessie maken gaat met: npm run -s testlogin -- <inlognaam>
 --
 -- NIET gebruiken op een productie database.
 --
@@ -1097,30 +1097,29 @@ VALUES
     (0, 1, 0, 0, 1, NULL, 0, 9021, 'D-KTST', 'P2', 2, 0, 4001, 'Testvliegtuig: privé Antares, zelfstarter', NOW(3));
 
 -- ---------- leden ----------
--- wachtwoorden als bcrypt hash; inlognaam en wachtwoord staan in OPMERKINGEN
-INSERT IGNORE INTO `ref_leden` (`ID`, `NAAM`, `VOORNAAM`, `TUSSENVOEGSEL`, `ACHTERNAAM`, `LIDTYPE_ID`, `STATUSTYPE_ID`, `LIDNR`, `EMAIL`, `MOBIEL`, `INLOGNAAM`, `WACHTWOORD`, `ROLLEN_ID`, `OPMERKINGEN`, `BEHEERDER`, `CIMT`, `INSTRUCTEUR`, `LIERIST`, `LIERIST_IO`, `DDWV_BEHEERDER`, `STARTLEIDER`, `ROOSTER`, `LAATSTE_AANPASSING`)
+INSERT IGNORE INTO `ref_leden` (`ID`, `NAAM`, `VOORNAAM`, `TUSSENVOEGSEL`, `ACHTERNAAM`, `LIDTYPE_ID`, `STATUSTYPE_ID`, `LIDNR`, `EMAIL`, `MOBIEL`, `INLOGNAAM`, `GOOGLE_LICENTIE`, `ROLLEN_ID`, `OPMERKINGEN`, `BEHEERDER`, `CIMT`, `INSTRUCTEUR`, `LIERIST`, `LIERIST_IO`, `DDWV_BEHEERDER`, `STARTLEIDER`, `ROOSTER`, `LAATSTE_AANPASSING`)
 VALUES
-    (9101, 'Bart Bakker', 'Bart', NULL, 'Bakker', 602, 1903, '9001', 'bart@example.org', '06-00009101', 'bart', '$2b$10$jTFY09boHyT3PsaLEstp2e.7n9kBSdYHEOQP/Fl5pkdxf19wyV6qS', '2700', 'Testaccount (Beheerder). Inlognaam: bart, wachtwoord: Helios-bart-2026', 1, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9102, 'Diana Dekker', 'Diana', NULL, 'Dekker', 602, 1903, '9002', 'diana@example.org', '06-00009102', 'diana', '$2b$10$Ew9HL/mUpi2uAAjjzRcsPudmq/g81Oh7ANCWbX8c.rbWSO7MmDyjK', '2707', 'Testaccount (DDWV beheerder). Inlognaam: diana, wachtwoord: Helios-diana-2026', 0, 0, 0, 0, 0, 1, 0, 0, NOW(3)),
-    (9103, 'Carla Claassen', 'Carla', NULL, 'Claassen', 602, 1903, '9003', 'carla@example.org', '06-00009103', 'carla', '$2b$10$g/NS/iGc.ENthqedvDDuKuX26drbsftsmGNqKg8ouNkHG84DvOlJ2', '2701', 'Testaccount (CIMT). Inlognaam: carla, wachtwoord: Helios-carla-2026', 0, 1, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9104, 'Ivo Jansen', 'Ivo', NULL, 'Jansen', 602, 1903, '9004', 'ivo@example.org', '06-00009104', 'ivo', '$2b$10$eisthy0E2klLR5/bfEb36OXxSoXivzNgi7uKWyqaF4PmU2BsTjFQC', '2702', 'Testaccount (Instructeur). Inlognaam: ivo, wachtwoord: Helios-ivo-2026', 0, 0, 1, 0, 0, 0, 0, 0, NOW(3)),
-    (9105, 'Inge Kramer', 'Inge', NULL, 'Kramer', 602, 1903, '9005', 'inge@example.org', '06-00009105', 'inge', '$2b$10$sTEv3HX.etAKi/Ch8n6mWOucuAMgO6/h0/BNNMXxSkt1D7VJQPghO', '2702', 'Testaccount (Instructeur). Inlognaam: inge, wachtwoord: Helios-inge-2026', 0, 0, 1, 0, 0, 0, 0, 0, NOW(3)),
-    (9106, 'Rob Roosendaal', 'Rob', NULL, 'Roosendaal', 602, 1903, '9006', 'rob@example.org', '06-00009106', 'rob', '$2b$10$fBC863qIj36EACiUAGaJNup5L/fSLxGwE8YCFii/tEdV0B0b8Yeuu', '2710', 'Testaccount (Roostermaker). Inlognaam: rob, wachtwoord: Helios-rob-2026', 0, 0, 0, 0, 0, 0, 0, 1, NOW(3)),
-    (9107, 'Lars Lammers', 'Lars', NULL, 'Lammers', 602, 1903, '9007', 'lars@example.org', '06-00009107', 'lars', '$2b$10$PBafSHr3yGmyE1UPpUzzOuvwgYO91DSfo8dw1ZosMacUHzecuIb.6', '2704', 'Testaccount (Lierist). Inlognaam: lars, wachtwoord: Helios-lars-2026', 0, 0, 0, 1, 0, 0, 0, 0, NOW(3)),
-    (9108, 'Lotte Linden', 'Lotte', NULL, 'Linden', 602, 1902, '9008', 'lotte@example.org', '06-00009108', 'lotte', '$2b$10$TJNKLj/PX0rLjtPnnX6vyON6XEdawvuXUAW0Dravc4vm97gDPRGP6', '2704', 'Testaccount (Lierist). Inlognaam: lotte, wachtwoord: Helios-lotte-2026', 0, 0, 0, 1, 0, 0, 0, 0, NOW(3)),
-    (9109, 'Sander Smit', 'Sander', NULL, 'Smit', 602, 1903, '9009', 'sander@example.org', '06-00009109', 'sander', '$2b$10$gICHHPRz9ID7gqmFSaIhju5avDfwU.KmbAS5jc82819cvgW35Bxje', '2708', 'Testaccount (Startleider). Inlognaam: sander, wachtwoord: Helios-sander-2026', 0, 0, 0, 0, 0, 0, 1, 0, NOW(3)),
-    (9110, 'Sophie Schouten', 'Sophie', NULL, 'Schouten', 602, 1903, '9010', 'sophie@example.org', '06-00009110', 'sophie', '$2b$10$VeD0wbGFAjmoGp7yrItrK.mW5sJUbPJyxkoOf6kLcCSKp3djW9GOC', '2708', 'Testaccount (Startleider). Inlognaam: sophie, wachtwoord: Helios-sophie-2026', 0, 0, 0, 0, 0, 0, 1, 0, NOW(3)),
-    (9111, 'Luuk Mulder', 'Luuk', NULL, 'Mulder', 602, 1902, '9011', 'luuk@example.org', '06-00009111', 'luuk', '$2b$10$xiY4Pexl0gfxQv4GzaLvRurIeY0Erbw7x3a0lY5LT9OGc2jDjv6o.', '2705', 'Testaccount (Lierist in opleiding). Inlognaam: luuk, wachtwoord: Helios-luuk-2026', 0, 0, 0, 0, 1, 0, 0, 0, NOW(3)),
-    (9112, 'Anna de Boer', 'Anna', 'de', 'Boer', 602, 1901, '9012', 'anna@example.org', '06-00009112', 'anna', '$2b$10$TTcZTVgUyK2VXKP95UPNku/QOUBvjiLcPJxZLGk.mmpk3jSYB0DAe', NULL, 'Testaccount (Lid). Inlognaam: anna, wachtwoord: Helios-anna-2026', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9113, 'Bram Visser', 'Bram', NULL, 'Visser', 602, 1901, '9013', 'bram@example.org', '06-00009113', 'bram', '$2b$10$.B//ggcIxyE21dE.Jfvr6uUjSw8njjv4xHH1bMhuX6ZxsYgpFPS.2', NULL, 'Testaccount (Lid). Inlognaam: bram, wachtwoord: Helios-bram-2026', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9114, 'Eva Peters', 'Eva', NULL, 'Peters', 602, 1902, '9014', 'eva@example.org', '06-00009114', 'eva', '$2b$10$.pDc8FTgX0oIOtK48YBIYe0lkLq7ac0pRnBYbN018k6QCxHYDCo1S', NULL, 'Testaccount (Lid). Inlognaam: eva, wachtwoord: Helios-eva-2026', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9115, 'Femke Hendriks', 'Femke', NULL, 'Hendriks', 602, 1902, '9015', 'femke@example.org', '06-00009115', 'femke', '$2b$10$gUveAMTuYgnNOGbBO9bF4.ZQvsnkSZ7qpkQFhxN.jSHeZY9y4r2vi', NULL, 'Testaccount (Lid). Inlognaam: femke, wachtwoord: Helios-femke-2026', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9116, 'Gijs Bos', 'Gijs', NULL, 'Bos', 602, 1903, '9016', 'gijs@example.org', '06-00009116', 'gijs', '$2b$10$nWNuhKMpTqLloYeQYBDKxeSCpbBMiXmEz7mkN2JTJuEnEYIMKAe8C', NULL, 'Testaccount (Lid). Inlognaam: gijs, wachtwoord: Helios-gijs-2026', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9117, 'Hanna Vos', 'Hanna', NULL, 'Vos', 602, 1903, '9017', 'hanna@example.org', '06-00009117', 'hanna', '$2b$10$rUccnxe5P76TS9ZGlkzxyep0e.wUN62.ACKXLT.9kWVWNt1CIagUK', NULL, 'Testaccount (Lid). Inlognaam: hanna, wachtwoord: Helios-hanna-2026', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9118, 'Daan Dijkstra', 'Daan', NULL, 'Dijkstra', 606, NULL, '9018', 'daan@example.org', '06-00009118', 'daan', '$2b$10$hyPvYIQmMoaNQQ0Qcp8Uf.fLc24WvDOhUmoCcuqPEVr3FsaAyWaPK', NULL, 'Testaccount (Donateur). Inlognaam: daan, wachtwoord: Helios-daan-2026', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9119, 'Mila Meijer', 'Mila', NULL, 'Meijer', 606, NULL, '9019', 'mila@example.org', '06-00009119', 'mila', '$2b$10$JpRi.mKaCyvU9gkQqcq1m.3xPn68CVQAuRPhDHV6ZuMaWeLDrcYTC', NULL, 'Testaccount (Donateur). Inlognaam: mila, wachtwoord: Helios-mila-2026', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9120, 'Thijs Willems', 'Thijs', NULL, 'Willems', 625, 1903, '909120', 'thijs@example.org', '06-00009120', 'thijs', '$2b$10$nr2jlgHzxQ7TenYrtF9V7.mItllRhYd/uZ8K/BIHIm7udM5aL8gw6', NULL, 'Testaccount (DDWV vlieger). Inlognaam: thijs, wachtwoord: Helios-thijs-2026', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9121, 'Noor Koster', 'Noor', NULL, 'Koster', 625, 1903, '909121', 'noor@example.org', '06-00009121', 'noor', '$2b$10$ioaFkcEbfxR8x5hjkoiu4OJglIpQRthNcE4.jRpBXKsDmRNa4mXj.', NULL, 'Testaccount (DDWV vlieger). Inlognaam: noor, wachtwoord: Helios-noor-2026', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
-    (9122, 'Jesse Prins', 'Jesse', NULL, 'Prins', 625, 1902, '909122', 'jesse@example.org', '06-00009122', 'jesse', '$2b$10$Nw2hqs2XibmytaYHnCmglO/s7CXohZ5J1z4tTLWwJppsYwt1PZfAK', NULL, 'Testaccount (DDWV vlieger). Inlognaam: jesse, wachtwoord: Helios-jesse-2026', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3));
+    (9101, 'Bart Bakker', 'Bart', NULL, 'Bakker', 602, 1903, '9001', 'bart@example.org', '06-00009101', 'bart', 1, '2700', 'Testaccount (Beheerder). Inlognaam: bart', 1, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9102, 'Diana Dekker', 'Diana', NULL, 'Dekker', 602, 1903, '9002', 'diana@example.org', '06-00009102', 'diana', 1, '2707', 'Testaccount (DDWV beheerder). Inlognaam: diana', 0, 0, 0, 0, 0, 1, 0, 0, NOW(3)),
+    (9103, 'Carla Claassen', 'Carla', NULL, 'Claassen', 602, 1903, '9003', 'carla@example.org', '06-00009103', 'carla', 1, '2701', 'Testaccount (CIMT). Inlognaam: carla', 0, 1, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9104, 'Ivo Jansen', 'Ivo', NULL, 'Jansen', 602, 1903, '9004', 'ivo@example.org', '06-00009104', 'ivo', 1, '2702', 'Testaccount (Instructeur). Inlognaam: ivo', 0, 0, 1, 0, 0, 0, 0, 0, NOW(3)),
+    (9105, 'Inge Kramer', 'Inge', NULL, 'Kramer', 602, 1903, '9005', 'inge@example.org', '06-00009105', 'inge', 1, '2702', 'Testaccount (Instructeur). Inlognaam: inge', 0, 0, 1, 0, 0, 0, 0, 0, NOW(3)),
+    (9106, 'Rob Roosendaal', 'Rob', NULL, 'Roosendaal', 602, 1903, '9006', 'rob@example.org', '06-00009106', 'rob', 1, '2710', 'Testaccount (Roostermaker). Inlognaam: rob', 0, 0, 0, 0, 0, 0, 0, 1, NOW(3)),
+    (9107, 'Lars Lammers', 'Lars', NULL, 'Lammers', 602, 1903, '9007', 'lars@example.org', '06-00009107', 'lars', 1, '2704', 'Testaccount (Lierist). Inlognaam: lars', 0, 0, 0, 1, 0, 0, 0, 0, NOW(3)),
+    (9108, 'Lotte Linden', 'Lotte', NULL, 'Linden', 602, 1902, '9008', 'lotte@example.org', '06-00009108', 'lotte', 1, '2704', 'Testaccount (Lierist). Inlognaam: lotte', 0, 0, 0, 1, 0, 0, 0, 0, NOW(3)),
+    (9109, 'Sander Smit', 'Sander', NULL, 'Smit', 602, 1903, '9009', 'sander@example.org', '06-00009109', 'sander', 1, '2708', 'Testaccount (Startleider). Inlognaam: sander', 0, 0, 0, 0, 0, 0, 1, 0, NOW(3)),
+    (9110, 'Sophie Schouten', 'Sophie', NULL, 'Schouten', 602, 1903, '9010', 'sophie@example.org', '06-00009110', 'sophie', 1, '2708', 'Testaccount (Startleider). Inlognaam: sophie', 0, 0, 0, 0, 0, 0, 1, 0, NOW(3)),
+    (9111, 'Luuk Mulder', 'Luuk', NULL, 'Mulder', 602, 1902, '9011', 'luuk@example.org', '06-00009111', 'luuk', 1, '2705', 'Testaccount (Lierist in opleiding). Inlognaam: luuk', 0, 0, 0, 0, 1, 0, 0, 0, NOW(3)),
+    (9112, 'Anna de Boer', 'Anna', 'de', 'Boer', 602, 1901, '9012', 'anna@example.org', '06-00009112', 'anna', 1, NULL, 'Testaccount (Lid). Inlognaam: anna', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9113, 'Bram Visser', 'Bram', NULL, 'Visser', 602, 1901, '9013', 'bram@example.org', '06-00009113', 'bram', 1, NULL, 'Testaccount (Lid). Inlognaam: bram', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9114, 'Eva Peters', 'Eva', NULL, 'Peters', 602, 1902, '9014', 'eva@example.org', '06-00009114', 'eva', 1, NULL, 'Testaccount (Lid). Inlognaam: eva', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9115, 'Femke Hendriks', 'Femke', NULL, 'Hendriks', 602, 1902, '9015', 'femke@example.org', '06-00009115', 'femke', 1, NULL, 'Testaccount (Lid). Inlognaam: femke', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9116, 'Gijs Bos', 'Gijs', NULL, 'Bos', 602, 1903, '9016', 'gijs@example.org', '06-00009116', 'gijs', 1, NULL, 'Testaccount (Lid). Inlognaam: gijs', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9117, 'Hanna Vos', 'Hanna', NULL, 'Vos', 602, 1903, '9017', 'hanna@example.org', '06-00009117', 'hanna', 1, NULL, 'Testaccount (Lid). Inlognaam: hanna', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9118, 'Daan Dijkstra', 'Daan', NULL, 'Dijkstra', 606, NULL, '9018', 'daan@example.org', '06-00009118', 'daan', 0, NULL, 'Testaccount (Donateur). Inlognaam: daan', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9119, 'Mila Meijer', 'Mila', NULL, 'Meijer', 606, NULL, '9019', 'mila@example.org', '06-00009119', 'mila', 0, NULL, 'Testaccount (Donateur). Inlognaam: mila', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9120, 'Thijs Willems', 'Thijs', NULL, 'Willems', 625, 1903, '909120', 'thijs@example.org', '06-00009120', 'thijs', 0, NULL, 'Testaccount (DDWV vlieger). Inlognaam: thijs', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9121, 'Noor Koster', 'Noor', NULL, 'Koster', 625, 1903, '909121', 'noor@example.org', '06-00009121', 'noor', 0, NULL, 'Testaccount (DDWV vlieger). Inlognaam: noor', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3)),
+    (9122, 'Jesse Prins', 'Jesse', NULL, 'Prins', 625, 1902, '909122', 'jesse@example.org', '06-00009122', 'jesse', 0, NULL, 'Testaccount (DDWV vlieger). Inlognaam: jesse', 0, 0, 0, 0, 0, 0, 0, 0, NOW(3));
 
 SET FOREIGN_KEY_CHECKS = 1;

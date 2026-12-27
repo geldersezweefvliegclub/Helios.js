@@ -18,13 +18,6 @@ if (!process.env.DATABASE_URL && fs.existsSync(envBestand)) {
 }
 
 const {PrismaClient} = require('@prisma/client');
-const {hashSync, encodeBase64} = require('bcryptjs');
-const crypto = require('crypto');
-
-// bcrypt hash met een vaste salt per lid (afgeleid van de inlognaam), zodat het script bij opnieuw genereren alleen
-// verandert als de gegevens veranderen. Alleen voor testgegevens: echte wachtwoorden krijgen een willekeurige salt
-const testHash = (inlognaam, wachtwoord) =>
-   hashSync(wachtwoord, '$2b$10$' + encodeBase64(crypto.createHash('sha256').update(inlognaam).digest().subarray(0, 16), 16));
 
 const UIT = process.argv[2] ?? path.join(__dirname, 'testdata.sql');
 const p = new PrismaClient();
@@ -103,7 +96,6 @@ function inserts(tabel, kolommen, rijen, blok = 50) {
    const leden = personen.map(([voornaam, achternaam, lidtype, rollen, status, omschrijving], i) => {
       const id = 9101 + i;
       const inlognaam = voornaam.toLowerCase();
-      const wachtwoord = `Helios-${inlognaam}-2026`;        // minimaal 12 tekens, ook voor beheerrollen
       const [tussenvoegsel, achter] = achternaam.startsWith('de ') ? ['de', achternaam.slice(3)] : [null, achternaam];
       const lid = {
          ID: id,
@@ -115,9 +107,9 @@ function inserts(tabel, kolommen, rijen, blok = 50) {
          EMAIL: `${inlognaam}@example.org`,
          MOBIEL: `06-0000${String(id).slice(-4)}`,
          INLOGNAAM: inlognaam,
-         WACHTWOORD: testHash(inlognaam, wachtwoord),
+         GOOGLE_LICENTIE: lidtype === LID,      // leden altijd, DDWV nooit, donateur: keuze van de beheerder
          ROLLEN_ID: rollen.length ? rollen.map(r => ROL[r]).join(',') : null,
-         OPMERKINGEN: `Testaccount (${omschrijving}). Inlognaam: ${inlognaam}, wachtwoord: ${wachtwoord}`,
+         OPMERKINGEN: `Testaccount (${omschrijving}). Inlognaam: ${inlognaam}`,
       };
       for (const r of Object.keys(ROL)) lid[r] = rollen.includes(r);
       return lid;
@@ -133,8 +125,8 @@ function inserts(tabel, kolommen, rijen, blok = 50) {
 --     competenties (${competenties.length}), overgenomen uit de database van de club (stand ${new Date().toISOString().slice(0, 10)})
 --     Gemaakt met prisma/testdata/maak-testdata.cjs (npm run testdata:maak)
 --   * dummy vliegtuigen: 5 clubvliegtuigen, 1 sleepvliegtuig en 2 privévliegtuigen (fictieve registraties)
---   * ${leden.length} dummy leden (fictieve namen, e-mail @example.org). Inlognaam = voornaam in kleine letters,
---     wachtwoord = Helios-<inlognaam>-2026. Beide staan ook in het veld OPMERKINGEN van het lid.
+--   * ${leden.length} dummy leden (fictieve namen, e-mail @example.org). Inlognaam = voornaam in kleine letters.
+--     Ze hebben geen Google account; een sessie maken gaat met: npm run -s testlogin -- <inlognaam>
 --
 -- NIET gebruiken op een productie database.
 --
@@ -165,7 +157,6 @@ ${inserts('ref_permissie', ['ROL_ID', 'ENDPOINT', 'VERWIJDERD', 'LAATSTE_AANPASS
 ${inserts('ref_vliegtuigen', kol(vliegtuigen), vliegtuigen)}
 
 -- ---------- leden ----------
--- wachtwoorden als bcrypt hash; inlognaam en wachtwoord staan in OPMERKINGEN
 ${inserts('ref_leden', kol(leden), leden)}
 
 SET FOREIGN_KEY_CHECKS = 1;

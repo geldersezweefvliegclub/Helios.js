@@ -67,7 +67,7 @@
             <tbody>
             <tr><td><code>PEGASUS_URL</code></td><td>Adres van Pegasus. Alleen dit adres mag Helios.js vanuit de browser gebruiken (CORS), en hier komt de gebruiker terug na inloggen met Google.</td><td><code>http://localhost:4200</code> (standaard)</td><td><code>https://&lt;pegasus domein&gt;</code></td></tr>
             <tr><td><code>EXTRA_ORIGINS</code></td><td>Extra adressen (komma-gescheiden) die naast Pegasus Helios.js vanuit de browser mogen gebruiken (CORS) en waar de gebruiker na inloggen met Google naar terug mag, met <code>Login/Google?callback_url=&lt;url&gt;</code>. Bijvoorbeeld GeZC Wrapped. Een applicatie op het domein van <code>PEGASUS_URL</code> heeft dit niet nodig.</td><td><code>http://localhost:8126</code></td><td>leeg</td></tr>
-            <tr><td><code>TRUST_PROXY</code></td><td>Helios.js draait achter Nginx Proxy Manager. Nodig om het IP adres van de gebruiker te kennen (blokkade na mislukte inlogpogingen) en het adres waarop Helios.js bereikbaar is (de URL van een avatar, zie hieronder).</td><td>leeg</td><td><code>1</code></td></tr>
+            <tr><td><code>TRUST_PROXY</code></td><td>Helios.js draait achter Nginx Proxy Manager. Nodig om het IP adres van de gebruiker te kennen (access log) en het adres waarop Helios.js bereikbaar is (de URL van een avatar, zie hieronder).</td><td>leeg</td><td><code>1</code></td></tr>
             <tr><td><code>COOKIE_SAMESITE</code></td><td>Instelling van de cookie waarmee de browser ingelogd blijft. <code>none</code> alleen als Pegasus en Helios.js op verschillende domeinen staan.</td><td>leeg (<code>lax</code>)</td><td>leeg, of <code>none</code></td></tr>
             </tbody>
         </table>
@@ -83,14 +83,12 @@
     <p>Zonder die regel ontbreekt <code>/helios</code> in de URL van de avatar en laadt de foto niet.</p>
 
     <h3>Inloggen met Google</h3>
-    <p>Is <code>GOOGLE_CLIENT_ID</code> gezet, dan zijn de andere drie verplicht.</p>
+    <p>Dit is voor mensen de enige manier om in te loggen. Is <code>GOOGLE_CLIENT_ID</code> gezet, dan zijn de andere drie verplicht.</p>
     <div class="let-op">
-        <strong>Leeg <code>GOOGLE_CLIENT_ID</code> = inloggen met Google staat uit.</strong> Dan logt iedereen in met
-        de lokale inlognaam en het wachtwoord, ook clubleden die anders met Google moeten inloggen. Pegasus toont dan
-        direct het inlogformulier, en in het profiel zijn bij ieder lid zowel Gebruiker en Wachtwoord als GMail en
-        Voorkeur email zichtbaar en in te vullen. Dit is belangrijk voor het testen: zo kun je met de testaccounts
-        (zie 5.1) inloggen als ieder soort gebruiker, zonder Google account, en nieuwe testleden met een wachtwoord
-        aanmaken. Laat het daarom in de ontwikkelomgeving leeg.
+        <strong>Leeg <code>GOOGLE_CLIENT_ID</code> = inloggen met Google staat uit.</strong> Dan kan niemand in de browser
+        inloggen; Pegasus toont daarover een melding. Koppelingen werken gewoon door. In de ontwikkelomgeving is leeg goed: met
+        <code>npm run -s testlogin</code> (zie <a href="050-starten.html#testlogin">5.1</a>) werk je als ieder soort gebruiker,
+        zonder Google account.
     </div>
     <div class="tabel-scroll">
         <table>
@@ -213,7 +211,7 @@ MQTT_HOST=localhost
 # LOGGER_SERVER_URL=http://localhost:5341
 # LOGGER_LEVEL=debug
 
-# Google uit: lokaal inloggen met de testaccounts (zie 5.1)
+# Google uit: werken met de testaccounts via npm run -s testlogin (zie 5.1)
 GOOGLE_CLIENT_ID=
 TRUST_PROXY=</code></pre>
 

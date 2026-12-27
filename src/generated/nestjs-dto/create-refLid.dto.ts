@@ -356,7 +356,8 @@ export class CreateRefLidDto {
   @IsDateString()
   GEBOORTE_DATUM?: Date | null;
   @ApiProperty({
-    description: "Inlognaam voor de website",
+    description:
+      "Inlognaam, alleen nog gebruikt door systeem accounts (Login/Systeem). Alle anderen loggen in met Google (GMAIL)",
     maxLength: 45,
     type: "string",
     required: false,
@@ -365,17 +366,6 @@ export class CreateRefLidDto {
   @IsOptional()
   @IsString()
   INLOGNAAM?: string | null;
-  @ApiProperty({
-    description: "Het wachtwoord",
-    minLength: 8,
-    maxLength: 50,
-    type: "string",
-    required: false,
-    nullable: true,
-  })
-  @IsOptional()
-  @IsString()
-  WACHTWOORD?: string | null;
   @ApiProperty({
     description: "URL naar de avatar van het lid",
     type: "string",
@@ -523,7 +513,7 @@ export class CreateRefLidDto {
   GMAIL?: string | null;
   @ApiProperty({
     description:
-      "Voorkeur email adres: true = het GMail adres (@gezc.org), false = EMAIL (standaard)",
+      "Voorkeur email adres: true = het GMail adres (@gezc.org), false = EMAIL (standaard). Zonder Google licentie (zoals DDWV vliegers) altijd false",
     type: "boolean",
     default: false,
     required: false,
@@ -531,6 +521,16 @@ export class CreateRefLidDto {
   @IsOptional()
   @IsBoolean()
   GMAIL_VOORKEUR?: boolean;
+  @ApiProperty({
+    description:
+      "Krijgt het Google account van het lid een Workspace licentie (mailbox, Drive)? Altijd true voor leden, voor donateurs in te stellen door de beheerder, voor alle andere lidtypes altijd false",
+    type: "boolean",
+    default: false,
+    required: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  GOOGLE_LICENTIE?: boolean;
   @ApiProperty({
     description:
       "Specifieke zaken/wensen/vrijstellngen voor diensten tbv roostermaker",

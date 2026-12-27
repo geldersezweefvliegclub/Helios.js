@@ -10,7 +10,7 @@ import {Prisma, RefLid} from '@prisma/client';
 import {GetObjectsRefLedenRequest } from "./GetObjectsRefLedenRequest";
 import {GetObjectsRefLedenResponse } from "./GetObjectsRefLedenResponse";
 import {VerjaardagenResponse} from "./VerjaardagenResponse";
-import {LidType} from "../../core/enums/LidType";
+import {LidType, vasteGoogleLicentie} from "../../core/enums/LidType";
 import {TypesGroep} from "../../core/enums/TypesGroep";
 import {Rol} from "../../core/enums/Rol";
 import {TypesService} from "../types/types.service";
@@ -76,31 +76,6 @@ export class LedenService extends IHeliosService
       return result;
    }
 
-   // haal een enkel object op uit de database op basis van de inlognaam
-   async GetObjectByInlognaam(loginname: string): Promise<RefLid>
-   {
-      this.logger.verbose(`LedenService.GetObjectByInlognaam(${safeStringify({loginname})})`);
-      const result = await this.dbService.refLid.findMany({
-         where: {
-            INLOGNAAM: loginname,
-            VERWIJDERD: false,
-         }
-      });
-
-      if (!result) {
-         this.logger.warn(`LedenService.GetObjectByInlognaam() => Lid record met INLOGNAAM ${loginname} niet gevonden`);
-         throw new HttpException(`Lid met INLOGNAAM ${loginname} niet gevonden`, HttpStatus.NOT_FOUND);
-      }
-
-      if (result.length > 1) {
-         this.logger.error(`LedenService.GetObjectByInlognaam() => Meerdere leden gevonden met INLOGNAAM ${loginname}`);
-         throw new HttpException(`Meerdere lid records gevonden met INLOGNAAM ${loginname}`, HttpStatus.CONFLICT);
-      }
-
-      this.logger.verbose(`LedenService.GetObjectByInlognaam() => ${safeStringify(result[0])}`);
-      return result[0];
-   }
-
    // haal een actief lid op op basis van de Google gebruikersnaam (deel vóór de @), zie helios-sync google.worker.ts
    // GMAIL is uniek (checkUniek), null als er geen actief lid met deze gebruikersnaam is
    async GetObjectByGmail(gebruikersnaam: string): Promise<RefLid | null>
@@ -114,24 +89,6 @@ export class LedenService extends IHeliosService
       });
       this.logger.verbose(`LedenService.GetObjectByGmail() => ${safeStringify(result)}`);
       return result;
-   }
-
-   // Vervang een oude sha1 wachtwoord hash door een bcrypt hash, na een geslaagde login (zie
-   // LoginService.verifyUser). Het wachtwoord zelf verandert niet, dus geen event (audit / MQTT) en LAATSTE_AANPASSING
-   // blijft gelijk
-   async VervangWachtwoordHash(id: number, nieuweHash: string): Promise<void>
-   {
-      this.logger.verbose(`LedenService.VervangWachtwoordHash(${safeStringify({id})})`);
-      const db = await this.GetObject(id);
-      await this.dbService.refLid.update({
-         where: {
-            ID: id
-         },
-         data: {
-            WACHTWOORD: nieuweHash,
-            LAATSTE_AANPASSING: db.LAATSTE_AANPASSING,
-         }
-      });
    }
 
    // haal objects op uit de database op basis van de query parameters
@@ -204,6 +161,9 @@ export class LedenService extends IHeliosService
       await this.checkUniek('INLOGNAAM', data.INLOGNAAM as string | null | undefined);
       await this.checkUniek('GMAIL', data.GMAIL as string | null | undefined);
       await this.controleerRollen(data.ROLLEN_ID);
+      data.GOOGLE_LICENTIE = vasteGoogleLicentie(data.LIDTYPE_ID) ?? data.GOOGLE_LICENTIE ?? false;
+      if (!data.GOOGLE_LICENTIE)
+         data.GMAIL_VOORKEUR = false;     // geen mailbox, zie UpdateObject
 
       const obj = await this.dbService.refLid.create({
          data: data
@@ -233,6 +193,17 @@ export class LedenService extends IHeliosService
       const lidtypeId = data.LIDTYPE_ID !== undefined ? data.LIDTYPE_ID as number : db.LIDTYPE_ID;
       if (!data.LIDNR && !db.LIDNR && lidtypeId === LidType.DDWV)
          data.LIDNR = `90${id}`;
+
+      // leden hebben altijd een Google licentie, bij een donateur kiest de beheerder (wordt iemand donateur, dan begint het
+      // op uit), alle andere lidtypes hebben er nooit een
+      const licentie = vasteGoogleLicentie(lidtypeId) ?? data.GOOGLE_LICENTIE ?? (lidtypeId === db.LIDTYPE_ID ? db.GOOGLE_LICENTIE : false);
+      if (licentie !== db.GOOGLE_LICENTIE || data.GOOGLE_LICENTIE !== undefined)
+         data.GOOGLE_LICENTIE = licentie;
+
+      // zonder licentie (DDWV vliegers altijd) is het GMAIL adres alleen om in te loggen, er is geen mailbox. Het mag dan
+      // niet het voorkeursadres zijn
+      if (!licentie && (db.GMAIL_VOORKEUR || data.GMAIL_VOORKEUR !== undefined))
+         data.GMAIL_VOORKEUR = false;
 
       const obj = await this.dbService.refLid.update({
          where: {

@@ -87,7 +87,7 @@ function verplicht(naam: string): string {
 
 // Express 'trust proxy': een aantal (bijv 1 = alleen Nginx Proxy Manager), of een comma-separated lijst van adressen /
 // netwerken van de proxies (bijv 172.18.0.0/16). 'true' (alles vertrouwen) mag niet: dan kan iedere client met een
-// eigen X-Forwarded-For header zijn IP adres kiezen en werkt de blokkade na mislukte inlogpogingen niet meer
+// eigen X-Forwarded-For header zijn IP adres kiezen in de access log
 function alsTrustProxy(waarde: string | undefined): number | string | undefined {
     const w = tekst(waarde);
     if (w === undefined)

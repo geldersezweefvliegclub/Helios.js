@@ -24,7 +24,7 @@
     <p>
         In Pegasus wordt de module gebruikt door het scherm <em>Leden</em> (<code>schermen/leden</code>) en de
         <em>lid-editor</em>, en daarnaast door bijna alle editors die een lid laten kiezen (starts, diensten,
-        transacties, progressie). Binnen Helios.js gebruiken o.a. de login module (inloggen, wachtwoord hash) en de
+        transacties, progressie). Binnen Helios.js gebruiken o.a. de login module (het lid bij een Google account) en de
         schedulers (<code>CronjobActorId</code>) de <code>LedenService</code>.
     </p>
 
@@ -82,11 +82,11 @@
         <tr><td><code>RemoveObject</code></td><td><code>DELETE /<wbr>Leden/<wbr>RemoveObject</code><br><code>Leden.<wbr>RemoveObject</code></td><td>Standaard: een (als verwijderd gemarkeerd) lid definitief verwijderen; jezelf verwijderen kan niet.</td></tr>
         <tr><td><code>RestoreObject</code></td><td><code>PATCH /<wbr>Leden/<wbr>RestoreObject</code><br><code>Leden.<wbr>RestoreObject</code></td><td>Standaard: een verwijderd lid herstellen.</td></tr>
         <tr><td><code>naarClient</code></td><td>privé</td><td>Het lid zoals de client het krijgt: <code>privacyMask</code>, en <code>AVATAR</code> als URL voor het adres van het request (zie Avatar hieronder).</td></tr>
-        <tr><td><code>privacyMask</code></td><td>publiek, geen endpoint</td><td>Schermt in het antwoord de velden af die de gebruiker niet mag zien (wachtwoord, inlognaam, medical, adres, enz.), afhankelijk van rol, privacy-instelling en of het om jezelf gaat. Een systeem account krijgt alles behalve wachtwoord en inlognaam.</td></tr>
+        <tr><td><code>privacyMask</code></td><td>publiek, geen endpoint</td><td>Schermt in het antwoord de velden af die de gebruiker niet mag zien (inlognaam, medical, adres, enz.), afhankelijk van rol, privacy-instelling en of het om jezelf gaat. Een systeem account krijgt alles behalve de inlognaam.</td></tr>
         <tr><td><code>GetVerjaardagen</code></td><td><code>GET /<wbr>Leden/<wbr>GetVerjaardagen</code><br><code>Leden.<wbr>GetVerjaardagen</code></td><td>De komende verjaardagen van clubleden. Een DDWV-er krijgt een lege lijst; met privacy aan zie je geen naam en leeftijd.</td></tr>
         <tr><td><code>NieuwLidNummer</code></td><td><code>GET /<wbr>Leden/<wbr>NieuwLidNummer</code><br><code>Leden.<wbr>NieuwLidNummer</code></td><td>Stelt een nieuw, nog niet gebruikt lidnummer voor (jaar + volgnummer). Pegasus gebruikt het voor de knop <em>Nieuw lidnummer</em> bij het lidnummer in de lid editor.</td></tr>
         <tr><td><code>UploadAvatar</code></td><td><code>POST /<wbr>Leden/<wbr>UploadAvatar</code><br><code>Leden.<wbr>UploadAvatar</code></td><td>Slaat een profielfoto op voor een lid en geeft de URL terug.</td></tr>
-        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Neemt bij toevoegen en wijzigen alleen de velden over die de gebruiker met zijn rol mag zetten (allowlist), bouwt de naam op, controleert en versleutelt het wachtwoord en zet datums goed.</td></tr>
+        <tr><td><code>normaliserenData</code></td><td>privé</td><td>Neemt bij toevoegen en wijzigen alleen de velden over die de gebruiker met zijn rol mag zetten (allowlist), bouwt de naam op, en zet datums goed.</td></tr>
         <tr><td><code>heeftRol</code></td><td>privé</td><td>Bepaalt of het lid na deze wijziging een bepaalde rol heeft; gebruikt om te bepalen of de daginfo e-mail aan mag.</td></tr>
         <tr><td><code>RollenBooleanEnCSV</code></td><td>privé</td><td>Verwerkt gewijzigde rollen en houdt <code>ROLLEN_ID</code> en de oude rol-booleans gelijk; controleert of de gebruiker die rollen mag wijzigen (tijdelijk, tot de booleans weg zijn).</td></tr>
         <tr><td><code>magRolWijzigen</code></td><td>privé</td><td>Bepaalt wie welke rol mag toekennen of intrekken (bijv. instructeur: beheerder of CIMT).</td></tr>
@@ -113,9 +113,7 @@
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
         <tr><td><code>GetObject</code></td><td>Eén lid ophalen op ID; 404 als het niet bestaat.</td></tr>
-        <tr><td><code>GetObjectByInlognaam</code></td><td>Een actief lid ophalen op inlognaam, voor het lokale inloggen; 409 als de inlognaam dubbel voorkomt.</td></tr>
         <tr><td><code>GetObjectByGmail</code></td><td>Een actief lid ophalen op Google gebruikersnaam, voor inloggen met Google; <code>null</code> als er geen is.</td></tr>
-        <tr><td><code>VervangWachtwoordHash</code></td><td>Vervangt na een geslaagde login een oude (sha1) wachtwoord hash door een bcrypt hash, zonder event en zonder de wijzigingsdatum aan te passen.</td></tr>
         <tr><td><code>GetObjects</code></td><td>Leden ophalen met de <a href="080-opbouw.html#getobjects">standaard filters</a> en de filters uit <code>GetObjectsRefLedenRequest</code>, inclusief omschrijvingen van de relaties.</td></tr>
         <tr><td><code>AddObject</code></td><td>Een lid opslaan na controle op unieke <code>LIDNR</code>, <code>INLOGNAAM</code> en <code>GMAIL</code> en geldige rollen.</td></tr>
         <tr><td><code>UpdateObject</code></td><td>Een lid wijzigen (ook gebruikt voor verwijderen en herstellen) met dezelfde controles; een gegeven lidnummer mag niet meer wijzigen, en een DDWV-er zonder lidnummer krijgt automatisch een 90xxxx nummer.</td></tr>
@@ -176,6 +174,12 @@
             volledige URL (een externe foto, zoals van het forum) blijft ongewijzigd. De eerdere uploads met een vaste
             URL naar <code>/avatars/</code> zet de migratie <code>20261212160000_avatar_bestandsnaam</code> om naar
             alleen de bestandsnaam; die bestanden moeten dan in <code>AVATAR_DIR</code> staan.</li>
+        <li><strong>Google licentie</strong> — <code>GOOGLE_LICENTIE</code> bepaalt of het Google account van het lid een licentie
+            krijgt (<a href="060-autorisatie.html#licentie">6.2</a>). Alleen de beheerder mag het veld wijzigen. <code>AddObject</code>
+            en <code>UpdateObject</code> zetten het voor leden altijd aan; bij een donateur kiest de beheerder (zonder
+            keuze staat het uit), en voor alle andere lidtypes gaat het altijd uit (<code>vasteGoogleLicentie()</code> in
+            <code>LidType.ts</code>). Zonder licentie zetten ze ook <code>GMAIL_VOORKEUR</code> altijd uit: een DDWV vlieger heeft
+            wel een <code>GMAIL</code> adres om in te loggen, maar geen mailbox.</li>
         <li>Leden toevoegen, verwijderen, herstellen en een nieuw lidnummer opvragen mag alleen de beheerder of de
             beheerder DDWV. De controller legt dat vast, naast de permissietabel.</li>
     </ul>

@@ -2,41 +2,10 @@
   "info": {
     "_postman_id": "4944a70c-cfcf-476e-a031-d4c3d65403c8",
     "name": "Helios.js",
-    "description": "GetObjects/GetObject/CRUD e2e-testen (AddObject/UpdateObject/DeleteObject/RestoreObject) per module. Elke stap roept de NestJS API aan en vergelijkt de response live met dezelfde aanroep op de PHP API (via pm.sendRequest in het test-script) - beide moeten dezelfde vorm/data teruggeven, behalve het ID en server-gegenereerde velden (tijdstempels, hash). Eén run test dus meteen beide backends tegen elkaar, in tegenstelling tot losse environments per backend.\n\nRemoveObject (fysiek verwijderen) bestaat niet in de PHP API en wordt daarom niet getest - beide testrecords worden aan het eind stil (zonder assertions) soft-deleted als opruiming.\n\nGebruikt dezelfde testdata en bekende, geaccepteerde PHP/NestJS-verschillen als de Jest e2e-suite (test/modules/*.spec.ts + test/testing-utils/ModuleComparison.ts).\n\nDraai in Postman (Collection Runner, volgorde behouden) of via Newman:\n  npx newman run postman/Helios.js.postman_collection.json -e postman/Helios.js.postman_environment.json --env-var nestjsUsername=... --env-var nestjsPassword=... --env-var phpUsername=... --env-var phpPassword=...\n\nElke module-folder: 6 generieke GetObjects-varianten (base/MAX/START+MAX/SORT asc/desc/VERWIJDERD, vorm-vergelijking), gevolgd door de CRUD-levenscyclus AddObject -> GetObject (inhoudsvergelijking van wat is opgeslagen - AddObject zelf geeft bij sommige modules enkel het kale ID terug) -> UpdateObject -> GetObject (idem) -> DeleteObject -> GetObject -> RestoreObject -> GetObject -> opruimen.",
+    "description": "GetObjects/GetObject/CRUD e2e-testen (AddObject/UpdateObject/DeleteObject/RestoreObject) per module. Elke stap roept de NestJS API aan en vergelijkt de response live met dezelfde aanroep op de PHP API (via pm.sendRequest in het test-script) - beide moeten dezelfde vorm/data teruggeven, behalve het ID en server-gegenereerde velden (tijdstempels, hash). Eén run test dus meteen beide backends tegen elkaar, in tegenstelling tot losse environments per backend.\n\nRemoveObject (fysiek verwijderen) bestaat niet in de PHP API en wordt daarom niet getest - beide testrecords worden aan het eind stil (zonder assertions) soft-deleted als opruiming.\n\nGebruikt dezelfde testdata en bekende, geaccepteerde PHP/NestJS-verschillen als de Jest e2e-suite (test/modules/*.spec.ts + test/testing-utils/ModuleComparison.ts).\n\nDraai in Postman (Collection Runner, volgorde behouden) of via Newman:\n  npx newman run postman/Helios.js.postman_collection.json -e postman/Helios.js.postman_environment.json --env-var nestjsToken=... --env-var phpUsername=... --env-var phpPassword=...\n\nElke module-folder: 6 generieke GetObjects-varianten (base/MAX/START+MAX/SORT asc/desc/VERWIJDERD, vorm-vergelijking), gevolgd door de CRUD-levenscyclus AddObject -> GetObject (inhoudsvergelijking van wat is opgeslagen - AddObject zelf geeft bij sommige modules enkel het kale ID terug) -> UpdateObject -> GetObject (idem) -> DeleteObject -> GetObject -> RestoreObject -> GetObject -> opruimen.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "event": [
-    {
-      "listen": "prerequest",
-      "script": {
-        "type": "text/javascript",
-        "exec": [
-          "const account = pm.environment.get('nestjsBaseUrl') + '|' + pm.environment.get('nestjsUsername');",
-          "const geldig = pm.collectionVariables.get('nestjsToken')",
-          "    && pm.collectionVariables.get('nestjsTokenAccount') === account",
-          "    && Number(pm.collectionVariables.get('nestjsTokenTot')) > Date.now() + 60000;",
-          "if (!geldig) {",
-          "    pm.collectionVariables.unset('nestjsToken');",
-          "    pm.sendRequest({",
-          "        url: pm.environment.get('nestjsBaseUrl') + '/Login/Login',",
-          "        method: 'POST',",
-          "        header: {'Content-Type': 'application/json'},",
-          "        body: {mode: 'raw', raw: JSON.stringify({Inlognaam: pm.environment.get('nestjsUsername'), Wachtwoord: pm.environment.get('nestjsPassword')})},",
-          "    }, function (err, res) {",
-          "        if (err || (res.code !== 200 && res.code !== 201)) {",
-          "            console.error('Inloggen op Helios.js mislukt: ' + (err || res.code));",
-          "            return;",
-          "        }",
-          "        const auth = res.json().Authentication;",
-          "        pm.collectionVariables.set('nestjsToken', auth.AccessToken);",
-          "        pm.collectionVariables.set('nestjsTokenTot', String(Date.now() + Number(auth.ExpiresInMs)));",
-          "        pm.collectionVariables.set('nestjsTokenAccount', account);",
-          "    });",
-          "}"
-        ]
-      }
-    }
-  ],
+  "event": [],
   "variable": [
     {
       "key": "aanwezig_leden_nestjs_id",

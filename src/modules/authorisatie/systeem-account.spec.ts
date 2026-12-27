@@ -52,8 +52,6 @@ describe('PermissieService.heeftOnbeperkteDataToegang', () =>
       expect(service.heeftOnbeperkteDataToegang(maakLid({LIDTYPE_ID: LidType.DDWV}))).toBe(false);
       // de vervallen rol Systeem koppeling (2714) in ROLLEN_ID telt niet meer, alleen het lidtype
       expect(service.heeftOnbeperkteDataToegang(maakLid({ROLLEN_ID: '2714'}))).toBe(false);
-      expect(service.minimaleWachtwoordLengte(maakLid({ROLLEN_ID: '2714'}))).toBe(5);
-      expect(service.minimaleWachtwoordLengte(koppeling)).toBe(32);
    });
 
    it('heeftToegang blijft gelden: zonder ref_permissie krijgt een systeem account 401', async () =>

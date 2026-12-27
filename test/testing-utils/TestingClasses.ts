@@ -11,19 +11,9 @@ export class EndpointGroup {
     }
 }
 
-// Helios.js accepteert alleen een access token. Eén keer inloggen met TESTING_NESTJS_*, daarna hetzelfde token (1 uur
-// geldig) voor alle aanroepen
-let token: Promise<string> | null = null;
-
-export async function nestjsToken(): Promise<string | null> {
-    const {TESTING_NESTJS_URL, TESTING_NESTJS_USERNAME, TESTING_NESTJS_PASSWORD} = process.env;
-    if (!TESTING_NESTJS_USERNAME || !TESTING_NESTJS_PASSWORD) {
-        return null;
-    }
-
-    token ??= axios.post(`${TESTING_NESTJS_URL}/Login/Login`, {Inlognaam: TESTING_NESTJS_USERNAME, Wachtwoord: TESTING_NESTJS_PASSWORD}, {timeout: 30000})
-        .then(response => response.data.Authentication.AccessToken as string);
-    return token;
+// Helios.js accepteert alleen een access token (1 uur geldig). Maak er een met: npm run -s testlogin -- <inlognaam>
+export function nestjsToken(): string | null {
+    return process.env.TESTING_NESTJS_TOKEN || null;
 }
 
 export class RequestBuilder {

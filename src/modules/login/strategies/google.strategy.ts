@@ -39,7 +39,7 @@ export class CookieStateStore
    }
 }
 
-// Inloggen met het Google Workspace account dat helios-sync voor clubleden aanmaakt
+// Inloggen met het Google Workspace account dat helios-sync voor het lid aanmaakt (zie GOOGLE_LIDTYPES)
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google')
 {

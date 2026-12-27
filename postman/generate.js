@@ -542,38 +542,11 @@ function nestjsUrlFor(className, segment, query) {
     return {raw: u.raw, host: ["{{nestjsBaseUrl}}"], path: [className, segment], query: u.query};
 }
 
-// Helios.js accepteert alleen een access token; PHP nog wel Basic authentication (zie phpSendRequestSpec)
+// Helios.js accepteert alleen een access token (npm run -s testlogin -- <inlognaam>); PHP nog wel Basic authentication (zie phpSendRequestSpec)
 const NESTJS_AUTH = {
     type: "bearer",
     bearer: [{key: "token", value: "{{nestjsToken}}", type: "string"}],
 };
-
-// Pre-request van de hele collectie: inloggen op Helios.js als er nog geen (geldig) token is. Het token staat in een
-// collectie variabele en wordt een minuut voor het verloopt vernieuwd. Bij een ander adres of account opnieuw inloggen
-const NESTJS_LOGIN = `
-const account = pm.environment.get('nestjsBaseUrl') + '|' + pm.environment.get('nestjsUsername');
-const geldig = pm.collectionVariables.get('nestjsToken')
-    && pm.collectionVariables.get('nestjsTokenAccount') === account
-    && Number(pm.collectionVariables.get('nestjsTokenTot')) > Date.now() + 60000;
-if (!geldig) {
-    pm.collectionVariables.unset('nestjsToken');
-    pm.sendRequest({
-        url: pm.environment.get('nestjsBaseUrl') + '/Login/Login',
-        method: 'POST',
-        header: {'Content-Type': 'application/json'},
-        body: {mode: 'raw', raw: JSON.stringify({Inlognaam: pm.environment.get('nestjsUsername'), Wachtwoord: pm.environment.get('nestjsPassword')})},
-    }, function (err, res) {
-        if (err || (res.code !== 200 && res.code !== 201)) {
-            console.error('Inloggen op Helios.js mislukt: ' + (err || res.code));
-            return;
-        }
-        const auth = res.json().Authentication;
-        pm.collectionVariables.set('nestjsToken', auth.AccessToken);
-        pm.collectionVariables.set('nestjsTokenTot', String(Date.now() + Number(auth.ExpiresInMs)));
-        pm.collectionVariables.set('nestjsTokenAccount', account);
-    });
-}
-`.trim();
 
 function request(name, method, url, {prerequest, test, body} = {}) {
     const item = {
@@ -1080,7 +1053,7 @@ const collection = {
             "(test/modules/*.spec.ts + test/testing-utils/ModuleComparison.ts).\n\n" +
             "Draai in Postman (Collection Runner, volgorde behouden) of via Newman:\n" +
             "  npx newman run postman/Helios.js.postman_collection.json -e postman/Helios.js.postman_environment.json " +
-            "--env-var nestjsUsername=... --env-var nestjsPassword=... --env-var phpUsername=... --env-var phpPassword=...\n\n" +
+            "--env-var nestjsToken=... --env-var phpUsername=... --env-var phpPassword=...\n\n" +
             "Elke module-folder: 6 generieke GetObjects-varianten (base/MAX/START+MAX/SORT asc/desc/VERWIJDERD, " +
             "vorm-vergelijking), gevolgd door de CRUD-levenscyclus AddObject -> GetObject (inhoudsvergelijking " +
             "van wat is opgeslagen - AddObject zelf geeft bij sommige modules enkel het kale ID terug) -> " +
@@ -1088,7 +1061,7 @@ const collection = {
             "opruimen.",
         schema: "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
-    event: [{listen: "prerequest", script: {type: "text/javascript", exec: NESTJS_LOGIN.split("\n")}}],
+    event: [],
     variable: modules.flatMap(mod => {
         const base = mod.key.replace(/-/g, "_");
         return [{key: `${base}_nestjs_id`, value: ""}, {key: `${base}_php_id`, value: ""}];
@@ -1107,8 +1080,7 @@ function environment(name, values) {
 
 const env = environment("Helios.js", [
     {key: "nestjsBaseUrl", value: "http://localhost:3000", type: "default"},
-    {key: "nestjsUsername", value: "", type: "secret"},
-    {key: "nestjsPassword", value: "", type: "secret"},
+    {key: "nestjsToken", value: "", type: "secret"},
     {key: "phpBaseUrl", value: "http://localhost:8082", type: "default"},
     {key: "phpUsername", value: "", type: "secret"},
     {key: "phpPassword", value: "", type: "secret"},

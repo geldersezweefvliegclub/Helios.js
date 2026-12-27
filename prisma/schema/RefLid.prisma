@@ -137,13 +137,9 @@ model RefLid {
   /// @DtoCreateOptional
   /// @DtoUpdateOptional
   GEBOORTE_DATUM       DateTime? @db.Date
-  /// @description Inlognaam voor de website
+  /// @description Inlognaam, alleen nog gebruikt door systeem accounts (Login/Systeem). Alle anderen loggen in met Google (GMAIL)
   /// @maxLength 45
   INLOGNAAM            String?   @db.VarChar(45)
-  /// @description Het wachtwoord
-  /// @minLength 8
-  /// @maxLength 50
-  WACHTWOORD           String?   @db.VarChar(255)
   /// @description URL naar de avatar van het lid
   AVATAR               String?   @db.VarChar(255)
   /// @description Lid mag niet meer starten, maar is nog wel lid
@@ -198,10 +194,14 @@ model RefLid {
   /// @description Gmail adres van het lid
   /// @maxLength 150
   GMAIL                String?   @db.VarChar(150)
-  /// @description Voorkeur email adres: true = het GMail adres (@gezc.org), false = EMAIL (standaard)
+  /// @description Voorkeur email adres: true = het GMail adres (@gezc.org), false = EMAIL (standaard). Zonder Google licentie (zoals DDWV vliegers) altijd false
   /// @DtoCreateOptional
   /// @DtoUpdateOptional
   GMAIL_VOORKEUR       Boolean   @default(false)
+  /// @description Krijgt het Google account van het lid een Workspace licentie (mailbox, Drive)? Altijd true voor leden, voor donateurs in te stellen door de beheerder, voor alle andere lidtypes altijd false
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  GOOGLE_LICENTIE      Boolean   @default(false)
   /// @description Specifieke zaken/wensen/vrijstellngen voor diensten tbv roostermaker
   /// @maxLength 250
   DIENSTEN             String?   @db.VarChar(250)

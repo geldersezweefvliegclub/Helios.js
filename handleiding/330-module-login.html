@@ -16,8 +16,7 @@
 <main>
     <h1>9.25 Login</h1>
     <p>
-        De module Login regelt het inloggen: clubleden loggen in met Google, DDWV'ers en donateurs
-        lokaal met inlognaam en wachtwoord, koppelingen (systeem accounts) met een sleutel. Na het inloggen krijgt een gebruiker een access token en een refresh token
+        De module Login regelt het inloggen: mensen loggen in met Google, koppelingen (systeem accounts) met een sleutel. Na het inloggen krijgt een gebruiker een access token en een refresh token
         (in een httpOnly cookie), waarmee de browser ingelogd blijft. De module controleert ook het token bij ieder
         verzoek aan de andere modules. Gebruikt door het inlogscherm van Pegasus en door koppelingen (bijv.
         helios-sync, flarm.js) die met een sleutel inloggen. De werking op hoofdlijnen
@@ -35,17 +34,15 @@
             (<code>KID</code>, de sha256 van de sleutel), sleutel, omschrijving en laatst gebruikt.</li>
         <li><strong>Gegenereerde DTO's</strong> — <code>AuthUserDto</code> c.s. bestaan (zie
             <a href="080-opbouw.html#prisma">8.1</a>), maar worden door de module niet gebruikt.</li>
-        <li><code>LoginDTO</code> (in <code>login.controller.ts</code>) — de body van <code>POST /Login/Login</code>:
-            <code>Inlognaam</code> en <code>Wachtwoord</code>.</li>
         <li><code>SysteemLoginDTO</code> (in <code>loginDTO.ts</code>) — de body van <code>POST /Login/Systeem</code>:
             <code>Verklaring</code>.</li>
         <li><code>loginDTO.ts</code> — <code>LoginResponse</code> (access en refresh token met geldigheid, resultaat van de service),
             <code>LoginTokenResponse</code> (alleen het access token, het antwoord aan de client),
             <code>UserInfo</code> en <code>UserInfoRollen</code> (lid en zijn rollen, zoals <code>isBeheerder</code> en <code>isTechnicus</code>; antwoord van GetUserInfo),
-            en <code>LoginMethoden</code> (welke manieren van inloggen aan staan).</li>
+            en <code>LoginMethoden</code> (staat inloggen met Google aan).</li>
         <li><code>token-payload.interface.ts</code> — <code>TokenPayload</code> (inhoud van een token:
             <code>LidID</code>, <code>jti</code>, <code>methode</code>, en bij een systeem account <code>kid</code>) en
-            <code>LoginMethode</code> (<code>'google'</code>, <code>'lokaal'</code> of <code>'sleutel'</code>).</li>
+            <code>LoginMethode</code> (<code>'google'</code> of <code>'sleutel'</code>).</li>
     </ul>
 
     <h2 id="swagger">9.25.2 Swagger</h2>
@@ -65,10 +62,8 @@
     <div class="tabel-scroll"><table class="functies drie">
         <thead><tr><th>Functie</th><th>Endpoint / recht</th><th>Bedoeling</th></tr></thead>
         <tbody>
-        <tr><td><code>login</code></td><td><code>POST /<wbr>Login/<wbr>Login</code><br>guard <code>LocalAuthGuard</code></td><td>Lokaal inloggen met inlognaam en wachtwoord in de body; geeft de tokens terug en zet de refresh cookie.</td></tr>
-        <tr><td><code>loginGet</code></td><td><code>GET /<wbr>Login/<wbr>Login</code><br>guard <code>basic-auth</code></td><td>Lokaal inloggen met Basic authentication, zoals Pegasus doet; verder gelijk aan <code>login</code>.</td></tr>
         <tr><td><code>loginSysteem</code></td><td><code>POST /<wbr>Login/<wbr>Systeem</code><br>geen</td><td>Een koppeling ruilt een ondertekende verklaring in voor een access token van 15 minuten; geen refresh token en geen cookie.</td></tr>
-        <tr><td><code>methoden</code></td><td><code>GET /<wbr>Login/<wbr>Methoden</code><br>geen</td><td>Vertelt welke manieren van inloggen aan staan, zodat Pegasus de juiste knoppen toont.</td></tr>
+        <tr><td><code>methoden</code></td><td><code>GET /<wbr>Login/<wbr>Methoden</code><br>geen</td><td>Vertelt of inloggen met Google aan staat, zodat Pegasus de knop of een melding toont.</td></tr>
         <tr><td><code>google</code></td><td><code>GET /<wbr>Login/<wbr>Google</code><br>guard <code>GoogleAuthGuard</code></td><td>Start inloggen met Google; de guard stuurt de browser door naar Google, de methode zelf doet niets.</td></tr>
         <tr><td><code>googleCallback</code></td><td><code>GET /<wbr>Login/<wbr>Google/<wbr>callback</code><br>guard <code>GoogleAuthGuard</code></td><td>Hier komt de browser terug van Google. Bij succes wordt de refresh cookie gezet en gaat de browser naar Pegasus <code>/<wbr>login/<wbr>callback</code>; bij een fout naar <code>/<wbr>login?fout=</code>.</td></tr>
         <tr><td><code>refreshToken</code></td><td><code>POST /<wbr>Login/<wbr>refresh</code><br>guard <code>JwtRefreshAuthGuard</code></td><td>Geeft met de refresh cookie een nieuw access token en vervangt meteen het refresh token, zodat de sessie verlengd wordt.</td></tr>
@@ -80,30 +75,24 @@
     </table></div>
 
     <h2 id="service">9.25.4 Service</h2>
-    <p><code>src/modules/login/login.service.ts</code> — controle van wachtwoorden, Google accounts en tokens, en het
+    <p><code>src/modules/login/login.service.ts</code> — controle van Google accounts, sleutels en tokens, en het
         maken en opslaan van tokens.</p>
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
         <tr><td><code>googleDomein</code></td><td>Geeft het Google Workspace domein van de club, of niets als inloggen met Google niet ingesteld is.</td></tr>
         <tr><td><code>isGoogleIngeschakeld</code></td><td>Zegt of inloggen met Google aan staat.</td></tr>
-        <tr><td><code>controleerLoginMethode</code></td><td>Weigert (401) een clublid dat met Google moet inloggen maar een token van een lokale login gebruikt, en een systeem account met een token dat niet met een sleutel verkregen is.</td></tr>
-        <tr><td><code>moetGoogleGebruiken</code></td><td>Zegt of dit lid met Google moet inloggen: Google aan, een lidtype met Google account en een ingevulde <code>GMAIL</code>.</td></tr>
-        <tr><td><code>login</code></td><td>Maakt het access en refresh token voor een lid en slaat het refresh token op. Een lokaal account met een beheerrol krijgt een kortere sessie (1 dag).</td></tr>
-        <tr><td><code>verifyUser</code></td><td>Controleert inlognaam en wachtwoord bij lokaal inloggen en Basic authentication, inclusief de blokkade na te veel mislukte pogingen. Een clublid dat Google moet gebruiken en een systeem account krijgen 403.</td></tr>
+        <tr><td><code>controleerLoginMethode</code></td><td>Weigert (401) een lidtype dat niet mag inloggen, een systeem account met een token dat niet met een sleutel verkregen is, en ieder ander met een token dat niet via Google verkregen is.</td></tr>
+        <tr><td><code>login</code></td><td>Maakt het access en refresh token voor een lid en slaat het refresh token op.</td></tr>
         <tr><td><code>loginSysteem</code></td><td>Controleert de verklaring van een koppeling en maakt het access token. De reden van een weigering staat alleen in de log.</td></tr>
         <tr><td><code>controleerSleutel</code></td><td>Controleert bij ieder verzoek van een systeem account dat zijn sleutel en account nog geldig zijn, zodat intrekken direct werkt.</td></tr>
         <tr><td><code>registreerVerklaring</code></td><td>Onthoudt gebruikte verklaringen tot ze verlopen zijn; een tweede keer wordt geweigerd.</td></tr>
-        <tr><td><code>wachtwoordKlopt</code></td><td>Vergelijkt het wachtwoord met de opgeslagen hash, zowel de bcrypt hash als een oude sha1 hash.</td></tr>
-        <tr><td><code>verifyGoogleUser</code></td><td>Controleert dat het Google account geverifieerd is, van het club domein komt en bij een actief clublid hoort.</td></tr>
+        <tr><td><code>verifyGoogleUser</code></td><td>Controleert dat het Google account geverifieerd is, van het club domein komt en bij een actief lid hoort met een lidtype dat mag inloggen.</td></tr>
         <tr><td><code>veryifyUserRefreshToken</code></td><td>Controleert het refresh token tegen de database en laat het oude token na een korte overgangstijd vervallen; geeft het lid terug.</td></tr>
         <tr><td><code>logout</code></td><td>Verwijdert het refresh token uit de database; een ongeldig of ontbrekend token is geen fout.</td></tr>
         <tr><td><code>getRefreshToken</code></td><td>Haalt het record van een refresh token op via het token ID.</td></tr>
         <tr><td><code>storeRefreshToken</code></td><td>Slaat de hash van een nieuw refresh token op en ruimt de verlopen tokens van het lid op.</td></tr>
         <tr><td><code>GetUserInfo</code></td><td>Stelt de gegevens van het ingelogde lid samen met zijn rollen en of hij aangemeld is.</td></tr>
-        <tr><td><code>controleerBlokkade</code></td><td>Weigert (429) een combinatie van IP adres en inlognaam die te vaak een fout wachtwoord gaf; ruimt verlopen tellers op.</td></tr>
-        <tr><td><code>registreerMislukt</code></td><td>Telt een mislukte inlogpoging voor een IP adres en inlognaam.</td></tr>
-        <tr><td><code>vervangOudeHash</code></td><td>Vervangt na een geslaagde login een oude sha1 hash door een bcrypt hash.</td></tr>
         <tr><td><code>hashToken</code> (functie)</td><td>Maakt de hash van een refresh token zoals die in de database staat.</td></tr>
         <tr><td><code>gelijk</code> (functie)</td><td>Vergelijkt twee teksten zonder dat de duur van de vergelijking iets verraadt (tegen timing aanvallen).</td></tr>
         </tbody>
@@ -113,31 +102,15 @@
     <p>
         Een <strong>strategy</strong> (Passport) zegt hoe een gebruiker herkend wordt; haar <code>validate</code> geeft
         het lid terug, dat daarna beschikbaar is als <code>@CurrentUser()</code>. Een <strong>guard</strong> koppelt
-        een strategy aan een endpoint. De standaard endpoints van alle modules accepteren <code>jwt</code> of
-        <code>basic-auth</code> (zie <a href="080-opbouw.html#controller">8.4</a>).
+        een strategy aan een endpoint. De standaard endpoints van alle modules gebruiken <code>jwt</code>
+        (zie <a href="080-opbouw.html#controller">8.4</a>).
     </p>
-
-    <h3>strategies/local.strategy.ts — <code>LocalStrategy</code> (<code>local</code>)</h3>
-    <div class="tabel-scroll"><table class="functies twee">
-        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
-        <tbody>
-        <tr><td><code>validate</code></td><td>Controleert <code>Inlognaam</code> en <code>Wachtwoord</code> uit de body via <code>verifyUser</code>, met het IP adres voor de blokkade.</td></tr>
-        </tbody>
-    </table></div>
-
-    <h3>strategies/auth-basic.strategy.ts — <code>BasicStrategy</code> (<code>basic-auth</code>)</h3>
-    <div class="tabel-scroll"><table class="functies twee">
-        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
-        <tbody>
-        <tr><td><code>validate</code></td><td>Controleert inlognaam en wachtwoord uit de Basic authentication header via <code>verifyUser</code>, met het IP adres voor de blokkade. Alleen gebruikt door <code>GET /Login/Login</code>.</td></tr>
-        </tbody>
-    </table></div>
 
     <h3>strategies/jwt.strategy.ts — <code>JwtStrategy</code> (<code>jwt</code>)</h3>
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
         <tbody>
-        <tr><td><code>validate</code></td><td>Laadt het lid uit het access token (Bearer header) en weigert een clublid met een token van een lokale login en een systeem account waarvan de sleutel ingetrokken is.</td></tr>
+        <tr><td><code>validate</code></td><td>Laadt het lid uit het access token (Bearer header) en weigert een lidtype dat niet (meer) mag inloggen en een systeem account waarvan de sleutel ingetrokken is.</td></tr>
         </tbody>
     </table></div>
 
@@ -157,14 +130,6 @@
         <tr><td><code>CookieStateStore.<wbr>verify</code></td><td>Vergelijkt de state die Google terugstuurt met de cookie en verwijdert de cookie.</td></tr>
         <tr><td><code>GoogleStrategy.<wbr>authorizationParams</code></td><td>Extra parameters voor Google: alleen accounts van het club domein tonen en altijd een account laten kiezen.</td></tr>
         <tr><td><code>GoogleStrategy.<wbr>validate</code></td><td>Haalt e-mail, domein en verificatie uit het Google profiel en laat het lid zoeken door <code>verifyGoogleUser</code>.</td></tr>
-        </tbody>
-    </table></div>
-
-    <h3>guards/local-auth.guard.ts — <code>LocalAuthGuard</code></h3>
-    <div class="tabel-scroll"><table class="functies twee">
-        <thead><tr><th>Functie</th><th>Bedoeling</th></tr></thead>
-        <tbody>
-        <tr><td><code>constructor</code></td><td>Guard voor de strategy <code>local</code>; geen eigen logica. De constructor herhaalt alleen <code>@Optional()</code> voor NestJS.</td></tr>
         </tbody>
     </table></div>
 
@@ -218,7 +183,7 @@
     <h2 id="bijzonderheden">9.25.6 Bijzonderheden</h2>
     <ul>
         <li>Het refresh token staat nooit in de URL, in het antwoord of in javascript: alleen in de httpOnly cookie
-            <code>Refresh</code>. Het antwoord van Login/Login en Login/refresh bevat alleen het access token
+            <code>Refresh</code>. Het antwoord van Login/refresh bevat alleen het access token
             (<code>Authentication</code>).</li>
         <li><strong>Koppelingen</strong> (helios-sync, helios2chat, helios2email, flarm.js, helios_ddwv, gsheet2helios)
             hebben het lidtype Systeem account en loggen in met een sleutel
@@ -236,10 +201,9 @@
             verklaring is dan nog hooguit anderhalve minuut bruikbaar.</li>
         <li>Na een refresh blijft het oude refresh token nog 30 seconden geldig, zodat gelijktijdige verzoeken (meerdere
             tabbladen) elkaar niet uitloggen.</li>
-        <li>De blokkade na te veel mislukte pogingen (5 binnen 15 minuten) wordt in het geheugen bijgehouden, per
-            instantie, en verdwijnt bij een herstart.</li>
-        <li>Een geweigerde poging (<code>429</code>) wordt als warning gelogd, met het IP adres van de client erbij. Achter
-            Nginx Proxy Manager is dat alleen het echte adres als <code>TRUST_PROXY</code> gezet is.</li>
+        <li><code>testlogin.cli.ts</code> — <code>npm run -s testlogin -- &lt;inlognaam&gt;</code> maakt in de ontwikkelomgeving een sessie
+            voor een testaccount (<a href="050-starten.html#testlogin">5.1</a>). Bewust geen endpoint: het script heeft de database en de
+            JWT geheimen nodig.</li>
     </ul>
 
     <footer>Helios — GeZC</footer>

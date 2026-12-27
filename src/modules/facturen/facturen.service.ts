@@ -190,8 +190,6 @@ export class FacturenService extends IHeliosService
             const lidmaatschap = lidmaatschapPerType.get(lid.LIDTYPE_ID);
             return {
                ...lid,
-               // dezelfde maskering als in LedenController - secrets horen nooit in een response
-               WACHTWOORD: null,
                LEEFTIJD: this.berekenLeeftijd(lid.GEBOORTE_DATUM, peildatum),
                LIDMAATSCHAP: lidmaatschap?.OMSCHRIJVING ?? null,
                CONTRIBUTIE: lidmaatschap?.BEDRAG ?? null,
