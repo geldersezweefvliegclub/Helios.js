@@ -18,7 +18,7 @@ import { dump }             from 'js-yaml';
 import {HeliosPrismaClientKnownRequestError} from "./core/helpers/HeliosPrismaClientKnownRequestError";
 import {HeliosPrismaClientDefaultError} from "./core/helpers/HeliosPrismaClientDefaultError";
 import {HeliosPrismaClientValidationError} from "./core/helpers/HeliosPrismaClientValidationError";
-import {maakLogFilter} from "./core/helpers/LogHelper";
+import {maakLogFilter, seqNiveau} from "./core/helpers/LogHelper";
 import {maakAccessLog} from "./core/helpers/AccessLog";
 
 // Lokale tijd van de dag met milliseconden, geen datum - bijv. "14:23:05.123".
@@ -97,6 +97,7 @@ const createLogger = async () => {
       const esmImport = new Function("specifier", "return import(specifier)") as (specifier: string) => Promise<typeof import("@datalust/winston-seq")>;
       const {SeqTransport} = await esmImport("@datalust/winston-seq");
       transports.push(new SeqTransport({
+         level: seqNiveau(process.env.LOGGER_LEVEL),
          serverUrl: process.env.LOGGER_SERVER_URL,
          apiKey: process.env.LOGGER_API_KEY,
          format: winston.format.combine(

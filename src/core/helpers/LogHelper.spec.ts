@@ -1,5 +1,5 @@
 import {ArgumentsHost, Logger} from '@nestjs/common';
-import {logFailedRequest, maakLogFilter, maakNaamFilter} from './LogHelper';
+import {logFailedRequest, maakLogFilter, maakNaamFilter, seqNiveau} from './LogHelper';
 
 describe('logFailedRequest', () =>
 {
@@ -117,4 +117,10 @@ describe('maakNaamFilter (LOGGING_EXCLUDE_AUDIT)', () =>
    {
       expect(maakNaamFilter(['*'])('LedenService')).toBe(true);
    });
+});
+
+describe('seqNiveau', () =>
+{
+   it.each([['error', 'error'], ['warn', 'warn'], ['info', 'info'], ['verbose', 'info'], ['debug', 'info'], ['silly', 'info'], [undefined, 'info']])(
+      'LOGGER_LEVEL %s geeft %s', (niveau, verwacht) => expect(seqNiveau(niveau)).toBe(verwacht));
 });

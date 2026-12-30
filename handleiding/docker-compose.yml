@@ -91,7 +91,7 @@ services:
 
       LOGGER_SERVER_URL: http://dev-seq:5341    # logging naar dev-seq (Seq ingest-poort)
       LOGGER_API_KEY: "${LOGGER_API_KEY}"       # optioneel: Seq API key, leeg = zonder key
-      LOGGER_LEVEL: "${LOGGER_LEVEL}"           # niveau console + Seq (error, warn, info, verbose, debug)
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"           # niveau Seq (error, warn, info); verbose en debug gaan alleen naar het logbestand
       INSTANCE: dev                             # zichtbaar als 'Instance' in Seq
       TRUST_PROXY: "1"                          # alleen bereikbaar via Nginx Proxy Manager
       DOC_DIR: /data/documenten
@@ -224,7 +224,7 @@ services:
 
       # Logging sectie
       LOGGER_SERVER_URL: "http://dev-seq:5341"
-      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # error, warn, info; verbose en debug gaan alleen naar het logbestand (LOGGER_FILE_DIR)
 
       # applicatie sectie
       INSTANCE: "dev"
@@ -279,7 +279,7 @@ services:
 
       # Logging sectie
       LOGGER_SERVER_URL: "http://dev-seq:5341"
-      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # error, warn, info; verbose en debug gaan alleen naar het logbestand (LOGGER_FILE_DIR)
       ACCESS_LOG_DIR: /data/access-logs/
 
       # applicatie sectie
@@ -365,7 +365,7 @@ services:
 
       # Logging sectie
       LOGGER_SERVER_URL: "http://dev-seq:5341"
-      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # error, warn, info; verbose en debug gaan alleen naar het logbestand (LOGGER_FILE_DIR)
 
       # applicatie sectie
       INSTANCE: "dev"
@@ -416,7 +416,7 @@ services:
 
       # Logging sectie
       LOGGER_SERVER_URL: "http://dev-seq:5341"
-      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # error, warn, info; verbose en debug gaan alleen naar het logbestand (LOGGER_FILE_DIR)
 
       # applicatie sectie
       INSTANCE: "dev"
@@ -467,7 +467,7 @@ services:
 
       # Logging sectie
       LOGGER_SERVER_URL: "http://dev-seq:5341"
-      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # error, warn, info; verbose en debug gaan alleen naar het logbestand (LOGGER_FILE_DIR)
 
       # applicatie sectie
       INSTANCE: "dev"
@@ -518,7 +518,7 @@ services:
 
       # Logging sectie
       LOGGER_SERVER_URL: "http://dev-seq:5341"
-      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # info, verbose, debug
+      LOGGER_LEVEL: "${LOGGER_LEVEL}"      # error, warn, info; verbose en debug gaan alleen naar het logbestand (LOGGER_FILE_DIR)
 
       # applicatie sectie
       INSTANCE: "dev"

@@ -122,7 +122,7 @@
         <table>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
             <tbody>
-            <tr><td><code>LOGGER_LEVEL</code></td><td>Hoeveel er naar Seq en het logbestand gaat: <code>error</code>, <code>warn</code>, <code>info</code> (standaard), <code>verbose</code>, <code>debug</code> of <code>silly</code>. De console toont altijd vanaf <code>info</code>.</td></tr>
+            <tr><td><code>LOGGER_LEVEL</code></td><td>Hoeveel er naar Seq en het logbestand gaat: <code>error</code>, <code>warn</code>, <code>info</code> (standaard), <code>verbose</code>, <code>debug</code> of <code>silly</code>. De console en Seq krijgen nooit meer dan <code>info</code>; <code>verbose</code> en <code>debug</code> gaan alleen naar het logbestand.</td></tr>
             <tr><td><code>LOGGER_SERVER_URL</code>, <code>LOGGER_API_KEY</code></td><td>Logging ook naar Seq sturen, zie 4.5. Leeg = alleen de console.</td></tr>
             <tr><td><code>INSTANCE</code></td><td>Naam van deze installatie, bij ieder logbericht meegestuurd (standaard <code>Local</code>). Ook deel van de naam in de heartbeat (<code>Helios API/&lt;INSTANCE&gt;</code>, zie <a href="070-audit-mqtt.html#heartbeat">7.6</a>).</td></tr>
             <tr><td><code>LOGGER_FILE_DIR</code>, <code>LOGGER_FILE_LEVEL</code></td><td>Logging ook naar een bestand in deze (bestaande) map, met een eigen niveau.</td></tr>
@@ -254,7 +254,7 @@ MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
             <thead><tr><th>Waar</th><th>Wanneer</th><th>Niveau</th></tr></thead>
             <tbody>
             <tr><td><strong>Console</strong>: het venster waarin Helios.js draait (<code>npm start</code>, of <code>docker logs helios</code>)</td><td>Altijd</td><td>vanaf <code>info</code></td></tr>
-            <tr><td><strong>Seq</strong></td><td>Als <code>LOGGER_SERVER_URL</code> gezet is</td><td><code>LOGGER_LEVEL</code></td></tr>
+            <tr><td><strong>Seq</strong></td><td>Als <code>LOGGER_SERVER_URL</code> gezet is</td><td><code>LOGGER_LEVEL</code>, maar nooit meer dan <code>info</code></td></tr>
             <tr><td><strong>Logbestand</strong> <code>helios-api.log</code></td><td>Als <code>LOGGER_FILE_DIR</code> gezet is (maximaal 2 bestanden van 10 MB)</td><td><code>LOGGER_FILE_LEVEL</code>, anders <code>LOGGER_LEVEL</code></td></tr>
             </tbody>
         </table>
@@ -265,7 +265,7 @@ MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
         Zonder Seq komen de berichten in de console, het venster van <code>npm start</code> of de terminal van de editor.
         Voor ontwikkelen is dat vaak het handigst: je ziet direct wat er gebeurt. De console toont alleen <code>info</code>,
         waarschuwingen en fouten. Wil je ook de <code>debug</code> en <code>verbose</code> berichten zien (bijv. welke
-        functies met welke gegevens aangeroepen worden), gebruik dan Seq of het logbestand.
+        functies met welke gegevens aangeroepen worden), gebruik dan het logbestand: deze berichten gaan niet naar de console en niet naar Seq.
     </p>
 
     <h3>Seq</h3>
@@ -282,7 +282,7 @@ MQTT_PASSWORD=&lt;wachtwoord bij de broker&gt;</code></pre>
             <tr><td>Container</td><td><code>helios-logging</code> uit de <code>docker-compose.yml</code> van Helios.js (zie 3.6)</td><td><code>dev-seq</code> uit het compose voorbeeld (zie 2.5)</td></tr>
             <tr><td>Openen</td><td><a href="http://localhost:5341">http://localhost:5341</a>, zonder inloggen</td><td>via Nginx Proxy Manager, inloggen als <code>admin</code> met <code>SEQ_ADMIN_PASSWORD</code>. Alleen intern beschikbaar maken (access list).</td></tr>
             <tr><td><code>LOGGER_SERVER_URL</code></td><td><code>http://localhost:5341</code></td><td><code>http://dev-seq:5341</code> (staat al in het compose voorbeeld)</td></tr>
-            <tr><td><code>LOGGER_LEVEL</code></td><td><code>debug</code> voor alle details</td><td><code>info</code></td></tr>
+            <tr><td><code>LOGGER_LEVEL</code></td><td><code>info</code></td><td><code>info</code></td></tr>
             <tr><td><code>LOGGER_API_KEY</code></td><td>leeg</td><td>alleen als Seq een API key eist</td></tr>
             </tbody>
         </table>

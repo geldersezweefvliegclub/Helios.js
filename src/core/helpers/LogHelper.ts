@@ -24,6 +24,11 @@ export function logFailedRequest(logger: Logger, host: ArgumentsHost, status: nu
         logger.warn(bericht);
 }
 
+// Niveau voor Seq: LOGGER_LEVEL, maar nooit meer dan info. Verbose en debug gaan alleen naar het logbestand
+export function seqNiveau(loggerLevel: string | undefined): string {
+    return ['error', 'warn'].includes(loggerLevel ?? '') ? loggerLevel! : 'info';
+}
+
 // Maakt een filter voor IGNORE_LOGGING: een komma gescheiden lijst van "Class.method" of "Class" entries.
 // Onze logging conventie logt altijd "Class.method(args)" bij binnenkomst en "Class.method() => result" bij het
 // verlaten. Een entry met punt matcht een functie ("Class.method("), zonder punt elke functie van de class ("Class.").
