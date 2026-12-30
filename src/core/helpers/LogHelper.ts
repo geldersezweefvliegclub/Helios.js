@@ -29,6 +29,13 @@ export function seqNiveau(loggerLevel: string | undefined): string {
     return ['error', 'warn'].includes(loggerLevel ?? '') ? loggerLevel! : 'info';
 }
 
+// Waarschuwing als het logbestand op verbose of debug staat, maar er geen directory voor is; anders null
+export function logbestandWaarschuwing(fileDir: string | undefined, fileLevel: string | undefined): string | null {
+    if (fileDir || !['verbose', 'debug'].includes(fileLevel ?? ''))
+        return null;
+    return `LOGGER_FILE_LEVEL is ${fileLevel}, maar LOGGER_FILE_DIR is niet gezet: er is geen logbestand en ${fileLevel} meldingen gaan verloren`;
+}
+
 // Maakt een filter voor IGNORE_LOGGING: een komma gescheiden lijst van "Class.method" of "Class" entries.
 // Onze logging conventie logt altijd "Class.method(args)" bij binnenkomst en "Class.method() => result" bij het
 // verlaten. Een entry met punt matcht een functie ("Class.method("), zonder punt elke functie van de class ("Class.").

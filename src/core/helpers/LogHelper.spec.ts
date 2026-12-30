@@ -1,5 +1,5 @@
 import {ArgumentsHost, Logger} from '@nestjs/common';
-import {logFailedRequest, maakLogFilter, maakNaamFilter, seqNiveau} from './LogHelper';
+import {logbestandWaarschuwing, logFailedRequest, maakLogFilter, maakNaamFilter, seqNiveau} from './LogHelper';
 
 describe('logFailedRequest', () =>
 {
@@ -123,4 +123,13 @@ describe('seqNiveau', () =>
 {
    it.each([['error', 'error'], ['warn', 'warn'], ['info', 'info'], ['verbose', 'info'], ['debug', 'info'], ['silly', 'info'], [undefined, 'info']])(
       'LOGGER_LEVEL %s geeft %s', (niveau, verwacht) => expect(seqNiveau(niveau)).toBe(verwacht));
+});
+
+describe('logbestandWaarschuwing', () =>
+{
+   it.each([[undefined, 'verbose'], ['', 'verbose'], [undefined, 'debug'], ['', 'debug']])(
+      'LOGGER_FILE_DIR %p met niveau %s geeft een waarschuwing', (dir, niveau) => expect(logbestandWaarschuwing(dir, niveau)).toContain(`LOGGER_FILE_LEVEL is ${niveau}`));
+
+   it.each([['./log/', 'debug'], ['./log/', 'verbose'], ['', 'info'], ['', ''], [undefined, undefined]])(
+      'LOGGER_FILE_DIR %p met niveau %s geeft geen waarschuwing', (dir, niveau) => expect(logbestandWaarschuwing(dir, niveau)).toBeNull());
 });

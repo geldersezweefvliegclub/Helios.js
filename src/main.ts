@@ -18,7 +18,7 @@ import { dump }             from 'js-yaml';
 import {HeliosPrismaClientKnownRequestError} from "./core/helpers/HeliosPrismaClientKnownRequestError";
 import {HeliosPrismaClientDefaultError} from "./core/helpers/HeliosPrismaClientDefaultError";
 import {HeliosPrismaClientValidationError} from "./core/helpers/HeliosPrismaClientValidationError";
-import {maakLogFilter, seqNiveau} from "./core/helpers/LogHelper";
+import {logbestandWaarschuwing, maakLogFilter, seqNiveau} from "./core/helpers/LogHelper";
 import {maakAccessLog} from "./core/helpers/AccessLog";
 
 // Lokale tijd van de dag met milliseconden, geen datum - bijv. "14:23:05.123".
@@ -64,6 +64,11 @@ const createLogger = async () => {
    // Loggen naar een bestand is opt-in: als LOGGER_FILE_DIR niet is ingesteld, wordt file logging volledig overgeslagen.
    // Als de directory nog niet bestaat, wordt deze aangemaakt.
    const logFileDir = process.env.LOGGER_FILE_DIR;
+   const waarschuwing = logbestandWaarschuwing(logFileDir, process.env.LOGGER_FILE_LEVEL);
+   if (waarschuwing)
+   {
+      console.warn(waarschuwing);
+   }
    if (logFileDir)
    {
       try
