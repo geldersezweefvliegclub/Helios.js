@@ -55,9 +55,9 @@
         <table>
             <thead><tr><th>Lidtype</th><th>Inloggen</th><th>Google licentie</th></tr></thead>
             <tbody>
-            <tr><td>Studentenlid, Erelid, Lid, Jeugdlid, Private owner, Veteraan (600-605)</td><td>Google</td><td>Altijd</td></tr>
-            <tr><td>Donateur (606), Starttoren (614)</td><td>Google</td><td>De beheerder kiest</td></tr>
-            <tr><td>DDWV vlieger (625)</td><td>Google</td><td>Nooit</td></tr>
+            <tr><td>Studentenlid, Erelid, Lid, Jeugdlid, Private owner, Veteraan (600-605)</td><td>Google</td><td>Altijd, als <code>GMAIL</code> ingevuld is</td></tr>
+            <tr><td>Donateur (606)</td><td>Google</td><td>De beheerder kiest</td></tr>
+            <tr><td>Starttoren (614), DDWV vlieger (625)</td><td>Google</td><td>Nooit</td></tr>
             <tr><td>Systeem account (613)</td><td>Sleutel (<a href="345-koppelingen-sleutel.html">10.0</a>)</td><td>Niet van toepassing</td></tr>
             <tr><td>Alle andere, zoals Zusterclub (607), Rittenkaarthouder (608), Nieuw lid (609), Oprotkabel (610), Cursist (611),
                 Penningmeester (612), Wachtlijst (620) en SVS sleepvlieger (4144)</td><td>Nooit</td><td>Niet van toepassing</td></tr>
@@ -86,8 +86,10 @@
         licentie is:
     </p>
     <ul>
-        <li>Alleen leden en donateurs kunnen een licentie hebben.</li>
-        <li>Voor leden staat het altijd aan. In de lid editor van Pegasus is het vinkje dan grijs.</li>
+        <li>Alleen leden en donateurs kunnen een licentie hebben, en alleen als <code>GMAIL</code> ingevuld is. Zonder
+            <code>GMAIL</code> is er geen Google account: Helios.js zet het veld bij het opslaan altijd uit, en in de lid editor
+            van Pegasus is het vinkje dan leeg en grijs.</li>
+        <li>Voor leden met een <code>GMAIL</code> staat het altijd aan. In de lid editor van Pegasus is het vinkje dan grijs.</li>
         <li>Voor donateurs staat het uit, tot een <strong>beheerder</strong> het aanzet.</li>
         <li>Voor alle andere lidtypes (starttoren, DDWV vliegers, ...) staat het altijd uit. Helios.js zet dat zelf bij het
             opslaan; Pegasus toont het vinkje niet.</li>

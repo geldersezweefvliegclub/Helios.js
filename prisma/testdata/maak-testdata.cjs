@@ -107,7 +107,7 @@ function inserts(tabel, kolommen, rijen, blok = 50) {
          EMAIL: `${inlognaam}@example.org`,
          MOBIEL: `06-0000${String(id).slice(-4)}`,
          INLOGNAAM: inlognaam,
-         GOOGLE_LICENTIE: lidtype === LID,      // leden altijd, DDWV nooit, donateur: keuze van de beheerder
+         GOOGLE_LICENTIE: false,                // zonder GMAIL is er nooit een licentie
          ROLLEN_ID: rollen.length ? rollen.map(r => ROL[r]).join(',') : null,
          OPMERKINGEN: `Testaccount (${omschrijving}). Inlognaam: ${inlognaam}`,
       };

@@ -12,7 +12,7 @@ import {TypesGroep} from '../../core/enums/TypesGroep';
 
 describe('LedenService controle ROLLEN_ID', () =>
 {
-   const dbLid = {ID: 10, NAAM: 'Lid', LIDTYPE_ID: 602, LIDNR: '123'} as RefLid;
+   const dbLid = {ID: 10, NAAM: 'Lid', LIDTYPE_ID: 602, LIDNR: '123', GMAIL: 'een.lid'} as RefLid;
    const dbService = {
       refLid: {
          findUnique: jest.fn(async () => dbLid),
@@ -55,7 +55,7 @@ describe('LedenService controle ROLLEN_ID', () =>
 
    it('GOOGLE_LICENTIE: leden altijd aan, donateurs naar keuze, andere lidtypes altijd uit', async () =>
    {
-      const nieuw = async (data: object) => (await service.AddObject({NAAM: 'Nieuw', ...data} as never, 1)).GOOGLE_LICENTIE;
+      const nieuw = async (data: object) => (await service.AddObject({NAAM: 'Nieuw', GMAIL: 'nieuw.lid', ...data} as never, 1)).GOOGLE_LICENTIE;
       expect(await nieuw({LIDTYPE_ID: 602, GOOGLE_LICENTIE: false})).toBe(true);
       for (const lidtype of [607, 608, 609, 610, 611, 612, 613, 614, 620, 625, 4144])
          expect(await nieuw({LIDTYPE_ID: lidtype, GOOGLE_LICENTIE: true})).toBe(false);
@@ -83,9 +83,35 @@ describe('LedenService controle ROLLEN_ID', () =>
       expect(await wijzig(donateur, {EMAIL: 'a@b.nl'})).toBeUndefined();      // andere wijziging: licentie blijft staan
    });
 
+   it('GOOGLE_LICENTIE is altijd uit zonder GMAIL', async () =>
+   {
+      const nieuw = async (data: object) => (await service.AddObject({NAAM: 'Nieuw', GOOGLE_LICENTIE: true, GMAIL_VOORKEUR: true, ...data} as never, 1));
+      for (const lidtype of [602, 606])
+         for (const gmail of [undefined, null, '', ' '])
+            expect(await nieuw({LIDTYPE_ID: lidtype, GMAIL: gmail})).toMatchObject({GOOGLE_LICENTIE: false, GMAIL_VOORKEUR: false});
+
+      const wijzig = async (db: object, data: object) =>
+      {
+         dbService.refLid.findUnique.mockResolvedValueOnce({...dbLid, ...db});
+         await service.UpdateObject(10, data, 1);
+         return dbService.refLid.update.mock.lastCall![0].data;
+      };
+      const met = {GMAIL: 'een.lid', GOOGLE_LICENTIE: true, GMAIL_VOORKEUR: true}, zonder = {GMAIL: null, GOOGLE_LICENTIE: false};
+      for (const lidtype of [602, 606])
+      {
+         expect(await wijzig({...met, LIDTYPE_ID: lidtype}, {GMAIL: null})).toMatchObject({GOOGLE_LICENTIE: false, GMAIL_VOORKEUR: false});
+         expect((await wijzig({...zonder, LIDTYPE_ID: lidtype}, {GOOGLE_LICENTIE: true})).GOOGLE_LICENTIE).toBe(false);
+         expect((await wijzig({...met, GMAIL: null, LIDTYPE_ID: lidtype}, {EMAIL: 'a@b.nl'})).GOOGLE_LICENTIE).toBe(false);   // stond ten onrechte aan
+      }
+      // GMAIL alsnog ingevuld: een lid krijgt de licentie, bij een donateur kiest de beheerder
+      expect((await wijzig({...zonder, LIDTYPE_ID: 602}, {GMAIL: 'een.lid'})).GOOGLE_LICENTIE).toBe(true);
+      expect((await wijzig({...zonder, LIDTYPE_ID: 606}, {GMAIL: 'een.lid'})).GOOGLE_LICENTIE).toBeUndefined();
+      expect((await wijzig({...zonder, LIDTYPE_ID: 606}, {GMAIL: 'een.lid', GOOGLE_LICENTIE: true})).GOOGLE_LICENTIE).toBe(true);
+   });
+
    it('GMAIL_VOORKEUR kan niet aan zonder Google licentie, zoals bij DDWV vliegers', async () =>
    {
-      const nieuw = async (data: object) => (await service.AddObject({NAAM: 'Nieuw', GMAIL_VOORKEUR: true, ...data} as never, 1)).GMAIL_VOORKEUR;
+      const nieuw = async (data: object) => (await service.AddObject({NAAM: 'Nieuw', GMAIL: 'nieuw.lid', GMAIL_VOORKEUR: true, ...data} as never, 1)).GMAIL_VOORKEUR;
       expect(await nieuw({LIDTYPE_ID: 625})).toBe(false);
       expect(await nieuw({LIDTYPE_ID: 606})).toBe(false);
       expect(await nieuw({LIDTYPE_ID: 606, GOOGLE_LICENTIE: true})).toBe(true);

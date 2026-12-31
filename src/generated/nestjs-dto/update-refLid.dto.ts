@@ -523,7 +523,7 @@ export class UpdateRefLidDto {
   GMAIL_VOORKEUR?: boolean;
   @ApiProperty({
     description:
-      "Krijgt het Google account van het lid een Workspace licentie (mailbox, Drive)? Altijd true voor leden, voor donateurs in te stellen door de beheerder, voor alle andere lidtypes altijd false",
+      "Krijgt het Google account van het lid een Workspace licentie (mailbox, Drive)? Altijd true voor leden, voor donateurs in te stellen door de beheerder, voor alle andere lidtypes altijd false. Zonder GMAIL altijd false",
     type: "boolean",
     default: false,
     required: false,

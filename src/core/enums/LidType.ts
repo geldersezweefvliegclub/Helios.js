@@ -42,9 +42,11 @@ export const GOOGLE_LIDTYPES: ReadonlySet<number> = new Set([
 ]);
 
 // Alleen leden en donateurs kunnen een Google licentie hebben: leden altijd, bij een donateur kiest de beheerder (undefined).
-// Voor alle andere lidtypes staat GOOGLE_LICENTIE altijd uit
-export function vasteGoogleLicentie(lidtypeId: number): boolean | undefined
+// Voor alle andere lidtypes, en zonder Google account (GMAIL niet ingevuld), staat GOOGLE_LICENTIE altijd uit
+export function vasteGoogleLicentie(lidtypeId: number, gmail: string | null | undefined): boolean | undefined
 {
+   if (!gmail?.trim())
+      return false;
    if (LEDEN_LIDTYPES.has(lidtypeId))
       return true;
    return lidtypeId === LidType.Donateur ? undefined : false;

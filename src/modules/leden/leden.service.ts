@@ -161,7 +161,7 @@ export class LedenService extends IHeliosService
       await this.checkUniek('INLOGNAAM', data.INLOGNAAM as string | null | undefined);
       await this.checkUniek('GMAIL', data.GMAIL as string | null | undefined);
       await this.controleerRollen(data.ROLLEN_ID);
-      data.GOOGLE_LICENTIE = vasteGoogleLicentie(data.LIDTYPE_ID) ?? data.GOOGLE_LICENTIE ?? false;
+      data.GOOGLE_LICENTIE = vasteGoogleLicentie(data.LIDTYPE_ID, data.GMAIL) ?? data.GOOGLE_LICENTIE ?? false;
       if (!data.GOOGLE_LICENTIE)
          data.GMAIL_VOORKEUR = false;     // geen mailbox, zie UpdateObject
 
@@ -195,8 +195,9 @@ export class LedenService extends IHeliosService
          data.LIDNR = `90${id}`;
 
       // leden hebben altijd een Google licentie, bij een donateur kiest de beheerder (wordt iemand donateur, dan begint het
-      // op uit), alle andere lidtypes hebben er nooit een
-      const licentie = vasteGoogleLicentie(lidtypeId) ?? data.GOOGLE_LICENTIE ?? (lidtypeId === db.LIDTYPE_ID ? db.GOOGLE_LICENTIE : false);
+      // op uit), alle andere lidtypes en leden zonder GMAIL hebben er nooit een
+      const gmail = data.GMAIL !== undefined ? data.GMAIL as string | null : db.GMAIL;
+      const licentie = vasteGoogleLicentie(lidtypeId, gmail) ?? data.GOOGLE_LICENTIE ?? (lidtypeId === db.LIDTYPE_ID ? db.GOOGLE_LICENTIE : false);
       if (licentie !== db.GOOGLE_LICENTIE || data.GOOGLE_LICENTIE !== undefined)
          data.GOOGLE_LICENTIE = licentie;
 

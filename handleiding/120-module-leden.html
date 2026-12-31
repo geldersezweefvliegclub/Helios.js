@@ -178,7 +178,9 @@
             krijgt (<a href="060-autorisatie.html#licentie">6.2</a>). Alleen de beheerder mag het veld wijzigen. <code>AddObject</code>
             en <code>UpdateObject</code> zetten het voor leden altijd aan; bij een donateur kiest de beheerder (zonder
             keuze staat het uit), en voor alle andere lidtypes gaat het altijd uit (<code>vasteGoogleLicentie()</code> in
-            <code>LidType.ts</code>). Zonder licentie zetten ze ook <code>GMAIL_VOORKEUR</code> altijd uit: een DDWV vlieger heeft
+            <code>LidType.ts</code>). Zonder licentie zetten ze ook <code>GMAIL_VOORKEUR</code> altijd uit. Is <code>GMAIL</code>
+            niet ingevuld, dan gaat de licentie bij ieder lidtype uit, ook als het veld wordt meegestuurd; de migratie
+            <code>20261231120000_google_licentie_zonder_gmail</code> doet dat voor bestaande leden. Een DDWV vlieger heeft
             wel een <code>GMAIL</code> adres om in te loggen, maar geen mailbox.</li>
         <li>Leden toevoegen, verwijderen, herstellen en een nieuw lidnummer opvragen mag alleen de beheerder of de
             beheerder DDWV. De controller legt dat vast, naast de permissietabel.</li>
