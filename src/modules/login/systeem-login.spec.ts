@@ -184,6 +184,8 @@ describe('Login/Systeem', () =>
          await cli(['toevoegen', 'chat'], maakSleutelpaar().publiek);
          expect(sleutels).toHaveLength(2);
          await expect(cli(['toevoegen', 'chat'], maakSleutelpaar().prive)).rejects.toThrow('privésleutel');
+         await expect(cli(['toevoegen', 'chat'], '\n')).rejects.toThrow('invoer is leeg');
+         await expect(cli(['toevoegen', 'chat'], 'ssh-ed25519 AAAA test')).rejects.toThrow('PEM formaat');
          const ec = generateKeyPairSync('ec', {namedCurve: 'P-256'}).publicKey.export({type: 'spki', format: 'pem'}).toString();
          await expect(cli(['toevoegen', 'chat'], ec)).rejects.toThrow('Ed25519');
          await expect(cli(['maak', 'ddwv'])).rejects.toThrow('lidtype');

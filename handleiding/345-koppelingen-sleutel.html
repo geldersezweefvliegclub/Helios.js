@@ -123,6 +123,26 @@
 
 e6d50193e273  helios-sync           actief       laatst gebruikt nooit  server 2027</code></pre></li>
     </ol>
+    <h3 id="maak-toevoegen">Maak of toevoegen?</h3>
+    <p>
+        Het verschil is wie het sleutelpaar maakt. Gebruik <code>maak</code>, tenzij de koppeling op een andere computer draait.
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th></th><th><code>sleutel maak</code></th><th><code>sleutel toevoegen</code></th></tr></thead>
+            <tbody>
+            <tr><td>Wie maakt het paar</td><td>Helios.js</td><td>Jijzelf, met <code>openssl</code></td></tr>
+            <tr><td>Invoer</td><td>Geen</td><td>De publieke sleutel (<code>publiek.pem</code>)</td></tr>
+            <tr><td>Uitvoer</td><td>De privésleutel, voor <code>helios-sleutel.pem</code></td><td>Alleen een bevestiging</td></tr>
+            <tr><td>Commando</td><td><code>docker exec</code></td><td><code>docker exec -i</code></td></tr>
+            <tr><td>Wanneer</td><td>De koppeling draait op dezelfde server</td><td>De koppeling draait op een andere computer; de privésleutel blijft daar</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        In beide gevallen bewaart Helios.js alleen de publieke sleutel en werkt het inloggen hetzelfde. Na <code>maak</code> is
+        <code>toevoegen</code> niet meer nodig: de sleutel is dan al geregistreerd.
+    </p>
     <h3 id="opslag">Waar komt de sleutel terecht?</h3>
     <p>
         De privésleutel bewaart Helios.js niet. <code>sleutel maak</code> toont hem één keer, en met <code>&gt;</code> schrijf je
@@ -144,6 +164,13 @@ openssl pkey -in helios-sleutel.pem -pubout -out publiek.pem
 
 # op de server van Helios.js
 docker exec -i helios sleutel toevoegen helios-sync "andere computer" &lt; publiek.pem</code></pre>
+    <p>
+        De <code>-i</code> is nodig, anders krijgt het commando een lege invoer. Op een Mac kent de meegeleverde
+        <code>openssl</code> (LibreSSL) mogelijk geen Ed25519 (<code>Algorithm ed25519 not found</code>) en blijft
+        <code>publiek.pem</code> leeg; gebruik dan OpenSSL van Homebrew. Bij een lege invoer of een sleutel die geen PEM is
+        (bijvoorbeeld <code>ssh-ed25519 ...</code>) meldt <code>sleutel toevoegen</code> dat. Oudere versies geven dan
+        <code>error:1E08010C:DECODER routines::unsupported</code>.
+    </p>
 
     <h2 id="uitdelen">10.0.4 De sleutel bij de koppeling krijgen</h2>
     <p>

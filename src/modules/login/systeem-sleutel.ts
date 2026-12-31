@@ -36,7 +36,17 @@ export function maakSleutelpaar(): {prive: string, publiek: string} {
 export function leesPubliekeSleutel(pem: string): KeyObject {
    if (pem.includes('PRIVATE KEY'))
       throw new Error('Dit is een privésleutel, geef de publieke sleutel op');
-   const sleutel = createPublicKey(pem);
+   if (!pem.trim())
+      throw new Error('Geen publieke sleutel ontvangen: de invoer is leeg. Gebruik docker exec -i en controleer of het bestand niet leeg is');
+   let sleutel: KeyObject;
+   try
+   {
+      sleutel = createPublicKey(pem);
+   }
+   catch     // de melding van OpenSSL (DECODER routines::unsupported) zegt de gebruiker niets
+   {
+      throw new Error('Dit is geen geldige publieke sleutel in PEM formaat (-----BEGIN PUBLIC KEY-----, met de regeleinden)');
+   }
    if (sleutel.asymmetricKeyType !== 'ed25519')
       throw new Error(`Alleen Ed25519 sleutels worden ondersteund, niet ${sleutel.asymmetricKeyType}`);
    return sleutel;
