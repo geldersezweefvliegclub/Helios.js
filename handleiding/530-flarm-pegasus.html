@@ -25,11 +25,21 @@
     <h2 id="websocket">10.4.9.1 De websocket</h2>
     <p>
         flarm.js heeft een socket.io server op poort 3000 (<code>websocket.gateway.ts</code>). Pegasus maakt verbinding
-        met het adres in <code>flarm_url</code> (<a href="040-configuratie.html#pegasus">4.3</a>). Er is geen inloggen:
-        iedereen die het adres kan bereiken krijgt de berichten. Bij een nieuwe verbinding stuurt flarm.js meteen de
+        met het adres in <code>flarm_url</code> (<a href="040-configuratie.html#pegasus">4.3</a>). Pegasus
+        stuurt het Helios token van de gebruiker mee: alleen een ingelogde starttoren krijgt de berichten. Bij een nieuwe verbinding stuurt flarm.js meteen de
         status van alle gevolgde vliegtuigen, zodat Pegasus direct een volledig beeld heeft. Daarna gaan alleen
         wijzigingen over de verbinding, en iedere 5 minuten nog eens alles.
     </p>
+    <p>
+        flarm.js kan een eigen domein hebben, of achter de proxy op een pad staan, bijvoorbeeld
+        <code>https://&lt;domein&gt;/flarm/</code>. Pegasus verbindt dan met <code>/flarm/socket.io</code>. De proxy moet
+        het pad <code>/flarm/</code> weghalen en de websocket doorlaten. In Nginx Proxy Manager is dat een custom
+        location <code>/flarm/</code> met als host <code>&lt;flarm container&gt;/</code> (met <code>/</code> aan het
+        eind), poort 3000 en bij de geavanceerde instellingen:
+    </p>
+    <pre><code>proxy_set_header Upgrade $http_upgrade;
+proxy_set_header Connection $http_connection;
+proxy_http_version 1.1;</code></pre>
 
     <h2 id="wanneer">10.4.9.2 Welke vliegtuigen en wanneer</h2>
     <p>Om de verbinding rustig te houden bepaalt <code>PegasusService</code> per nieuw bericht of het verstuurd wordt:</p>
