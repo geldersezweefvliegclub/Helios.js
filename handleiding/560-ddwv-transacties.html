@@ -53,14 +53,11 @@
     <h2 id="wanneer">10.5.8.2 Wanneer de transacties gemaakt worden</h2>
     <p>
         De cron job (<code>TransactiesScheduler</code>, <code>CRON_TRANSACTIES</code>, standaard
-        <code>45 23 * 4-10 2-6</code>: om 23:45, dinsdag tot en met zaterdag, april tot en met oktober) start
+        <code>45 23 * * *</code>: iedere dag om 23:45, het hele jaar) start
         <code>TransactiesWorkflowService.run()</code> voor de datum van <em>gisteren</em>. De transacties van een
         vliegdag worden dus pas de dag erna gemaakt: de vluchten van maandag worden dinsdagavond geboekt. Zo heeft de
-        DDWV crew een dag extra om de gegevens in mijn.gezc.org (startlijst en aanmeldingen) kloppend te maken. Daarom
-        draait de cron job van dinsdag tot en met zaterdag en ook in oktober: 30 september wordt op 1 oktober geboekt.
-        Een cron expressie kan niet zeggen "1 april tot en met 1 oktober"; de cron job draait daarom heel oktober en
-        ook op 1 april (voor 31 maart), maar dat zijn volgens het rooster geen DDWV dagen en dan boekt de workflow
-        niets (stap 2). De workflow boekt alleen als alles klopt; anders boekt hij niets:
+        DDWV crew een dag extra om de gegevens in mijn.gezc.org (startlijst en aanmeldingen) kloppend te maken. Ook een
+        DDWV dag in het weekend wordt zo geboekt. Was het volgens het rooster geen DDWV dag, dan boekt de workflow niets (stap 2). De workflow boekt alleen als alles klopt; anders boekt hij niets:
     </p>
     <ol class="stappen">
         <li><strong>BEZWAAR_URL</strong> moet gezet zijn: zonder die url kan de mail aan de leden niet gemaakt worden,
