@@ -33,13 +33,25 @@
     <p>
         flarm.js kan een eigen domein hebben, of achter de proxy op een pad staan, bijvoorbeeld
         <code>https://&lt;domein&gt;/flarm/</code>. Pegasus verbindt dan met <code>/flarm/socket.io</code>. De proxy moet
-        het pad <code>/flarm/</code> weghalen en de websocket doorlaten. In Nginx Proxy Manager is dat een custom
-        location <code>/flarm/</code> met als host <code>&lt;flarm container&gt;/</code> (met <code>/</code> aan het
-        eind), poort 3000 en bij de geavanceerde instellingen:
+        het pad <code>/flarm/</code> weghalen en de websocket doorlaten. In Nginx Proxy Manager komt dit op het tabblad
+        Advanced van de proxy host:
     </p>
-    <pre><code>proxy_set_header Upgrade $http_upgrade;
-proxy_set_header Connection $http_connection;
-proxy_http_version 1.1;</code></pre>
+    <pre><code>location /flarm/ {
+  set $container &lt;flarm container&gt;;
+  rewrite ^/flarm/(.*)$ /$1 break;
+  proxy_http_version 1.1;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection $http_connection;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_set_header X-Forwarded-For $remote_addr;
+  proxy_pass http://$container:3000;
+}</code></pre>
+    <p>
+        Gebruik hiervoor geen Custom location: daar zoekt nginx het adres van de container alleen bij het laden op. Krijgt
+        de container bij een nieuwe versie een ander adres, dan komt <code>/flarm/</code> bij een andere container uit
+        totdat nginx herladen wordt. Met de variabele <code>$container</code> zoekt nginx het adres steeds opnieuw op.
+        Hetzelfde geldt voor de andere paden achter de proxy, zoals <code>/helios/</code>.
+    </p>
 
     <h2 id="wanneer">10.4.9.2 Welke vliegtuigen en wanneer</h2>
     <p>Om de verbinding rustig te houden bepaalt <code>PegasusService</code> per nieuw bericht of het verstuurd wordt:</p>
