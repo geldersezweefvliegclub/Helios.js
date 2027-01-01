@@ -1,0 +1,61 @@
+model OperVliegtuigBericht {
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @description Het unieke ID van het bericht
+  ID                 Int           @id @default(autoincrement()) @db.UnsignedMediumInt
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @description Unieke, niet te raden sleutel van het record (v7 GUID: oplopend, met willekeurig deel). De API vraagt records op en wijzigt ze met de GUID, niet met het ID
+  GUID               String        @unique(map: "GUID") @default(dbgenerated("(uuid_v7())")) @db.Char(36)
+  /// @DtoRelationIncludeId
+  /// @description Referentie naar het vliegtuig waar het bericht over gaat
+  VLIEGTUIG_ID       Int           @db.UnsignedMediumInt
+  /// @description Datum en tijd waarop het bericht in Google Chat geplaatst is
+  DATUM              DateTime      @db.DateTime(3)
+  /// @description De tekst van het bericht. Leeg als het bericht alleen een bijlage heeft
+  BERICHT            String?       @db.Text
+  /// @DtoRelationIncludeId
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @description Referentie naar het lid dat het bericht geplaatst heeft. Leeg als de afzender niet in de ledenlijst staat
+  GEPLAATST_DOOR_ID  Int?          @db.UnsignedMediumInt
+  /// @DtoRelationIncludeId
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @description Referentie naar de melding in het journaal waar het bericht bij hoort
+  JOURNAAL_ID        Int?          @db.UnsignedMediumInt
+  /// @description Unieke verwijzing naar het originele bericht, bijvoorbeeld de naam in Google Chat (spaces/.../messages/...) of de URL
+  /// @maxLength 255
+  /// @IsNotEmpty()
+  EXT_REF            String        @unique(map: "EXT_REF") @db.VarChar(255)
+  /// @description De thread (het gesprek) in Google Chat waar het bericht in staat (spaces/.../threads/...)
+  /// @maxLength 255
+  THREAD             String?       @db.VarChar(255)
+  /// @description Alle gegevens van het bericht zoals Google Chat ze levert, als JSON tekst
+  CHAT_BERICHT_JSON  String?       @db.LongText
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @description Is het record gemarkeerd als verwijderd
+  VERWIJDERD         Boolean       @default(false)
+  /// @DtoCreateOptional
+  /// @DtoUpdateOptional
+  /// @description Tijdstempel met de laatste wijziging van het record
+  LAATSTE_AANPASSING DateTime      @updatedAt
+  /// @DtoRelationCanConnectOnCreate
+  /// @DtoReadOnly
+  Vliegtuig          RefVliegtuig  @relation(fields: [VLIEGTUIG_ID], references: [ID], onDelete: Restrict, onUpdate: Restrict)
+  /// @DtoRelationCanConnectOnCreate
+  /// @DtoReadOnly
+  GeplaatstDoor      RefLid?       @relation(fields: [GEPLAATST_DOOR_ID], references: [ID], onDelete: Restrict, onUpdate: Restrict)
+  /// @DtoRelationCanConnectOnCreate
+  /// @DtoReadOnly
+  Journaal           OperJournaal? @relation(fields: [JOURNAAL_ID], references: [ID], onDelete: SetNull, onUpdate: Restrict)
+
+  @@index([DATUM], map: "DATUM")
+  @@index([GEPLAATST_DOOR_ID], map: "GEPLAATST_DOOR_ID")
+  @@index([JOURNAAL_ID], map: "JOURNAAL_ID")
+  @@index([THREAD], map: "THREAD")
+  @@index([VERWIJDERD], map: "VERWIJDERD")
+  @@index([VLIEGTUIG_ID], map: "VLIEGTUIG_ID")
+  @@map("oper_vliegtuig_berichten")
+}

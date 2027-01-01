@@ -95,6 +95,7 @@ model RefVliegtuig {
   /// @DtoRelationCanConnectOnCreate
   /// @DtoReadOnly
   Journaal                OperJournaal[]
+  Berichten               OperVliegtuigBericht[]
   Reserveringen           OperReservering[]
   /// @DtoRelationCanConnectOnCreate
   /// @DtoReadOnly

@@ -9,6 +9,7 @@ import {VliegtuigenModule} from "../vliegtuigen/vliegtuigen.module";
 @Module({
   imports: [AuthorisatieModule, HeliosCoreModule, LedenModule, VliegtuigenModule],
   controllers: [JournaalController],
-  providers: [JournaalService]
+  providers: [JournaalService],
+  exports: [JournaalService]
 })
 export class JournaalModule {}

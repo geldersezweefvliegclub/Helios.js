@@ -367,6 +367,16 @@ const HOOFDSTUKKEN = [
             {id: 'service', titel: "Service"},
         ],
     },
+    {
+        nr: '9.27', titel: "Vliegtuigberichten", pagina: '342-module-vliegtuig-berichten.html', groep: 'Operationele data',
+        paragrafen: [
+            {id: 'tabel', titel: "Tabel en DTO's"},
+            {id: 'swagger', titel: "Swagger"},
+            {id: 'controller', titel: "Controller"},
+            {id: 'service', titel: "Service"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
     // hoofdstuk 10: de koppelingen (10.x), in de zijbalk onder het kopje Koppelingen. 10.0 geldt voor alle koppelingen
     {
         nr: '10.0', titel: "Inloggen met een sleutel", pagina: '345-koppelingen-sleutel.html', blok: 'Koppelingen',

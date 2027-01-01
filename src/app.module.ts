@@ -16,6 +16,7 @@ import {VliegtuigenModule} from './modules/vliegtuigen/vliegtuigen.module';
 import {CompetentiesModule} from './modules/competenties/competenties.module';
 import {AgendaModule} from './modules/agenda/agenda.module';
 import {JournaalModule} from './modules/journaal/journaal.module';
+import {VliegtuigBerichtenModule} from './modules/vliegtuig-berichten/vliegtuig-berichten.module';
 import {DocumentenModule} from './modules/documenten/documenten.module';
 import {WinterwerkModule} from './modules/winterwerk/winterwerk.module';
 import {DagInfoModule} from './modules/dag-info/dag-info.module';
@@ -73,6 +74,7 @@ import config from './config/configuration';
       CompetentiesModule,
       AgendaModule,
       JournaalModule,
+      VliegtuigBerichtenModule,
       DocumentenModule,
       WinterwerkModule,
       DagInfoModule,

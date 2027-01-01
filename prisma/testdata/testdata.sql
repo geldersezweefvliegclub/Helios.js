@@ -2,7 +2,7 @@
 -- Testgegevens voor een lokale ontwikkelomgeving van Helios.js
 --
 -- Bevat:
---   * de referentiegegevens: typegroepen (26), types (391), toegangsrechten / ref_permissie (269) en
+--   * de referentiegegevens: typegroepen (26), types (391), toegangsrechten / ref_permissie (275) en
 --     competenties (306), overgenomen uit de database van de club (stand 2026-12-04)
 --     Gemaakt met prisma/testdata/maak-testdata.cjs (npm run testdata:maak)
 --   * dummy vliegtuigen: 5 clubvliegtuigen, 1 sleepvliegtuig en 2 privévliegtuigen (fictieve registraties)
@@ -1074,6 +1074,12 @@ VALUES
     (2750, 'Types.GetObjects', 0, NOW(3)),
     (2750, 'TypesGroepen.GetObject', 0, NOW(3)),
     (2750, 'TypesGroepen.GetObjects', 0, NOW(3)),
+    (613, 'VliegtuigBerichten.AddObject', 0, NOW(3)),
+    (613, 'VliegtuigBerichten.GetObject', 0, NOW(3)),
+    (2750, 'VliegtuigBerichten.GetObject', 0, NOW(3)),
+    (613, 'VliegtuigBerichten.GetObjects', 0, NOW(3)),
+    (2750, 'VliegtuigBerichten.GetObjects', 0, NOW(3)),
+    (613, 'VliegtuigBerichten.UpdateObject', 0, NOW(3)),
     (2750, 'Vliegtuigen.AddObject', 0, NOW(3)),
     (2750, 'Vliegtuigen.GetObject', 0, NOW(3)),
     (613, 'Vliegtuigen.GetObjects', 0, NOW(3)),

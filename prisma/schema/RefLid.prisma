@@ -221,6 +221,7 @@ model RefLid {
   JournaalMelder       OperJournaal[]    @relation("oper_journaal_MELDER_IDToref_leden")
   JournaalTechnicus    OperJournaal[]    @relation("oper_journaal_TECHNICUS_IDToref_leden")
   JournaalAfgetekend   OperJournaal[]    @relation("oper_journaal_AFGETEKEND_IDToref_leden")
+  VliegtuigBerichten   OperVliegtuigBericht[]
   Document             HeliosDocument[]  @relation("RefLid")
   Progressie           OperProgressie[]  @relation("oper_progressie_LID_IDToref_leden")
   ProgressieIngevoerd  OperProgressie[]  @relation("oper_progressie_INSTRUCTEUR_IDToref_leden")

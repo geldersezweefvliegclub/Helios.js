@@ -31,6 +31,7 @@ const TABEL_PER_SERVICE: Record<string, string> = {
    TransactiesService: 'oper_transacties',
    TypesGroepenService: 'ref_types_groepen',
    TypesService: 'ref_types',
+   VliegtuigBerichtenService: 'oper_vliegtuig_berichten',
    VliegtuigenService: 'ref_vliegtuigen',
    WinterwerkService: 'oper_winterwerk',
 };

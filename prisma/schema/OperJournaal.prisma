@@ -83,6 +83,7 @@ model OperJournaal {
   /// @DtoRelationCanConnectOnCreate
   /// @DtoReadOnly
   Afgetekend         RefLid?       @relation("oper_journaal_AFGETEKEND_IDToref_leden", fields: [AFGETEKEND_ID], references: [ID], onDelete: Restrict, onUpdate: Restrict, map: "oper_journaal_ibfk_7")
+  VliegtuigBerichten OperVliegtuigBericht[]
 
   @@index([AFGETEKEND_ID], map: "AFGETEKEND_ID")
   @@index([CATEGORIE_ID], map: "CATEGORIE_ID")

@@ -200,6 +200,7 @@ async function bootstrap()
    }
 
    app.use('/Documenten/SaveObject', json({limit: '120mb'}));
+   app.use('/VliegtuigBerichten/SaveObject', json({limit: '1mb'}));   // CHAT_BERICHT_JSON kan groter zijn dan de standaard 100kb
    app.use(json());
    app.use(urlencoded({extended: true}));
     app.enableCors({
