@@ -241,7 +241,7 @@ services:
       - dev-backend
       - dev-proxy
 
-  # ---------- helios2chat: journaal naar Google Chat (hoofdstuk 40-42) ----------
+  # ---------- helios2chat: journaal en herinnering voor diensten naar Google Chat (hoofdstuk 40-42) ----------
   dev-helios2chat:
     image: gezc/helios2chat:latest
     container_name: dev-helios2chat
@@ -272,6 +272,10 @@ services:
       GOOGLE_CHAT_VERIFY: "true"
       GOOGLE_CHAT_KOPPELINGEN: "/data/chat-koppelingen.json"
       VERZENDEN_CHAT: "false"               # Voor productie: true, voor dev: false (dan wordt er alleen gelogd wat er verstuurd zou worden)
+      #GOOGLE_DOMAIN: "gezc.org"            # domein van de Google accounts van de leden
+
+      # Cron sectie: pas cron alleen aan als er een goede reden is, anders wordt de default in de code gebruikt
+      #CRON_HERINNERING_DIENSTEN: "0 20 * * *"
 
       # E-mail sectie
       MAIL_LOG_DIR: "/data/mail-log"        # niet verstuurde mails (NODE_ENV niet production/productie) als HTML bestand
@@ -299,7 +303,7 @@ services:
       - dev-backend
       - dev-proxy
 
-  # ---------- helios2email: e-mail en sms bij wijzigingen en op vaste tijden (hoofdstuk 43-49) ----------
+  # ---------- helios2email: e-mail bij wijzigingen en op vaste tijden (hoofdstuk 43-49) ----------
   dev-helios2email:
     image: gezc/helios2email:latest
     container_name: dev-helios2email
@@ -323,10 +327,6 @@ services:
       GOOGLE_CREDENTIALS_PATH: "/data/google-sa.json"     # downloaden via https://console.cloud.google.com/iam-admin/serviceaccounts
       GOOGLE_ADMIN_EMAIL: "${EMAIL_STARTADMIN}"
 
-      # instellingen voor SMS (MessageBird), dev: zonder MESSAGEBIRD_API_KEY
-      MESSAGEBIRD_ORIGINATOR: "GeZC"
-      VERZENDEN_SMS: "false"                # Voor productie: true, voor dev: false (dan wordt er alleen gelogd wat er verstuurd zou worden)
-
       # Cron sectie: pas cron alleen aan als er een goede reden is, anders wordt de default in de code gebruikt
       #CRON_DAGINFO: "30 22 * * *"
       #CRON_HERINNERING_DAGINFO: "30 19 * * *"
@@ -342,7 +342,6 @@ services:
       #CRON_DDWV: "55 21 * * *"
       #CRON_FACTUREN: "55 23 * * *"
       #CRON_HERINNERING_DIENSTEN: "0 19 * * *"
-      #CRON_HERINNERING_DIENSTEN_SMS: "0 20 * * *"
       #CRON_DTO_VLUCHTEN: "30 5 1 4-10 *"
       #CRON_DBO_MAANDOVERZICHT: "50 3 1 4-11 *"
 

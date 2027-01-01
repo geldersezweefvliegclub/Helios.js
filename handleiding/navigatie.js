@@ -474,6 +474,23 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
+        nr: '10.2.9', titel: "Herinnering diensten in Google Chat", pagina: '425-chat-diensten.html', blok: 'Koppelingen', koppeling: 'helios2chat',
+        paragrafen: [
+            {id: 'bericht', titel: "Het bericht"},
+            {id: 'configuratie', titel: "Configuratie"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
+    {
+        nr: '10.2.10', titel: "Bericht na een landing in Google Chat", pagina: '427-chat-start-info.html', blok: 'Koppelingen', koppeling: 'helios2chat',
+        paragrafen: [
+            {id: 'wanneer', titel: "Wanneer een bericht"},
+            {id: 'bericht', titel: "Het bericht"},
+            {id: 'configuratie', titel: "Configuratie"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
+        ],
+    },
+    {
         nr: '10.3', titel: "helios2email", pagina: '430-email.html', blok: 'Koppelingen', koppeling: 'helios2email',
         paragrafen: [
             {id: 'wat', titel: "Welke berichten"},
@@ -513,7 +530,6 @@ const HOOFDSTUKKEN = [
         nr: '10.3.10', titel: "Herinnering diensten", pagina: '470-email-diensten.html', blok: 'Koppelingen', koppeling: 'helios2email',
         paragrafen: [
             {id: 'email', titel: "E-mail, drie dagen vooraf"},
-            {id: 'sms', titel: "SMS, de avond vooraf"},
         ],
     },
     {

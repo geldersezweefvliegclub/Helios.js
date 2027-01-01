@@ -123,15 +123,15 @@
             </tr>
             <tr>
                 <td><strong>helios2email</strong></td>
-                <td>Stuurt e-mail en SMS op basis van de gegevens in Helios: dagrapport, logboek en startlijst,
+                <td>Stuurt e-mail op basis van de gegevens in Helios: dagrapport, logboek en startlijst,
                     medical en bevoegdheid, herinneringen voor diensten, financiële overzichten en berichten over leden en
                     opleiding. Zie <a href="430-email.html">paragraaf 10.3</a>.</td>
                 <td>Node.js, NestJS</td>
             </tr>
             <tr>
                 <td><strong>helios2chat</strong></td>
-                <td>Koppelt Helios aan Google Chat: zet de meldingen uit het journaal in Google Chat en verwerkt acties uit Google
-                    Chat in Helios. Zie <a href="400-chat.html">paragraaf 10.2</a>.</td>
+                <td>Koppelt Helios aan Google Chat: zet de meldingen uit het journaal in Google Chat, herinnert leden de avond
+                    vooraf aan hun dienst, stuurt na een landing de geregistreerde vlucht aan vlieger en inzittende en verwerkt acties uit Google Chat in Helios. Zie <a href="400-chat.html">paragraaf 10.2</a>.</td>
                 <td>Node.js, NestJS</td>
             </tr>
             <tr>
@@ -353,8 +353,7 @@ networks:
             heeft daar geen instelling voor nodig: de publieke sleutels staan in de database.</li>
         <li><strong>Productie</strong> — vervang <code>dev-</code>, <code>INSTANCE</code>, de domeinnamen en
             <code>OGN_APRS_USER</code>, zet <code>NODE_ENV</code> op <code>production</code>, zet
-            <code>VERZENDEN_CHAT</code> en <code>VERZENDEN_SMS</code> aan (met <code>MESSAGEBIRD_API_KEY</code>) en vul bij
-            helios-sync <code>GOOGLE_DOMAIN</code> in. Gebruik andere wachtwoorden en sleutels dan in de testinstallatie.</li>
+            <code>VERZENDEN_CHAT</code> aan en vul bij helios-sync <code>GOOGLE_DOMAIN</code> in. Gebruik andere wachtwoorden en sleutels dan in de testinstallatie.</li>
     </ul>
     <pre><code id="compose-inhoud">Laden...</code></pre>
     <h2 id="extern">2.6 Externe componenten configureren</h2>

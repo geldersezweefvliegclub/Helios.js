@@ -16,8 +16,7 @@
 <main>
     <h1>10.3 helios2email</h1>
     <p>
-        helios2email is een losse applicatie (NestJS, zonder REST API) die op vaste tijden e-mails en SMS berichten
-        verstuurt met gegevens uit Helios: dagrapporten, logboeken, herinneringen voor diensten en medical, en overzichten
+        helios2email is een losse applicatie (NestJS, zonder REST API) die op vaste tijden e-mails verstuurt met gegevens uit Helios: dagrapporten, logboeken, herinneringen voor diensten en medical, en overzichten
         voor functionarissen. De broncode staat in de repository
         <a href="https://github.com/geldersezweefvliegclub/helios2email">helios2email</a>. Deze paragraaf beschrijft de
         werking in het algemeen; paragraaf 10.3.7 tot en met 10.3.12 beschrijven de berichten, gegroepeerd per onderwerp.
@@ -38,8 +37,7 @@
             <tr><td>Vlucht zonder geldig medical</td><td>Vlieger, kopie CIMT</td><td>Dagelijks 22:05</td><td><a href="460-email-medical.html#geen-medical">10.3.9.1</a></td></tr>
             <tr><td>Medical verloopt</td><td>Lid van wie het medical binnen 61 dagen verloopt</td><td>1e van de maand 03:00</td><td><a href="460-email-medical.html#verlopen">10.3.9.2</a></td></tr>
             <tr><td>Vlucht zonder bevoegdheid</td><td>Vlieger, kopie CIMT</td><td>Staat uit</td><td><a href="460-email-medical.html#bevoegdheid">10.3.9.3</a></td></tr>
-            <tr><td>Herinnering dienst (e-mail)</td><td>Ieder lid met een dienst over 3 dagen</td><td>Dagelijks 19:00</td><td><a href="470-email-diensten.html#email">10.3.10.1</a></td></tr>
-            <tr><td>Herinnering dienst (SMS)</td><td>Ieder lid met een dienst morgen (alleen clubdag)</td><td>Dagelijks 20:00</td><td><a href="470-email-diensten.html#sms">10.3.10.2</a></td></tr>
+            <tr><td>Herinnering dienst</td><td>Ieder lid met een dienst over 3 dagen</td><td>Dagelijks 19:00</td><td><a href="470-email-diensten.html">10.3.10</a></td></tr>
             <tr><td>Vluchten niet-leden</td><td>Penningmeester</td><td>Dagelijks 23:30</td><td><a href="480-email-financieel.html#penningmeester">10.3.11.1</a></td></tr>
             <tr><td>Startlijst DDWV</td><td>DDWV beheerder</td><td>Dagelijks 21:55</td><td><a href="480-email-financieel.html#ddwv">10.3.11.2</a></td></tr>
             <tr><td>Facturen</td><td>Penningmeester</td><td>Dagelijks 23:55</td><td><a href="480-email-financieel.html#facturen">10.3.11.3</a></td></tr>
@@ -52,13 +50,13 @@
     </div>
 
     <h2 id="werking">10.3.2 Hoe het werkt</h2>
-    <p>Ieder bericht heeft een eigen map onder <code>src/e-mail</code> (of <code>src/sms</code>) met steeds dezelfde opbouw:</p>
+    <p>Ieder bericht heeft een eigen map onder <code>src/e-mail</code> met steeds dezelfde opbouw:</p>
     <div class="tabel-scroll"><table class="functies twee">
         <thead><tr><th>Bestand</th><th>Bedoeling</th></tr></thead>
         <tbody>
         <tr><td><code>*.scheduler.ts</code></td><td>Cron job (<code>@Cron</code>) die op het ingestelde tijdstip de workflow start. De tijdzone is <code>CRON_TIMEZONE</code>.</td></tr>
         <tr><td><code>*-workflow.service.ts</code></td><td>Logt in bij Helios.js, haalt de gegevens op, bepaalt wie een bericht krijgt en verstuurt het.</td></tr>
-        <tr><td><code>*-mail.builder.ts</code></td><td>Maakt de HTML (of SMS tekst): vult een template uit de map <code>templates</code> met de gegevens.</td></tr>
+        <tr><td><code>*-mail.builder.ts</code></td><td>Maakt de HTML: vult een template uit de map <code>templates</code> met de gegevens.</td></tr>
         <tr><td><code>*.module.ts</code></td><td>NestJS module; wordt geregistreerd in <code>src/app.module.ts</code>.</td></tr>
         </tbody>
     </table></div>
@@ -82,8 +80,6 @@
             dagen; die worden in het geheugen bijgehouden, na een herstart dus niet meer. Hiervoor heeft het service account
             ook de scope <code>gmail.readonly</code> nodig; zonder die scope wordt de controle met een waarschuwing
             uitgeschakeld. Een ongeldig adres, een geweigerd adres en een niet afgeleverde mail komen als waarschuwing in de log.</li>
-        <li><strong>SMS.</strong> De <code>MessageBirdService</code> verstuurt SMS berichten via de REST API van MessageBird
-            (<a href="470-email-diensten.html#sms">10.3.10.2</a>).</li>
         <li><strong>MQTT.</strong> helios2email abonneert alleen op <code>gezc/helios</code>
             (<a href="070-audit-mqtt.html#mqtt">7.3</a>) en gebruikt daarvan alleen de wijzigingen van
             <code>ref_leden</code>, voor de welkomstmail (<a href="490-email-leden.html#welkom">10.3.12.1</a>). Alle andere
@@ -117,7 +113,7 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
         <table>
             <thead><tr><th>Endpoint</th><th>Waarvoor</th></tr></thead>
             <tbody>
-            <tr><td><code>Leden.GetObjects</code></td><td>Bijna alle berichten: e-mailadres, mobiel, medical, lidtype van de leden</td></tr>
+            <tr><td><code>Leden.GetObjects</code></td><td>Bijna alle berichten: e-mailadres, mobiel nummer (10.3.12.2), medical, lidtype van de leden</td></tr>
             <tr><td><code>Audit.GetObjects</code></td><td>Gewijzigde dagrapporten (10.3.7) en transacties met een factuurnummer (10.3.11.3, 10.3.11.4)</td></tr>
             <tr><td><code>Daginfo.GetObjects</code>, <code>DagRapporten.GetObjects</code></td><td>Dagrapport (10.3.7.1)</td></tr>
             <tr><td><code>Rooster.GetObject</code>, <code>Rooster.GetObjects</code></td><td>Is het een clubdag of DDWV dag; clubdagen van een maand (10.3.12.3)</td></tr>
@@ -132,7 +128,7 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
         <strong>Afgeschermde velden.</strong> <code>Leden.GetObjects</code> schermt velden af
         (<a href="060-autorisatie.html#velden">6.7</a>). Die afscherming geldt niet voor een systeem account: het
         account krijgt alle gegevens van een lid, ook van leden met <code>PRIVACY</code>, behalve de
-        inlognaam. Zo werken de medical controles (10.3.9), de SMS herinnering (10.3.10.2), het overzicht vluchten niet-leden
+        inlognaam. Zo werken de medical controles (10.3.9), het overzicht vluchten niet-leden
         (10.3.11.1) en het DTO overzicht (10.3.12.2) voor alle leden.
     </div>
 
@@ -156,8 +152,6 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
             <tr><td><code>TEMPLATE_PATH</code></td><td>Map met de HTML templates en het logo, standaard <code>./templates</code>.</td></tr>
             <tr><td><code>NODE_ENV</code></td><td>Alleen met <code>production</code> of <code>productie</code> wordt er e-mail verstuurd; de Docker image zet <code>production</code>. Anders wordt iedere mail opgeslagen als HTML bestand in <code>MAIL_LOG_DIR</code> (<a href="040-configuratie.html#email-omgeving">4.5</a>).</td></tr>
             <tr><td><code>MAIL_LOG_DIR</code></td><td>Map waarin een niet verstuurde mail als HTML bestand komt, standaard <code>./mail-log/</code>, wordt zo nodig aangemaakt (<a href="040-configuratie.html#email-omgeving">4.5</a>).</td></tr>
-            <tr><td><code>VERZENDEN_SMS</code></td><td><code>false</code> = geen SMS versturen, alleen loggen. Staat los van <code>NODE_ENV</code>: zet hem bij het ontwikkelen zelf op <code>false</code>.</td></tr>
-            <tr><td><code>MESSAGEBIRD_API_KEY</code>, <code>MESSAGEBIRD_ORIGINATOR</code></td><td>SMS via MessageBird: API key en afzendernaam (standaard <code>GeZC</code>).</td></tr>
             <tr><td><code>CRON_...</code></td><td>Tijdstip per bericht, als cron expressie; zie de tabel hieronder.</td></tr>
             <tr><td><code>FACTUUR_BERICHT_LID</code></td><td><code>false</code> = geen factuurbericht aan leden (<a href="480-email-financieel.html#factuurbericht">10.3.11.4</a>); standaard aan.</td></tr>
             <tr><td><code>CRON_TIMEZONE</code></td><td>Tijdzone van de cron jobs, standaard <code>Europe/Amsterdam</code>.</td></tr>
@@ -186,8 +180,7 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
             <tr><td><code>CRON_VLUCHT_GEEN_MEDICAL</code></td><td><code>5 22 * * *</code></td><td>Vlucht zonder geldig medical</td></tr>
             <tr><td><code>CRON_MEDICAL_VERLOPEN</code></td><td><code>0 3 1 * *</code></td><td>Medical verloopt</td></tr>
             <tr><td><code>CRON_VLUCHT_BEVOEGHEID</code></td><td><code>10 21 * * *</code></td><td>Vlucht zonder bevoegdheid</td></tr>
-            <tr><td><code>CRON_HERINNERING_DIENSTEN</code></td><td><code>0 19 * * *</code></td><td>Herinnering dienst (e-mail)</td></tr>
-            <tr><td><code>CRON_HERINNERING_DIENSTEN_SMS</code></td><td><code>0 20 * * *</code></td><td>Herinnering dienst (SMS)</td></tr>
+            <tr><td><code>CRON_HERINNERING_DIENSTEN</code></td><td><code>0 19 * * *</code></td><td>Herinnering dienst</td></tr>
             <tr><td><code>CRON_PENNINGMEESTER</code></td><td><code>30 23 * * *</code></td><td>Vluchten niet-leden</td></tr>
             <tr><td><code>CRON_DDWV</code></td><td><code>55 21 * * *</code></td><td>Startlijst DDWV</td></tr>
             <tr><td><code>CRON_FACTUREN</code></td><td><code>55 23 * * *</code></td><td>Facturen</td></tr>
@@ -214,7 +207,6 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
             <code>ICT_EMAIL</code>. De workflow stopt dan; de berichten die al verstuurd zijn blijven verstuurd.</li>
         <li>Heeft een lid dat een persoonlijke mail moet krijgen geen (geldig) e-mailadres, dan krijgt ICT (soms met CIMT in kopie)
             een mail met het verzoek dat aan te vullen. De andere leden krijgen hun mail gewoon.</li>
-        <li>Een mislukte SMS wordt gelogd; de volgende SMS wordt wel verstuurd.</li>
         <li>helios2email verstuurt een heartbeat op <code>gezc/heartbeat/helios2email/&lt;INSTANCE&gt;</code>, iedere minuut
             en direct na een fout (<a href="070-audit-mqtt.html#heartbeat">7.6</a>). In Pegasus is de status te zien bij
             Systeemstatus (<a href="340-module-systeem-status.html">paragraaf 9.26</a>).</li>
@@ -231,7 +223,6 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
             <tbody>
             <tr><td><code>src/cron</code></td><td>Cron jobs met de hand starten: <code>@Cronjob</code> (het schema en de naam), <code>CronService</code> (Unix socket) en <code>cron.cli.ts</code> (de opdracht <code>cron</code>).</td></tr>
             <tr><td><code>src/e-mail/&lt;bericht&gt;</code></td><td>Per e-mail de scheduler, workflow, mail builder en module (zie <a href="#werking">10.3.2</a>).</td></tr>
-            <tr><td><code>src/sms</code></td><td><code>MessageBirdService</code> en de SMS herinnering voor diensten.</td></tr>
             <tr><td><code>src/helios/services</code></td><td>De REST API van Helios.js: <code>APIService</code>, <code>LoginService</code> en een service per module (<code>LedenService</code>, <code>StartlijstService</code>, <code>AuditService</code>, ...). <code>LedenService</code> houdt de ledenlijst 5 minuten in het geheugen en zoekt leden daarin op ID op.</td></tr>
             <tr><td><code>src/helios/mqtt</code></td><td><code>MqttService</code> (verbinding, <code>ref_leden</code> events), de heartbeat en <code>HealthServer</code> (<code>GET /Health</code>).</td></tr>
             <tr><td><code>src/google</code></td><td><code>GoogleService</code>: versturen via de Gmail API.</td></tr>

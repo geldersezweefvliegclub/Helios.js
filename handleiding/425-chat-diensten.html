@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Herinnering diensten in Google Chat</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>10.2.9 Herinnering diensten in Google Chat</h1>
+    <p>
+        Leden met een dienst in het rooster (<a href="190-module-diensten.html">paragraaf 9.11</a>) krijgen op een clubdag de
+        avond ervoor een direct bericht van de Chat app. Drie dagen van tevoren hebben ze al een e-mail van helios2email
+        gehad (<a href="470-email-diensten.html">paragraaf 10.3.10</a>). Zie <a href="400-chat.html">paragraaf 10.2</a> voor
+        de algemene werking.
+    </p>
+
+    <h2 id="bericht">10.2.9.1 Het bericht</h2>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Wanneer</td><td>Dagelijks 20:00 (<code>CRON_HERINNERING_DIENSTEN</code>), voor de diensten van morgen, alleen als morgen een clubdag is.</td></tr>
+            <tr><td>Aan</td><td>Het Google Workspace account (<code>GMAIL</code>) van ieder lid met een dienst morgen, een eigen bericht per dienst.</td></tr>
+            <tr><td>Tekst</td><td>"Beste &lt;voornaam&gt;, Morgen &lt;dag dd-mm-jjjj&gt; staat voor jou de dienst &lt;type&gt; ingeroosterd. Dit bericht sturen we als herinnering. Tot morgen"</td></tr>
+            <tr><td>Gegevens</td><td><code>Rooster/GetObjects</code>, <code>Diensten/GetObjects</code>, <code>Leden/GetObjects</code></td></tr>
+            <tr><td>Code</td><td><code>src/herinnering_diensten</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="configuratie">10.2.9.2 Configuratie</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>CRON_HERINNERING_DIENSTEN</code></td><td>Tijdstip als cron expressie, standaard <code>0 20 * * *</code>, in de tijdzone <code>CRON_TIMEZONE</code>. helios2email heeft een instelling met dezelfde naam, voor de e-mail.</td></tr>
+            <tr><td><code>GOOGLE_DOMAIN</code></td><td>Domein van het <code>GMAIL</code> adres van een lid, standaard <code>gezc.org</code>.</td></tr>
+            <tr><td><code>VERZENDEN_CHAT</code></td><td><code>false</code> = geen Chat berichten versturen, alleen loggen. Geldt ook voor het journaal (<a href="410-chat-journaal.html#configuratie">10.2.7.5</a>).</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>In Google, naast de Chat app uit <a href="410-chat-journaal.html#configuratie">10.2.7.5</a>:</p>
+    <ul>
+        <li>Het service account heeft domain-wide delegation nodig voor de scope
+            <code>https://www.googleapis.com/auth/chat.spaces.create</code>. Daarmee opent helios2chat het directe gesprek
+            namens het lid; het bericht zelf komt van de Chat app.</li>
+        <li>De Chat app moet beschikbaar zijn voor alle leden: zet in de Google Cloud console bij Google Chat API &rarr;
+            <em>Configuration</em> &rarr; <em>Visibility</em> de Google groep met alle leden, en ook
+            <code>beheerder</code> uit <code>chat-koppelingen.json</code>. Wie er niet in staat, krijgt geen bericht; in de
+            log staat dan <code>Developer permission settings do not support this action</code>.</li>
+    </ul>
+
+    <h2 id="bijzonderheden">10.2.9.3 Bijzonderheden</h2>
+    <ul>
+        <li>Een lid zonder <code>GMAIL</code>, of met een Google account zonder licentie (<code>GOOGLE_LICENTIE</code>), wordt
+            overgeslagen (waarschuwing in de log); ICT krijgt hier geen mail over.</li>
+        <li>Mislukt het bericht aan één lid, dan wordt dat gelogd als fout; de andere leden krijgen hun bericht gewoon.</li>
+        <li>Lukt het ophalen van de gegevens uit Helios niet, dan gaat er geen herinnering uit en krijgt
+            <code>ICT_EMAIL</code> een foutmail.</li>
+        <li>Een gemiste herinnering (bijv. tijdens een herstart) wordt niet ingehaald. Deze job kan niet met de hand
+            gestart worden: helios2chat kent de opdracht <code>cron run</code>
+            (<a href="040-configuratie.html#cron">4.7</a>) niet.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

@@ -60,11 +60,11 @@
                     startlijst automatisch aan met starttijd, landingstijd, startmethode en sleephoogte (<a href="500-flarm.html">paragraaf 10.4</a>).</li>
                 <li><strong>helios-sync</strong>: houdt Google Workspace (accounts en groepen van clubleden),
                     e-Boekhouden en Glidernet gelijk met Helios (<a href="350-sync.html">paragraaf 10.1</a>).</li>
-                <li><strong>helios2email</strong>: stuurt e-mail en SMS op basis van de gegevens in Helios: dagrapport,
+                <li><strong>helios2email</strong>: stuurt e-mail op basis van de gegevens in Helios: dagrapport,
                     logboek, medical en bevoegdheid, herinneringen voor diensten, financiële overzichten en berichten
                     over leden en opleiding (<a href="430-email.html">paragraaf 10.3</a>).</li>
-                <li><strong>helios2chat</strong>: zet de meldingen uit het journaal in Google Chat en verwerkt acties
-                    uit Google Chat in Helios (<a href="400-chat.html">paragraaf 10.2</a>).</li>
+                <li><strong>helios2chat</strong>: zet de meldingen uit het journaal in Google Chat, herinnert leden de
+                    avond vooraf aan hun dienst, stuurt na een landing de geregistreerde vlucht aan vlieger en inzittende en verwerkt acties uit Google Chat in Helios (<a href="400-chat.html">paragraaf 10.2</a>).</li>
                 <li><strong>helios_ddwv</strong>: beslist de avond voor een DDWV dag of die doorgaat (club, lieren,
                     slepen of annuleren) en mailt de aangemelde vliegers en de dienstdoenden. Na de vliegdag boekt het
                     de kosten, mailt ieder lid zijn kosten en kan het lid bezwaar maken
@@ -263,7 +263,9 @@
             <tr><td>Factuurbericht met link naar het lid</td><td>Dagelijks 09:00, voor de DDWV facturen van gisteren</td><td>helios2email (<a href="480-email-financieel.html#factuurbericht">10.3.11.4</a>)</td></tr>
             <tr><td>Flarm-codes van vliegtuigen bijwerken uit Glidernet</td><td>Iedere nacht om 04:30</td><td>helios-sync</td></tr>
             <tr><td>Meldingen uit het journaal in Google Chat zetten</td><td>Bij iedere wijziging in het journaal</td><td>helios2chat</td></tr>
-            <tr><td>Herinneringen voor diensten (e-mail drie dagen vooraf, SMS de avond vooraf)</td><td>Dagelijks 19:00 en 20:00</td><td>helios2email (<a href="470-email-diensten.html">10.3.10</a>)</td></tr>
+            <tr><td>Herinnering voor diensten per e-mail, drie dagen vooraf</td><td>Dagelijks 19:00</td><td>helios2email (<a href="470-email-diensten.html">10.3.10</a>)</td></tr>
+            <tr><td>Herinnering voor diensten in Google Chat, de avond vooraf</td><td>Dagelijks 20:00, als morgen een clubdag is</td><td>helios2chat (<a href="425-chat-diensten.html">10.2.9</a>)</td></tr>
+            <tr><td>De geregistreerde vlucht in Google Chat aan vlieger en inzittende</td><td>2 minuten nadat de landingstijd is ingevuld</td><td>helios2chat (<a href="427-chat-start-info.html">10.2.10</a>)</td></tr>
             <tr><td>Herinnering dagrapport</td><td>Dagelijks 19:30, op een clubdag of DDWV dag</td><td>helios2email (<a href="440-email-dagrapport.html">10.3.7</a>)</td></tr>
             <tr><td>Controle vluchten zonder bevoegdheid of geldig medical</td><td>Dagelijks 21:10 en 22:05</td><td>helios2email (<a href="460-email-medical.html">10.3.9</a>)</td></tr>
             <tr><td>Dagelijks logboek naar de vliegers</td><td>Dagelijks 22:00, als er gestart is</td><td>helios2email (<a href="450-email-vluchten.html">10.3.8</a>)</td></tr>

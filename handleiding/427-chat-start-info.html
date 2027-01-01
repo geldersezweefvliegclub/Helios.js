@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="nl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bericht na een landing in Google Chat</title>
+    <link rel="stylesheet" href="handleiding.css">
+</head>
+<body>
+<header>
+    <a href="index.html">Helios handleiding</a>
+</header>
+
+<div class="pagina">
+<aside id="zijbalk"></aside>
+<main>
+    <h1>10.2.10 Bericht na een landing in Google Chat</h1>
+    <p>
+        Na een landing krijgen de vlieger en de inzittende een direct bericht van de Chat app met de vlucht zoals die in de
+        startlijst (<a href="150-module-startlijst.html">paragraaf 9.7</a>) staat. Zo zien ze een fout in de administratie
+        meteen. Zie <a href="400-chat.html">paragraaf 10.2</a> voor de algemene werking.
+    </p>
+
+    <h2 id="wanneer">10.2.10.1 Wanneer een bericht</h2>
+    <p>
+        helios2chat luistert naar de MQTT berichten van <code>oper_startlijst</code>
+        (<a href="070-audit-mqtt.html#mqtt">7.3</a>). Er gaat een bericht als een bestaande start wordt aangepast
+        (<code>aanpassen</code>) en:
+    </p>
+    <ul>
+        <li>de start van vandaag is;</li>
+        <li>de landingstijd met deze aanpassing is ingevuld: leeg in <code>voor</code>, gevuld in <code>resultaat</code>;</li>
+        <li>de start op het ingestelde vliegveld is (<code>START_INFO_VLIEGVELD_ID</code>, standaard Terlet).</li>
+    </ul>
+    <p>
+        Het bericht gaat <code>START_INFO_VERTRAGING_MINUTEN</code> (standaard 2) nadat de landingstijd is ingevuld. Tot dan
+        staat het in een wachtlijst:
+    </p>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Aanpassing tijdens het wachten</th><th>Gevolg</th></tr></thead>
+            <tbody>
+            <tr><td>Iets gewijzigd, landingstijd nog ingevuld</td><td>Eén bericht, met de laatste gegevens. De wachttijd begint niet opnieuw.</td></tr>
+            <tr><td>Landingstijd gewist, start verwijderd, of op een andere dag of een ander vliegveld gezet</td><td>Het bericht gaat uit de wachtlijst.</td></tr>
+            <tr><td>Landingstijd gewist en weer ingevuld</td><td>Het bericht komt opnieuw in de wachtlijst, de wachttijd begint opnieuw.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="bericht">10.2.10.2 Het bericht</h2>
+    <pre><code>In de startadministratie hebben wij de volgende vlucht geregistreerd.
+
+Vliegtuig: PH-1058 (E1)
+Datum: 05-06-2027
+Starttijd: 13:40
+Landingstijd: 13:51
+Startmethode: Lierstart
+Vlieger: Jan Jansen
+Inzittende: Piet Pietersen</code></pre>
+    <ul>
+        <li>De waarden staan vet in Google Chat.</li>
+        <li>De namen staan er alleen in als er een inzittende is.</li>
+        <li>De vlieger en de inzittende krijgen ieder hetzelfde bericht, op hun Google Workspace account
+            (<code>GMAIL</code>).</li>
+    </ul>
+    <div class="tabel-scroll">
+        <table class="functies twee">
+            <tbody>
+            <tr><td>Gegevens</td><td><code>Startlijst/GetObjects</code>, <code>Leden/GetObjects</code>, en <code>Vliegtuigen/GetObjects</code> voor de registratie in de log</td></tr>
+            <tr><td>Code</td><td><code>src/start_info</code></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="configuratie">10.2.10.3 Configuratie</h2>
+    <div class="tabel-scroll">
+        <table>
+            <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
+            <tbody>
+            <tr><td><code>START_INFO_VLIEGVELD_ID</code></td><td>ID van het vliegveld in <code>ref_types</code>, vergeleken met <code>VELD_ID</code> van de start. Standaard <code>901</code> (Terlet).</td></tr>
+            <tr><td><code>START_INFO_VERTRAGING_MINUTEN</code></td><td>Aantal minuten wachten nadat de landingstijd is ingevuld, standaard <code>2</code>.</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>
+        <code>GOOGLE_DOMAIN</code>, <code>VERZENDEN_CHAT</code> en de rechten in Google zijn dezelfde als bij de herinnering
+        voor diensten (<a href="425-chat-diensten.html#configuratie">10.2.9.2</a>).
+    </p>
+
+    <h2 id="bijzonderheden">10.2.10.4 Bijzonderheden</h2>
+    <ul>
+        <li>Een start die meteen met landingstijd wordt toegevoegd, geeft geen bericht.</li>
+        <li>Een correctie na het versturen geeft geen nieuw bericht, tenzij de landingstijd eerst gewist en daarna weer
+            ingevuld wordt.</li>
+        <li>Wie geen lid is, of geen Google account met licentie heeft, krijgt geen bericht. De naam staat wel in het
+            bericht aan de ander.</li>
+        <li>Mislukt het bericht aan één van beiden, dan wordt dat gelogd als fout; de ander krijgt het gewoon. Lukt het
+            ophalen van de gegevens uit Helios niet, dan krijgt <code>ICT_EMAIL</code> een foutmail.</li>
+        <li>De wachtlijst staat alleen in het geheugen: bij een herstart vervallen de wachtende berichten. Landingen die
+            ingevuld worden terwijl er geen verbinding met de MQTT broker is, worden niet ingehaald.</li>
+    </ul>
+
+    <footer>Helios — GeZC</footer>
+</main>
+</div>
+
+<script src="navigatie.js"></script>
+</body>
+</html>

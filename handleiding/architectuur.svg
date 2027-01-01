@@ -115,11 +115,11 @@
 
         <rect x="30" y="320" width="200" height="40" rx="6" fill="#ffffff" stroke="#718096"/>
         <text x="130" y="337" text-anchor="middle" font-weight="700" fill="#2d3748">helios2email</text>
-        <text x="130" y="353" text-anchor="middle" font-size="11" fill="#4a5568">e-mail en SMS</text>
+        <text x="130" y="353" text-anchor="middle" font-size="11" fill="#4a5568">e-mail aan leden</text>
 
         <rect x="30" y="368" width="200" height="40" rx="6" fill="#ffffff" stroke="#718096"/>
         <text x="130" y="385" text-anchor="middle" font-weight="700" fill="#2d3748">helios2chat</text>
-        <text x="130" y="401" text-anchor="middle" font-size="11" fill="#4a5568">journaal in Google Chat</text>
+        <text x="130" y="401" text-anchor="middle" font-size="11" fill="#4a5568">journaal, herinnering dienst</text>
 
         <rect x="30" y="416" width="200" height="40" rx="6" fill="#ffffff" stroke="#718096"/>
         <text x="130" y="433" text-anchor="middle" font-weight="700" fill="#2d3748">helios_ddwv</text>
