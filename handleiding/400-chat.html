@@ -28,7 +28,7 @@
             <thead><tr><th>Onderdeel</th><th>Richting</th><th>Wanneer</th><th>Paragraaf</th></tr></thead>
             <tbody>
             <tr><td>Meldingen in het journaal (vliegtuigen en rollend materieel) als bericht in een Google Chat space</td><td>Helios → Google Chat</td><td>Bij iedere nieuwe, aangepaste of verwijderde melding</td><td><a href="410-chat-journaal.html">10.2.7</a></td></tr>
-            <tr><td>Berichten aan de Chat app verwerken en de REST API van Helios.js aanroepen</td><td>Google Chat → Helios</td><td>Bij ieder bericht of event van Google Chat</td><td><a href="420-chat-events.html">10.2.8</a></td></tr>
+            <tr><td>Berichten van gebruikers in de Chat spaces ontvangen (opslaan in Helios is nog niet gemaakt)</td><td>Google Chat → helios2chat</td><td>Bij ieder nieuw bericht in een van de spaces</td><td><a href="420-chat-events.html">10.2.8</a></td></tr>
             <tr><td>Herinnering voor een dienst, als direct bericht aan het lid</td><td>Helios → Google Chat</td><td>Dagelijks 20:00, als morgen een clubdag is</td><td><a href="425-chat-diensten.html">10.2.9</a></td></tr>
             <tr><td>De geregistreerde vlucht na een landing, als direct bericht aan de vlieger en de inzittende</td><td>Helios → Google Chat</td><td>2 minuten nadat de landingstijd is ingevuld</td><td><a href="427-chat-start-info.html">10.2.10</a></td></tr>
             </tbody>
@@ -50,16 +50,16 @@
                 </tbody>
             </table></div>
         </li>
-        <li><strong>Google Chat → Helios, via HTTP.</strong> helios2chat is ook een webserver. Google Chat stuurt ieder
-            event van de Chat app (een bericht, toegevoegd aan een space, ...) naar <code>POST /chat/events</code>
+        <li><strong>Google Chat → helios2chat, via Pub/Sub.</strong> Google zet een melding over ieder nieuw bericht in de
+            spaces op een Pub/Sub topic. helios2chat haalt de meldingen daar op en leest het bericht met de Chat API
             (<a href="420-chat-events.html">paragraaf 10.2.8</a>).</li>
         <li><strong>Herinnering voor diensten, met een cron job.</strong> Iedere avond haalt helios2chat de diensten van
             morgen op en stuurt het de leden een direct bericht (<a href="425-chat-diensten.html">paragraaf 10.2.9</a>).</li>
     </ul>
     <p>
         Staat MQTT uit (<code>MQTT_BROKER_URL</code> leeg), dan start helios2chat zonder MQTT: er worden geen
-        berichten over het journaal en landingen geplaatst en er is geen heartbeat. Het HTTP endpoint en de herinnering
-        voor diensten werken dan wel.
+        berichten over het journaal en landingen geplaatst en er is geen heartbeat. Het ontvangen van berichten uit Google Chat en de
+        herinnering voor diensten werken dan wel.
     </p>
 
     <h2 id="helios">10.2.3 Toegang tot Helios.js</h2>
@@ -92,7 +92,7 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
             </tbody>
         </table>
     </div>
-    <p>Krijgt de Chat app later functies die iets in Helios doen (paragraaf 10.2.8), dan komen die endpoints erbij.</p>
+    <p>Voor het opslaan van berichten uit Google Chat (<a href="342-module-vliegtuig-berichten.html">9.27</a>) heeft het lidtype al rechten op <code>VliegtuigBerichten</code>; helios2chat gebruikt die nog niet.</p>
 
     <h2 id="configuratie">10.2.4 Configuratie</h2>
     <p>
@@ -104,7 +104,7 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
         <table>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
             <tbody>
-            <tr><td><code>PORT</code></td><td>HTTP poort voor de Google Chat events, standaard <code>3001</code>.</td></tr>
+            <tr><td><code>PORT</code></td><td>HTTP poort voor <code>GET /Health</code>, standaard <code>3001</code>.</td></tr>
             <tr><td><code>MQTT_BROKER_URL</code></td><td>Url van de MQTT broker, bijv. <code>mqtt://mosquitto:1883</code>. Leeg = MQTT uit (geen berichten over het journaal en landingen en geen heartbeat).</td></tr>
             <tr><td><code>MQTT_TOPIC</code></td><td>Topic waarop geabonneerd wordt, standaard <code>gezc/helios</code>. Moet gelijk zijn aan het topic waarop Helios.js de database wijzigingen publiceert.</td></tr>
             <tr><td><code>MQTT_USERNAME</code>, <code>MQTT_PASSWORD</code></td><td>Inloggen bij de broker.</td></tr>
@@ -115,7 +115,7 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
             <tr><td><code>GOOGLE_ADMIN_EMAIL</code></td><td>Afzender van de foutmails; het service account verstuurt namens dit adres (domain-wide delegation, scope <code>gmail.send</code>). Verplicht.</td></tr>
             <tr><td><code>GOOGLE_DOMAIN</code></td><td>Domein van het <code>GMAIL</code> adres van een lid, standaard <code>gezc.org</code> (<a href="425-chat-diensten.html#configuratie">10.2.9.2</a>).</td></tr>
             <tr><td><code>GOOGLE_CHAT_KOPPELINGEN</code>, <code>GOOGLE_CHAT_SPACE</code></td><td>De spaces voor de berichten (<a href="410-chat-journaal.html#configuratie">10.2.7.5</a>).</td></tr>
-            <tr><td><code>GOOGLE_CHAT_AUDIENCE</code>, <code>GOOGLE_CHAT_VERIFY</code></td><td>Controle van de events die Google Chat stuurt (<a href="420-chat-events.html#configuratie">10.2.8.3</a>).</td></tr>
+            <tr><td><code>GOOGLE_PUBSUB_TOPIC</code>, <code>GOOGLE_PUBSUB_SUBSCRIPTION</code></td><td>Berichten uit Google Chat ontvangen, leeg = uit (<a href="420-chat-events.html#configuratie">10.2.8.2</a>).</td></tr>
             <tr><td><code>VERZENDEN_CHAT</code></td><td><code>false</code> = geen Chat berichten versturen, alleen loggen (<a href="410-chat-journaal.html#configuratie">10.2.7.5</a>).</td></tr>
             <tr><td><code>CRON_HERINNERING_DIENSTEN</code></td><td>Tijdstip van de herinnering voor diensten, standaard <code>0 20 * * *</code> (<a href="425-chat-diensten.html#configuratie">10.2.9.2</a>).</td></tr>
             <tr><td><code>START_INFO_VLIEGVELD_ID</code>, <code>START_INFO_VERTRAGING_MINUTEN</code></td><td>Vliegveld en wachttijd van het bericht na een landing, standaard <code>901</code> (Terlet) en <code>2</code> (<a href="427-chat-start-info.html#configuratie">10.2.10.3</a>).</td></tr>
@@ -132,13 +132,13 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
     </div>
     <p>
         In het compose voorbeeld (<a href="020-beginnen.html#compose">2.5</a>) worden de privésleutel voor Helios, het service
-        account en <code>chat-koppelingen.json</code> alleen-lezen in de container gezet (map <code>/data</code>). Poort 3001 moet voor Google bereikbaar zijn via https (meestal via een
-        reverse proxy).
+        account en <code>chat-koppelingen.json</code> alleen-lezen in de container gezet (map <code>/data</code>). Poort 3001 hoeft niet
+        vanaf internet bereikbaar te zijn.
     </p>
 
     <h2 id="fouten">10.2.5 Fouten, log en heartbeat</h2>
     <ul>
-        <li>Een fout bij het plaatsen van een journaalbericht, het verwerken van een Chat event of het ophalen van de
+        <li>Een fout bij het plaatsen van een journaalbericht, het ontvangen van berichten uit Google Chat of het ophalen van de
             gegevens voor de herinnering of het bericht na een landing wordt gelogd en per mail
             gemeld aan <code>ICT_EMAIL</code>, met onderwerp <code>[helios2chat] ...</code>. Andere berichten gaan gewoon
             door.</li>
@@ -159,9 +159,10 @@ HELIOS_SLEUTEL_PATH=./helios-sleutel.pem</code></pre>
             <tbody>
             <tr><td><code>src/mqtt</code></td><td><code>MqttService</code> (verbinding, abonnement, berichten omzetten naar events), de events en types, de heartbeat en <code>HealthController</code> (<code>GET /Health</code>).</td></tr>
             <tr><td><code>src/helios</code></td><td>De REST API van Helios.js: <code>ApiService</code> en <code>LoginService</code>.</td></tr>
-            <tr><td><code>src/google</code></td><td><code>GoogleService</code>: berichten plaatsen als Chat app, een direct bericht aan een lid, de app aan een space toevoegen, mail via Gmail. <code>chat-tekst.ts</code> voor de regelafbreking.</td></tr>
-            <tr><td><code>src/mqtt2chat</code></td><td>De workers per tabel (<code>JournaalWorker</code>) en <code>ChatKoppelingService</code> (<code>chat-koppelingen.json</code>).</td></tr>
-            <tr><td><code>src/chat2helios</code></td><td>Controller <code>POST /chat/events</code>, <code>ChatAuthGuard</code> en <code>Chat2HeliosService</code>.</td></tr>
+            <tr><td><code>src/google</code></td><td><code>GoogleService</code>: berichten plaatsen als Chat app, een direct bericht aan een lid, de app aan een space toevoegen, mail via Gmail. <code>ChatKoppelingService</code>: de spaces en threads uit <code>chat-koppelingen.json</code>.</td></tr>
+            <tr><td><code>src/google/subscription</code></td><td>Berichten uit Google Chat ontvangen: <code>ChatAbonnementService</code>, <code>ChatBerichtOntvanger</code> en <code>ChatBerichtEvent</code>.</td></tr>
+            <tr><td><code>src/core</code></td><td><code>chat-tekst.ts</code>: de regelafbreking voor Google Chat.</td></tr>
+            <tr><td><code>src/journaal</code></td><td>Het bericht bij een wijziging in het journaal: <code>JournaalWorker</code>.</td></tr>
             <tr><td><code>src/herinnering_diensten</code></td><td>De herinnering voor diensten: scheduler, workflow en de tekst van het bericht.</td></tr>
             <tr><td><code>src/start_info</code></td><td>Het bericht na een landing: <code>StartInfoWorker</code> (met de wachtlijst) en de tekst van het bericht.</td></tr>
             <tr><td><code>src/common</code></td><td><code>ErrorMailService</code> voor de foutmails de constanten (tabellen, berichttypes) en datums.</td></tr>

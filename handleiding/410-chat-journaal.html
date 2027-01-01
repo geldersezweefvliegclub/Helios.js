@@ -18,7 +18,7 @@
     <p>
         Iedere melding in het journaal (<a href="250-module-journaal.html">paragraaf 9.17</a>) verschijnt in Google Chat,
         zodat de technische commissie en de vliegers direct zien wat er met een vliegtuig of rollend materieel aan de hand
-        is. De code staat in <code>src/mqtt2chat/journaal.worker.ts</code>. Zie <a href="400-chat.html">paragraaf 10.2</a>
+        is. De code staat in <code>src/journaal/journaal.worker.ts</code>. Zie <a href="400-chat.html">paragraaf 10.2</a>
         voor de algemene werking.
     </p>
 
@@ -58,7 +58,7 @@ Afgetekend: Piet Pietersen</code></pre>
     </ul>
     <p>
         Google Chat leest de tekst als Markdown en maakt van een enkele regelovergang een spatie. Daarom zet
-        <code>chatRegelAfbreking()</code> (<code>src/google/chat-tekst.ts</code>) twee spaties voor iedere regelovergang,
+        <code>chatRegelAfbreking()</code> (<code>src/core/chat-tekst.ts</code>) twee spaties voor iedere regelovergang,
         zodat iedere regel ook in Chat op een eigen regel staat.
     </p>
 

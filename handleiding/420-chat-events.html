@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Google Chat naar Helios</title>
+    <title>Berichten uit Google Chat</title>
     <link rel="stylesheet" href="handleiding.css">
 </head>
 <body>
@@ -14,72 +14,87 @@
 <div class="pagina">
 <aside id="zijbalk"></aside>
 <main>
-    <h1>10.2.8 Google Chat naar Helios</h1>
+    <h1>10.2.8 Berichten uit Google Chat</h1>
     <p>
-        Gebruikers kunnen de Chat app een bericht sturen of hem aan een space toevoegen. Google Chat stuurt die events naar
-        helios2chat, dat ze verwerkt en waar nodig de REST API van Helios.js aanroept. De code staat in
-        <code>src/chat2helios</code>. Zie <a href="400-chat.html">paragraaf 10.2</a> voor de algemene werking.
+        helios2chat ontvangt ieder nieuw bericht dat een gebruiker in een van de spaces uit
+        <code>chat-koppelingen.json</code> plaatst, ook een gewone reactie in een thread. De Chat app hoeft daarvoor niet
+        genoemd te worden. De code staat in <code>src/google/subscription</code>. Zie
+        <a href="400-chat.html">paragraaf 10.2</a> voor de algemene werking.
     </p>
     <div class="let-op">
-        Dit deel is de basis: events komen binnen, worden gecontroleerd en gelogd, maar een bericht doet nog niets in
-        Helios. De functies van de Chat app worden later toegevoegd in <code>Chat2HeliosService.handleMessage()</code>.
+        Dit deel is de basis: de berichten komen binnen als event in de applicatie, maar worden nog niet in Helios
+        opgeslagen. De tabel en de REST API daarvoor zijn er al, zie <a href="342-module-vliegtuig-berichten.html">Vliegtuigberichten (9.27)</a>.
     </div>
 
     <h2 id="werking">10.2.8.1 Hoe het werkt</h2>
-    <p>Google Chat stuurt ieder event als <code>POST /chat/events</code> met een JSON body (een Google Chat interaction event):</p>
+    <p>
+        Google Chat stuurt zelf niets naar helios2chat. Google zet een melding op een Pub/Sub topic en helios2chat haalt die
+        daar op. helios2chat hoeft daarom niet vanaf internet bereikbaar te zijn.
+    </p>
+    <ol>
+        <li><strong>Abonneren.</strong> <code>ChatAbonnementService</code> abonneert de Chat app op nieuwe berichten in
+            iedere space (Google Workspace Events API). Een abonnement is 7 dagen geldig. Bij het opstarten en ieder uur
+            wordt het gemaakt, verlengd of, als Google het gestopt heeft, opnieuw gestart.</li>
+        <li><strong>Ophalen.</strong> <code>ChatBerichtOntvanger</code> wacht op meldingen in de Pub/Sub subscription. In
+            een melding staat alleen de naam van het bericht; het bericht zelf wordt met de Chat API gelezen.</li>
+        <li><strong>Doorgeven.</strong> Het bericht gaat als event <code>chat.bericht</code>
+            (<code>ChatBerichtEvent</code>) door de applicatie.</li>
+        <li><strong>Bevestigen.</strong> Pas als het bericht verwerkt is, wordt de melding bevestigd. Gaat er iets mis, dan
+            levert Pub/Sub hem opnieuw af.</li>
+    </ol>
     <div class="tabel-scroll">
         <table>
-            <thead><tr><th>Event type</th><th>Wat helios2chat doet</th></tr></thead>
+            <thead><tr><th>Veld van <code>ChatBerichtEvent</code></th><th>Inhoud</th></tr></thead>
             <tbody>
-            <tr><td><code>ADDED_TO_SPACE</code></td><td>Logt in welke space de app is toegevoegd; geen antwoord.</td></tr>
-            <tr><td><code>REMOVED_FROM_SPACE</code></td><td>Niets.</td></tr>
-            <tr><td><code>MESSAGE</code></td><td>Logt het bericht (<code>argumentText</code>, de tekst zonder de vermelding van de app). Hier komt later het aanroepen van Helios.js.</td></tr>
-            <tr><td>overige (<code>CARD_CLICKED</code>, <code>APP_COMMAND</code>, ...)</td><td>Niets; alleen een debug regel in de log.</td></tr>
+            <tr><td><code>space</code></td><td>De space, <code>spaces/...</code>.</td></tr>
+            <tr><td><code>thread</code></td><td>De thread, <code>spaces/.../threads/...</code>.</td></tr>
+            <tr><td><code>isReactie</code></td><td>Waar bij een reactie in een thread of een bericht met een citaat.</td></tr>
+            <tr><td><code>citaat</code></td><td>De naam van het geciteerde bericht. Een reactie met een citaat krijgt in Google Chat een eigen thread.</td></tr>
+            <tr><td><code>bericht</code></td><td>Het hele bericht zoals de Chat API het geeft (<code>name</code>, <code>text</code>, <code>sender</code>, <code>createTime</code>, ...).</td></tr>
             </tbody>
         </table>
     </div>
-    <p>
-        Het antwoord gaat synchroon terug in de HTTP response: een leeg object betekent geen antwoord, een object met
-        <code>text</code> wordt als bericht van de app in Chat getoond. Gaat er iets mis, dan krijgt de gebruiker
-        <em>Er ging iets mis bij het verwerken van je bericht.</em> en volgt een foutmail aan <code>ICT_EMAIL</code>.
-    </p>
 
-    <h2 id="beveiliging">10.2.8.2 Beveiliging</h2>
-    <p>
-        Iedereen die de url kent kan een request sturen. <code>ChatAuthGuard</code> laat daarom alleen requests van Google
-        Chat door. Google Chat stuurt een ID token mee in de header <code>Authorization: Bearer ...</code>. De guard
-        controleert:
-    </p>
-    <ol>
-        <li>dat het token geldig is en door Google ondertekend;</li>
-        <li>dat de audience gelijk is aan <code>GOOGLE_CHAT_AUDIENCE</code>, de url van het endpoint;</li>
-        <li>dat de afzender <code>chat@system.gserviceaccount.com</code> is, met een geverifieerd e-mailadres.</li>
-    </ol>
-    <p>
-        Klopt een van deze niet, of ontbreekt het token, dan volgt <code>401 Unauthorized</code> en een waarschuwing in de
-        log. Is <code>GOOGLE_CHAT_AUDIENCE</code> niet gezet, dan worden alle events geweigerd.
-    </p>
-    <div class="let-op">
-        Met <code>GOOGLE_CHAT_VERIFY=false</code> staat de controle uit: dat is alleen bedoeld voor lokaal ontwikkelen.
-        Bij ieder event staat dan een waarschuwing in de log.
-    </div>
-
-    <h2 id="configuratie">10.2.8.3 Configuratie</h2>
+    <h2 id="configuratie">10.2.8.2 Configuratie</h2>
     <div class="tabel-scroll">
         <table>
             <thead><tr><th>Instelling</th><th>Betekenis</th></tr></thead>
             <tbody>
-            <tr><td><code>PORT</code></td><td>HTTP poort, standaard <code>3001</code>.</td></tr>
-            <tr><td><code>GOOGLE_CHAT_AUDIENCE</code></td><td>De HTTP endpoint url van de Chat app, bijv. <code>https://helios2chat.gezc.org/chat/events</code>. Moet precies gelijk zijn aan de url in de Google Cloud console.</td></tr>
-            <tr><td><code>GOOGLE_CHAT_VERIFY</code></td><td><code>false</code> = token controle uit (alleen lokaal ontwikkelen). Standaard aan.</td></tr>
+            <tr><td><code>GOOGLE_PUBSUB_TOPIC</code></td><td><code>projects/&lt;project&gt;/topics/&lt;naam&gt;</code>. Leeg = de Chat app wordt niet geabonneerd.</td></tr>
+            <tr><td><code>GOOGLE_PUBSUB_SUBSCRIPTION</code></td><td><code>projects/&lt;project&gt;/subscriptions/&lt;naam&gt;</code>. Leeg = er worden geen berichten ontvangen.</td></tr>
+            <tr><td><code>GOOGLE_CHAT_KOPPELINGEN</code></td><td>De spaces (<a href="410-chat-journaal.html#configuratie">10.2.7.5</a>). De Chat app moet lid zijn van de space.</td></tr>
             </tbody>
         </table>
     </div>
-    <p>
-        In de Google Cloud console: Google Chat API &rarr; <em>Configuration</em> &rarr; <em>Connection settings</em>: kies
-        <strong>HTTP endpoint URL</strong> en vul <code>https://&lt;host&gt;/chat/events</code> in. Zet dezelfde url in
-        <code>GOOGLE_CHAT_AUDIENCE</code>. Het endpoint moet via https vanaf internet bereikbaar zijn.
-    </p>
+    <p>Eenmalig instellen, in het Google Cloud project van de Chat app:</p>
+    <ol class="stappen">
+        <li>Zet de <strong>Google Workspace Events API</strong> en de <strong>Cloud Pub/Sub API</strong> aan.</li>
+        <li>Maak een topic en geef <code>chat-api-push@system.gserviceaccount.com</code> daarop de rol
+            <em>Pub/Sub Publisher</em>.</li>
+        <li>Maak bij het topic een subscription (type <em>Pull</em>, acknowledgement deadline 60 seconden) en geef het
+            service account daarop de rol <em>Pub/Sub Subscriber</em>.</li>
+        <li>Laat de beheerder van Google Workspace de scope
+            <code>https://www.googleapis.com/auth/chat.app.messages.readonly</code> goedkeuren. Dat gaat via de Google
+            Workspace Marketplace SDK, niet via domain-wide delegation: zie
+            <a href="https://developers.google.com/workspace/chat/authenticate-authorize-chat-app#admin-approval">Receive
+            administrator approval</a>.</li>
+        <li>Zet <code>GOOGLE_PUBSUB_TOPIC</code> en <code>GOOGLE_PUBSUB_SUBSCRIPTION</code> in <code>.env</code>.</li>
+    </ol>
+    <div class="let-op">
+        Google staat per space één abonnement van de Chat app toe. Gebruik daarom voor alle installaties hetzelfde topic, maar
+        geef iedere installatie een eigen subscription: anders krijgt maar één van beide een bericht.
+    </div>
+
+    <h2 id="bijzonderheden">10.2.8.3 Bijzonderheden</h2>
+    <ul>
+        <li>Berichten van Chat apps, ook die van helios2chat zelf, worden overgeslagen.</li>
+        <li>Het aanpassen of verwijderen van een bericht in Google Chat wordt niet gemeld.</li>
+        <li>Pub/Sub kan hetzelfde bericht vaker afleveren. De naam van het bericht (<code>name</code>) is uniek.</li>
+        <li>Mislukt het ophalen of abonneren, dan volgt één foutmail aan <code>ICT_EMAIL</code> per storing. Na een fout bij
+            het ophalen probeert helios2chat het na 30 seconden opnieuw.</li>
+        <li>Het endpoint <code>POST /chat/events</code> van eerdere versies is vervallen, met de instellingen
+            <code>GOOGLE_CHAT_AUDIENCE</code> en <code>GOOGLE_CHAT_VERIFY</code>.</li>
+    </ul>
 
     <footer>Helios — GeZC</footer>
 </main>

@@ -268,11 +268,11 @@ services:
 
       # instellingen voor Google Chat koppeling
       GOOGLE_CHAT_SPACE: ""
-      GOOGLE_CHAT_AUDIENCE: ""
-      GOOGLE_CHAT_VERIFY: "true"
       GOOGLE_CHAT_KOPPELINGEN: "/data/chat-koppelingen.json"
       VERZENDEN_CHAT: "false"               # Voor productie: true, voor dev: false (dan wordt er alleen gelogd wat er verstuurd zou worden)
       #GOOGLE_DOMAIN: "gezc.org"            # domein van de Google accounts van de leden
+      GOOGLE_PUBSUB_TOPIC: ""               # berichten uit Google Chat ontvangen, zie handleiding 10.2.8. Leeg = uit
+      GOOGLE_PUBSUB_SUBSCRIPTION: ""        # iedere installatie een eigen subscription
 
       # Cron sectie: pas cron alleen aan als er een goede reden is, anders wordt de default in de code gebruikt
       #CRON_HERINNERING_DIENSTEN: "0 20 * * *"

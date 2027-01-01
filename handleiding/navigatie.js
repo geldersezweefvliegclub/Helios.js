@@ -466,11 +466,11 @@ const HOOFDSTUKKEN = [
         ],
     },
     {
-        nr: '10.2.8', titel: "Google Chat naar Helios", pagina: '420-chat-events.html', blok: 'Koppelingen', koppeling: 'helios2chat',
+        nr: '10.2.8', titel: "Berichten uit Google Chat", pagina: '420-chat-events.html', blok: 'Koppelingen', koppeling: 'helios2chat',
         paragrafen: [
             {id: 'werking', titel: "Hoe het werkt"},
-            {id: 'beveiliging', titel: "Beveiliging"},
             {id: 'configuratie', titel: "Configuratie"},
+            {id: 'bijzonderheden', titel: "Bijzonderheden"},
         ],
     },
     {
